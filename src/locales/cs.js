@@ -42,6 +42,7 @@ export default {
   'tick.style_description_RX': 'Přelez cesty kombinací volného lezení a technického postupu (kombinovaně).',
   'tick.style_description_AF':
     'All free (AF) – všechny kroky jsi vylezl volně, ale cestou jsi odpočíval v laně nebo v jištění. Lano ani jištění ti nepomáhalo v postupu.',
+  'tick.style_description_AL': 'Přelez cesty střídavým vedením.',
   'tick.style_description_TR': 'Přelez cesty na laně ukotveném nahoře (top rope).',
   'tick.style_description_FS': 'Přelez cesty bez jakéhokoliv jištění (free solo).',
   'tick.style_description_PF': 'Zkrokovaný projekt: všechny kroky máš vylezené po částech, ale zatím ne v kuse.',
@@ -90,6 +91,7 @@ export default {
   'tick.wizard.a_all_moves_no': 'Ne, některé kroky ještě nemám',
   'tick.wizard.q_method': 'Jakým způsobem jsi to lezl?',
   'tick.wizard.a_method_lead': 'Od spodu — cvakal jsem si jištění během lezení',
+  'tick.wizard.a_method_partly_lead': 'Střídavé vedení – Vedl jsem jen část cesty',
   'tick.wizard.a_method_tr': 'Z vrchu (top rope) — lano už bylo nahoře',
   'tick.wizard.a_method_solo': 'Bez lana (free solo)',
   'tick.wizard.q_first_attempt': 'Byl to tvůj první pokus na této cestě?',

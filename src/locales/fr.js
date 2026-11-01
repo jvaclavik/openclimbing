@@ -410,6 +410,7 @@ export default {
   'tick.style_description_RX': 'Grimper la voie en mêlant escalade libre et escalade artificielle.',
   'tick.style_description_AF':
     'All free – tu as fait tous les mouvements en libre, mais en te reposant sur la corde ou les protections. Elles ne t’ont pas aidé à progresser.',
+  'tick.style_description_AL': 'Grimper la voie en réversible.',
   'tick.style_description_TR': 'Grimper la voie avec une corde déjà ancrée au sommet.',
   'tick.style_description_FS': 'Grimper la voie sans aucune protection ni corde.',
   'tick.style_description_PF': 'Projet travaillé : vous avez réussi tous les mouvements par sections, mais pas encore d’une traite.',
@@ -457,6 +458,7 @@ export default {
   'tick.wizard.a_all_moves_no': 'Non, certains mouvements ne sont pas encore résolus',
   'tick.wizard.q_method': "Comment l'avez-vous grimpée ?",
   'tick.wizard.a_method_lead': 'En tête — j’ai mousquetonné le matériel en montant',
+  'tick.wizard.a_method_partly_lead': "Guidage en alternance — je n'ai guidé qu'une partie de l'itinéraire.",
   'tick.wizard.a_method_tr': 'Moulinette — la corde était déjà ancrée au sommet',
   'tick.wizard.a_method_solo': 'Sans corde du tout (free solo)',
   'tick.wizard.q_first_attempt': 'Était-ce votre premier essai sur cette voie ?',

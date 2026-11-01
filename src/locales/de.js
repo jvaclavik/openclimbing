@@ -407,6 +407,7 @@ export default {
   'tick.style_description_RX': 'Die Route mit einer Mischung aus Freiklettern und technischer Hilfe klettern.',
   'tick.style_description_AF':
     'All free – du hast alle Züge frei geklettert, aber unterwegs im Seil oder an der Sicherung ausgeruht. Zum Weiterkommen haben sie dir nicht geholfen.',
+  'tick.style_description_AL': 'Die Route in Wechselführung klettern.',
   'tick.style_description_TR': 'Die Route mit einem bereits oben verankerten Seil klettern.',
   'tick.style_description_FS': 'Die Route ohne jegliche Sicherung oder Seile klettern.',
   'tick.style_description_PF': 'Projekt ausgecheckt: Du hast alle Züge in Abschnitten geklettert, aber noch nicht in einem Durchstieg.',
@@ -453,6 +454,7 @@ export default {
   'tick.wizard.a_all_moves_no': 'Nein, einige Züge sind noch ungelöst',
   'tick.wizard.q_method': 'Wie hast du sie geklettert?',
   'tick.wizard.a_method_lead': 'Vorstieg — ich habe das Material unterwegs eingehängt',
+  'tick.wizard.a_method_partly_lead': 'Wechselführung — ich habe nur einen Teil der Route vorgestiegen',
   'tick.wizard.a_method_tr': 'Toprope — das Seil war bereits oben verankert',
   'tick.wizard.a_method_solo': 'Ganz ohne Seil (Free Solo)',
   'tick.wizard.q_first_attempt': 'War das dein erster Versuch an dieser Route?',

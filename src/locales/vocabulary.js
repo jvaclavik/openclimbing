@@ -402,6 +402,7 @@ export default {
   'tick.style_description_RX': 'Climbing the route using a mix of free climbing and aid climbing.',
   'tick.style_description_AF':
     'All free — you climbed all the moves free, but rested on the rope or on gear on the way. Neither of them helped you make progress.',
+  'tick.style_description_AL': 'Climbing the route by alternating leads.',
   'tick.style_description_TR': 'Climbing the route with a rope already anchored at the top.',
   'tick.style_description_FS': 'Climbing the route without any protective gear or ropes.',
   'tick.style_description_PF': 'Project worked out: you climbed all the moves in sections, but not in one push yet.',
@@ -450,6 +451,7 @@ export default {
   'tick.wizard.a_all_moves_no': 'No, some moves are still unsolved',
   'tick.wizard.q_method': 'How did you climb it?',
   'tick.wizard.a_method_lead': 'Lead — I clipped the gear on the way up',
+  'tick.wizard.a_method_partly_lead': 'Alternating lead — I have only led some part of the route',
   'tick.wizard.a_method_tr': 'Top rope — rope was already anchored on top',
   'tick.wizard.a_method_solo': 'No rope at all (free solo)',
   'tick.wizard.q_first_attempt': 'Was this your first attempt on this route?',
