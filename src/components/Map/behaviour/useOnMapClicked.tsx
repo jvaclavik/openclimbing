@@ -17,6 +17,10 @@ import * as maplibregl from 'maplibre-gl';
 import type { Map, MapGeoJSONFeature } from 'maplibre-gl';
 import type { MapClickOverrideRef } from '../../utils/MapStateContext';
 import { USER_GEOJSON_LAYER_ID } from '../userGeojson/consts';
+import {
+  isRecentChangePopupOpen,
+  RECENT_CHANGES_LAYER_IDS,
+} from '../../RecentChangesPanel/mapConsts';
 
 const isSameOsmId = (feature: Feature, skeleton: Feature) =>
   feature && skeleton && getOsmappLink(feature) === getOsmappLink(skeleton);
@@ -117,8 +121,15 @@ export const useOnMapClicked = createMapEventHook<
       return;
     }
 
-    // user GeoJSON points open their own popup (UserGeojsonLayers)
-    if (features.some((f) => f.layer.id === USER_GEOJSON_LAYER_ID)) {
+    // user GeoJSON points and recent changes open their own popup
+    if (
+      isRecentChangePopupOpen() ||
+      features.some(
+        (f) =>
+          f.layer.id === USER_GEOJSON_LAYER_ID ||
+          RECENT_CHANGES_LAYER_IDS.includes(f.layer.id),
+      )
+    ) {
       return;
     }
 

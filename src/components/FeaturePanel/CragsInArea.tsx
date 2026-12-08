@@ -268,7 +268,7 @@ const MoreImagesCount = styled.span`
 `;
 
 // The card is a link to the crag, so the tile must not navigate.
-const MoreImagesTile = ({
+export const MoreImagesTile = ({
   hiddenCount,
   onShowMore,
 }: {
