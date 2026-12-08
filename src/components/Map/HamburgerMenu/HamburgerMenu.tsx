@@ -28,6 +28,7 @@ import { PROJECT_ID } from '../../../services/project';
 import ViewListIcon from '@mui/icons-material/ViewList';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import LeaderboardIcon from '@mui/icons-material/Leaderboard';
+import UpdateIcon from '@mui/icons-material/Update';
 import QuestionAnswerIcon from '@mui/icons-material/QuestionAnswer';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import Link from 'next/link';
@@ -110,6 +111,14 @@ const ClimbingLeaderboardLink = ({ closeMenu }) => (
       <LeaderboardIcon />
     </ListItemIcon>
     <ListItemText>{t('leaderboard.menu_link')}</ListItemText>
+  </ListItemButton>
+);
+const RecentChangesLink = ({ closeMenu }) => (
+  <ListItemButton href="/recent-changes" component={Link} onClick={closeMenu}>
+    <ListItemIcon>
+      <UpdateIcon />
+    </ListItemIcon>
+    <ListItemText>{t('recent_changes.menu_link')}</ListItemText>
   </ListItemButton>
 );
 const CommunityForumLink = ({ closeMenu }) => (
@@ -267,7 +276,10 @@ export const HamburgerMenu = () => {
                   <ClimbingGradesTableLink closeMenu={close} />
                   <TickScoringLink closeMenu={close} />
                   {isOpenClimbing && (
-                    <ClimbingLeaderboardLink closeMenu={close} />
+                    <>
+                      <ClimbingLeaderboardLink closeMenu={close} />
+                      <RecentChangesLink closeMenu={close} />
+                    </>
                   )}
                 </>
               )}
