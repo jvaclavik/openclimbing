@@ -4,7 +4,7 @@ import { useRouter } from 'next/router';
 import { getUtfStrikethrough, join } from '../utils';
 import { Feature, TranslationId } from '../services/types';
 import { useFeatureContext } from '../components/utils/FeatureContext';
-import { getFullOsmappLink, getShortId } from '../services/helpers';
+import { getOsmappLink, getShortId } from '../services/helpers';
 import { getLabel, getParentLabel, getDescription } from './featureLabel';
 import { generateFeatureDescription } from './generateFeatureDescription';
 import {
@@ -14,7 +14,7 @@ import {
   PROJECT_SERP_DESCRIPTION,
   PROJECT_URL,
 } from '../services/project';
-import { t } from '../services/intl';
+import { intl, t } from '../services/intl';
 import { CLIMBING_LIST_PATHS } from '../services/climbing-areas/climbingListTypes';
 
 const isOpenClimbing = PROJECT_ID === 'openclimbing';
@@ -37,6 +37,26 @@ const CLIMBING_LIST_META: Record<
   },
 };
 
+// og:locale wants language_TERRITORY
+const OG_LOCALES: Record<string, string> = {
+  en: 'en_US',
+  cs: 'cs_CZ',
+  de: 'de_DE',
+  es: 'es_ES',
+  fr: 'fr_FR',
+  it: 'it_IT',
+  pl: 'pl_PL',
+  uk: 'uk_UA',
+  am: 'am_ET',
+  ja: 'ja_JP',
+  zh: 'zh_CN',
+  'zh-CN': 'zh_CN',
+  'zh-TW': 'zh_TW',
+  'zh-HK': 'zh_HK',
+};
+
+const getOgLocale = () => OG_LOCALES[intl.lang] ?? OG_LOCALES.en;
+
 const getCustomLabel = (feature: Feature) => {
   switch (feature.tags.climbing) {
     case 'area':
@@ -56,12 +76,18 @@ const getTitleLabel = (feature: Feature) => {
   return feature.deleted ? getUtfStrikethrough(label) : label;
 };
 
+const useLocalePrefix = () => {
+  const router = useRouter();
+  return router.locale && router.locale !== 'default'
+    ? `/${router.locale}`
+    : '';
+};
+
 // Self-referencing canonical URL, incl. the locale prefix (default locale has
 // none). asPath omits the locale but may carry the ?nxtPall= Vercel quirk.
 const useCanonicalUrl = () => {
   const router = useRouter();
-  const localePrefix =
-    router.locale && router.locale !== 'default' ? `/${router.locale}` : '';
+  const localePrefix = useLocalePrefix();
   const path = router.asPath.split(/[?#]/)[0].replace(/\/+$/, '');
   return `${PROJECT_URL}${localePrefix}${path}`;
 };
@@ -86,12 +112,15 @@ const getWebsiteJsonLd = () => ({
 export const TitleAndMetaTags = () => {
   const { feature } = useFeatureContext();
   const canonicalUrl = useCanonicalUrl();
+  const localePrefix = useLocalePrefix();
   const router = useRouter();
   const isHomepage =
     !feature && router.asPath.split(/[?#]/)[0].replace(/\/+$/, '') === '';
 
   if (feature) {
-    const url = getFullOsmappLink(feature);
+    // og:url keeps the locale prefix, otherwise link-preview crawlers
+    // (WhatsApp, Facebook) re-fetch the unprefixed URL and show English.
+    const url = `${PROJECT_URL}${localePrefix}${getOsmappLink(feature)}`;
     const titleLabel = getTitleLabel(feature);
     const title = `${titleLabel} | ${PROJECT_NAME}`;
     const description =
@@ -122,6 +151,7 @@ export const TitleAndMetaTags = () => {
           </>
         )}
         <meta property="og:site_name" content={PROJECT_NAME} />
+        <meta property="og:locale" content={getOgLocale()} />
         {image && <meta property="og:image" content={image} />}
         <meta property="og:description" content={description} />
 
@@ -157,6 +187,7 @@ export const TitleAndMetaTags = () => {
       <meta property="og:url" content={url} />
       <meta property="og:title" content={title} />
       <meta property="og:site_name" content={PROJECT_NAME} />
+      <meta property="og:locale" content={getOgLocale()} />
       {image && <meta property="og:image" content={image} />}
       <meta property="og:description" content={description} />
 
