@@ -15,7 +15,7 @@ jobs:
       - name: Use Node.js 22.x
         uses: actions/setup-node@v3
         with:
-          node-version: 22.x
+          node-version: 26.x
           cache: 'yarn'
       - run: yarn install
       - run: yarn jest --ci

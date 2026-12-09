@@ -367,8 +367,8 @@ Every contribution helps.
 
 ### Requirements
 
-- [Node.js](https://nodejs.org/) **22**
-- [Yarn](https://yarnpkg.com/)
+- [Node.js](https://nodejs.org/) **26**
+- [Yarn](https://classic.yarnpkg.com/) **1** (Classic)
 
 Clone the repository:
 
@@ -377,10 +377,10 @@ git clone https://github.com/jvaclavik/openclimbing.git
 cd openclimbing
 ```
 
-Enable Corepack and install dependencies:
+Install Yarn (Node 26 no longer ships Yarn or Corepack) and the dependencies:
 
 ```bash
-corepack enable
+npm install --global yarn@1
 yarn
 ```
 

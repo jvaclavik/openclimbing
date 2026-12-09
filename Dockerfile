@@ -1,4 +1,6 @@
-FROM node:22 AS base
+FROM node:26 AS base
+# Node 26 images no longer bundle Yarn v1
+RUN npm install --global yarn@1
 
 # Install dependencies only when needed
 FROM base AS deps
