@@ -11,13 +11,18 @@ import { useClimbingContext } from './contexts/ClimbingContext';
 import { ClimbingRoute, PathPoints } from './types';
 import { stringifyPath } from './utils/pathUtils';
 import {
+  getPathContinuationKeys,
+  getPathTagsPatch,
+} from '../../../services/images/pathTags';
+import {
   getNextWikimediaCommonsIndex,
   getWikimediaCommonsKey,
 } from './utils/photo';
 import { getCragProtectionTagPatch } from './utils/protectionPathTags';
 
+// Long lines are split into `…:path`, `…:path#2`, … – see pathTags.ts
 const getUpdatedPhotoTags = (route: ClimbingRoute) => {
-  const updatedTags = {};
+  const updatedTags: FeatureTags = {};
   const newIndex = getNextWikimediaCommonsIndex(route.feature.tags);
 
   let offset = 0;
@@ -25,11 +30,25 @@ const getUpdatedPhotoTags = (route: ClimbingRoute) => {
     const photoKey = route.photoToKeyMap[photoName];
 
     if (photoKey) {
-      updatedTags[`${photoKey}:path`] = stringifyPath(points);
+      Object.assign(
+        updatedTags,
+        getPathTagsPatch(
+          route.feature.tags,
+          `${photoKey}:path`,
+          stringifyPath(points),
+        ),
+      );
     } else {
       const newKey = getWikimediaCommonsKey(newIndex + offset); // TODO this offset looks broken
       updatedTags[newKey] = `File:${photoName}`;
-      updatedTags[`${newKey}:path`] = stringifyPath(points);
+      Object.assign(
+        updatedTags,
+        getPathTagsPatch(
+          route.feature.tags,
+          `${newKey}:path`,
+          stringifyPath(points),
+        ),
+      );
       offset += 1;
     }
   });
@@ -51,19 +70,35 @@ type ClimbingUpdate = {
   updatedTags: FeatureTags;
 };
 
+// `…:path#N` continuations present in the fresh tags (e.g. added meanwhile by
+// someone else) but not written by us would glue onto our new line – delete them.
+export const getStalePathContinuations = (
+  freshTags: FeatureTags,
+  updatedTags: FeatureTags,
+): FeatureTags =>
+  Object.fromEntries(
+    Object.keys(updatedTags)
+      .filter((key) => key.endsWith('path')) // :path, :protection_path
+      .flatMap((key) => getPathContinuationKeys(freshTags, key))
+      .filter((key) => !(key in updatedTags))
+      .map((key) => [key, '']),
+  );
+
 const constructChanges = async (
   updates: ClimbingUpdate[],
 ): Promise<DataItem[]> => {
   const dataItems = [];
   for (const { apiId, updatedTags } of updates) {
     const freshItem = await fetchFreshItem(apiId);
+    const freshTags = Object.fromEntries(freshItem.tagsEntries);
 
     // we don't have to compare versions, because only :path tags are changed
     dataItems.push({
       ...freshItem,
       tagsEntries: Object.entries({
-        ...Object.fromEntries(freshItem.tagsEntries),
+        ...freshTags,
         ...updatedTags,
+        ...getStalePathContinuations(freshTags, updatedTags),
       }),
     } as DataItem);
   }

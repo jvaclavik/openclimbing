@@ -1,4 +1,5 @@
 import type { ChangeKind, ChangePhoto, RecentChange } from './types';
+import { getJoinedPathTag } from '../images/pathTags';
 
 type Tags = Record<string, string>;
 
@@ -38,7 +39,7 @@ export const getChangePhotos = (tags: Tags): ChangePhoto[] =>
     .sort(naturalCompare)
     .slice(0, MAX_PHOTOS)
     .map((key) => {
-      const path = tags[`${key}:path`];
+      const path = getJoinedPathTag(tags, `${key}:path`);
       return path ? { file: tags[key], path } : { file: tags[key] };
     });
 

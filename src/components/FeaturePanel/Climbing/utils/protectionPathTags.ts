@@ -2,6 +2,10 @@ import { FeatureTags } from '../../../../services/types';
 import { PathPoints } from '../types';
 import { getWikimediaCommonsPhotoTags, removeFilePrefix } from './photo';
 import { parsePathString, stringifyPath } from './pathUtils';
+import {
+  getJoinedPathTag,
+  getPathTagsPatch,
+} from '../../../../services/images/pathTags';
 
 export const protectionPathKey = (wikimediaFileKey: string) =>
   `${wikimediaFileKey}:protection_path`;
@@ -17,7 +21,7 @@ export const parseProtectionPointsByPhoto = (
   const result: Record<string, PathPoints> = {};
   getWikimediaCommonsPhotoTags(tags).forEach(([fileKey, fileValue]) => {
     const photoPathname = removeFilePrefix(fileValue);
-    const raw = tags[protectionPathKey(fileKey)];
+    const raw = getJoinedPathTag(tags, protectionPathKey(fileKey));
     const points = parsePathString(raw);
     if (points.length) {
       result[photoPathname] = points;
@@ -39,13 +43,15 @@ export const getCragProtectionTagPatch = (
     const photoPathname = removeFilePrefix(fileValue);
     const pts = protectionByPhoto[photoPathname] ?? [];
     const tagKey = protectionPathKey(fileKey);
-    const prev = cragTags[tagKey] ?? '';
-    const next = pts.length ? stringifyPath(pts) : '';
-    if (next && next !== prev) {
-      patch[tagKey] = next;
-    } else if (!next && prev) {
-      patch[tagKey] = '';
-    }
+    const next = pts.length ? stringifyPath(pts) : undefined;
+    // long values continue in `…#2`, `…#3`; send only keys that really change
+    Object.entries(getPathTagsPatch(cragTags, tagKey, next)).forEach(
+      ([key, value = '']) => {
+        if (value !== (cragTags[key] ?? '')) {
+          patch[key] = value;
+        }
+      },
+    );
   });
   return patch;
 };

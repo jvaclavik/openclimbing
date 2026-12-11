@@ -81,6 +81,10 @@ export const isWikimediaCommonsPhotoPath = (tag: string) => {
   return re.test(tag);
 };
 
+// also matches the continuations of long lines: `…:path#2`, `…:path#3`
+export const isWikimediaCommonsPhotoPathOrContinuation = (tag: string) =>
+  /^wikimedia_commons(:\d+)*:path(#\d+)?$/.test(tag);
+
 export const getWikimediaCommonsPhotoPathKeys = (tags: FeatureTags) =>
   Object.keys(tags).filter(isWikimediaCommonsPhotoPath);
 

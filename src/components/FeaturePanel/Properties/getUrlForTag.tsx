@@ -15,7 +15,8 @@ export const getUrlForTag = (k: string, v: string) => {
   if (k.match(/^wikidata$/) || k.match(/:wikidata$/)) {
     return `https://www.wikidata.org/wiki/${v}`;
   }
-  if (k.match(/^wikimedia_commons(?!:path$)/)) {
+  // not for route lines: `wikimedia_commons:path`, `…:2:path`, `…:path#2`
+  if (k.match(/^wikimedia_commons(?!(:\d+)*:path(#\d+)?$)/)) {
     return `https://commons.wikimedia.org/wiki/${v}`;
   }
   if (k === 'image' && v.match(/^File:/)) {

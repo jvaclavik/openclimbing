@@ -1,5 +1,6 @@
 import { FeatureTags } from '../../../../../services/types';
 import { parsePathTag } from '../../../../../services/images/getImageDefs';
+import { getJoinedPathTag } from '../../../../../services/images/pathTags';
 import {
   getWikimediaCommonsPhotoTags,
   pathKeyForWikimediaCommonsFileKey,
@@ -11,7 +12,9 @@ import { PathWithTags } from '../../../FeatureImages/PathsSvg';
 export type PathSource = { shortId: string; tags: FeatureTags };
 
 const getPath = (tags: FeatureTags, fileKey: string) => {
-  const path = parsePathTag(tags[pathKeyForWikimediaCommonsFileKey(fileKey)]);
+  const path = parsePathTag(
+    getJoinedPathTag(tags, pathKeyForWikimediaCommonsFileKey(fileKey)),
+  );
   return path && path.length > 1 ? path : undefined; // a single point is not a line
 };
 

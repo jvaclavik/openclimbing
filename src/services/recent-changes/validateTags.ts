@@ -137,6 +137,9 @@ const CLIMBING_VALUES = [
   'anchor',
 ];
 
+// continuation of a long line: `wikimedia_commons:path#2`, `wikimedia_commons:2:path#3`
+const TOPO_PATH_CONTINUATION_KEY = /^(wikimedia_commons(\d*|:\d+):path)#\d+$/;
+
 const isValidTopoPath = (value: string) =>
   value.split('|').every((point) => {
     const [x, y] = point.split(',');
@@ -182,6 +185,14 @@ const checkValues = (tags: Tags, isRoute: boolean): ChangeProblem[] => {
       } else if (!/^(yes|no|limited|[1-9]\d*)$/.test(trimmed)) {
         add('invalid_value', key);
       }
+      return;
+    }
+
+    // every part holds whole points only, so it is valid on its own
+    const continuation = key.match(TOPO_PATH_CONTINUATION_KEY);
+    if (continuation) {
+      const hasBase = Boolean(tags[continuation[1]]?.trim());
+      if (!hasBase || !isValidTopoPath(trimmed)) add('invalid_topo_path', key);
       return;
     }
 
