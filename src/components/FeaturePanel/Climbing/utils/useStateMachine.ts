@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { getEmptyRoute } from './getEmptyRoute';
 import { getPositionInImageFromMouse } from './mousePositionUtils';
-import { useSnackbar } from '../../../utils/SnackbarContext';
 
 export type State =
   | 'editRoute'
@@ -54,7 +53,6 @@ export const useStateMachine = ({
   findCloserPoint,
   svgRef,
   photoZoom,
-  photoPath,
   setIsPanningDisabled,
   protectionPointSelectedIndex,
   setProtectionPointSelectedIndex,
@@ -64,7 +62,6 @@ export const useStateMachine = ({
   heldPointTypeRef,
 }) => {
   const [currentState, setCurrentState] = useState<State>('init');
-  const { showToast } = useSnackbar();
 
   const routeSelect = ({ routeNumber }) => {
     setRouteSelectedIndex(routeNumber);
@@ -179,14 +176,6 @@ export const useStateMachine = ({
     setProtectionPointSelectedIndex(null);
   };
 
-  const isMaximumNumberOfPoints = () => {
-    const currentLength = routes[routeSelectedIndex].paths?.[photoPath]?.length;
-    if (currentLength >= 19) {
-      showToast('Maximum number of points in a route is 19.');
-      return true;
-    }
-  };
-
   const applyHeldPointType = (point) => {
     const heldType = heldPointTypeRef?.current;
     return heldType ? { ...point, type: heldType } : point;
@@ -197,8 +186,6 @@ export const useStateMachine = ({
     hoveredSegmentIndex,
     disableSnap,
   }) => {
-    if (isMaximumNumberOfPoints()) return;
-
     const position = getPercentagePosition(hoveredPosition);
     const closestPoint = findCloserPoint(position, { disableSnap });
     const inserted = applyHeldPointType(
@@ -212,8 +199,6 @@ export const useStateMachine = ({
   };
 
   const addPointToEnd = (event: React.MouseEvent) => {
-    if (isMaximumNumberOfPoints()) return;
-
     const positionInImage = getPositionInImageFromMouse(
       svgRef,
       event,

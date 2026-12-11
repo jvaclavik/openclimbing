@@ -115,3 +115,27 @@ test('no center for relation', () => {
   expect(getImageDefs(tags, 'node', center)).toHaveLength(3);
   expect(getImageDefs(tags, 'relation', center)).toEqual([]);
 });
+
+test('long path continues in `…:path#2` and is not a separate image', () => {
+  const tags = {
+    'wikimedia_commons:2': 'File:2.jpg',
+    'wikimedia_commons:2:path': '0.1,0.2|0.3,0.4B:',
+    'wikimedia_commons:2:path#2': '0.5,0.6|0.7,0.8A',
+  };
+
+  const defs = getImageDefs(tags, 'relation', center);
+  expect(defs).toEqual([
+    {
+      type: 'tag',
+      k: 'wikimedia_commons:2',
+      v: 'File:2.jpg',
+      instant: true,
+      path: [
+        { suffix: '', x: 0.1, y: 0.2 },
+        { suffix: 'B:', x: 0.3, y: 0.4 },
+        { suffix: '', x: 0.5, y: 0.6 },
+        { suffix: 'A', x: 0.7, y: 0.8 },
+      ],
+    },
+  ]);
+});

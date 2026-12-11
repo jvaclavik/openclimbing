@@ -10,6 +10,7 @@ import {
   PathType,
 } from '../types';
 import { CommonsAllowedWidth, getCommonsImageUrl } from './getCommonsImageUrl';
+import { getJoinedPathTag } from './pathTags';
 
 export const WIDTH: CommonsAllowedWidth = 500; // requesting bigger size than FEATURE_IMAGE_WIDTH (410px)
 
@@ -131,7 +132,7 @@ const getImagesFromTags = (tags: FeatureTags) => {
   return imageTags
     .map(([k, v]) => {
       const instant = !!getInstantImage({ k, v });
-      const path = parsePathTag(tags[`${k}:path`]);
+      const path = parsePathTag(getJoinedPathTag(tags, `${k}:path`));
       return { type: 'tag', k, v, instant, path } as ImageDefFromTag;
     })
     .sort((a, b) => +b.instant - +a.instant);

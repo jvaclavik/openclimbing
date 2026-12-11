@@ -6,6 +6,7 @@ import { getDifficulty } from '../../../../services/tagging/climbing/routeGrade'
 import { publishDbgObject } from '../../../../utils';
 import { getDividedFeaturesBySections } from '../utils/getDividedFeaturesBySections';
 import { parsePathString } from '../utils/pathUtils';
+import { getJoinedPathTag } from '../../../../services/images/pathTags';
 
 const getPathsByImage = (tags: FeatureTags) => {
   const keys = Object.keys(tags).filter((key) =>
@@ -17,7 +18,7 @@ const getPathsByImage = (tags: FeatureTags) => {
 
   keys.forEach((key) => {
     const image = removeFilePrefix(tags[key]);
-    const path = tags[`${key}:path`];
+    const path = getJoinedPathTag(tags, `${key}:path`);
 
     const points = parsePathString(path);
     paths[image] = points;

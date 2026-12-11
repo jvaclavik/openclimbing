@@ -4,9 +4,13 @@ import {
   getWikimediaCommonsKey,
   getWikimediaCommonsPathKeyForPhotoIndex,
   isWikimediaCommonsFileSlotKey,
-  isWikimediaCommonsPhotoPath,
+  isWikimediaCommonsPhotoPathOrContinuation,
   pathKeyForWikimediaCommonsFileKey,
 } from '../../../Climbing/utils/photo';
+import {
+  getJoinedPathTag,
+  getSplitPathTags,
+} from '../../../../../services/images/pathTags';
 
 export type WikimediaPhotoSlot = {
   fileValue: string;
@@ -19,7 +23,7 @@ export const slotsFromFileKeysOrder = (
 ): WikimediaPhotoSlot[] =>
   fileKeys.map((k) => ({
     fileValue: tags[k] ?? '',
-    pathValue: tags[pathKeyForWikimediaCommonsFileKey(k)] || undefined,
+    pathValue: getJoinedPathTag(tags, pathKeyForWikimediaCommonsFileKey(k)),
   }));
 
 export const applyWikimediaPhotoSlots = (
@@ -29,18 +33,21 @@ export const applyWikimediaPhotoSlots = (
   setTagsEntries((prev) => {
     const filtered = prev.filter(([k]) => {
       if (isWikimediaCommonsFileSlotKey(k)) return false;
-      if (isWikimediaCommonsPhotoPath(k)) return false;
+      if (isWikimediaCommonsPhotoPathOrContinuation(k)) return false;
       return true;
     });
     const additions: [string, string][] = [];
     slots.forEach((slot, i) => {
       additions.push([getWikimediaCommonsKey(i), slot.fileValue]);
-      if (slot.pathValue) {
-        additions.push([
-          getWikimediaCommonsPathKeyForPhotoIndex(i),
-          slot.pathValue,
-        ]);
-      }
+      // long lines move together with their `#2`, `#3`… continuations
+      additions.push(
+        ...Object.entries(
+          getSplitPathTags(
+            getWikimediaCommonsPathKeyForPhotoIndex(i),
+            slot.pathValue,
+          ),
+        ),
+      );
     });
     return [...filtered, ...additions];
   });
