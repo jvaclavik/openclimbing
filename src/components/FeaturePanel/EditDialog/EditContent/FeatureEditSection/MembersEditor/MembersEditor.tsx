@@ -1,4 +1,6 @@
 import styled from '@emotion/styled';
+import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
+import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import ShowChartIcon from '@mui/icons-material/ShowChart';
@@ -17,8 +19,10 @@ import {
 } from '@mui/material';
 import React, { useEffect } from 'react';
 import { t } from '../../../../../../services/intl';
+import { LonLat } from '../../../../../../services/types';
 import { useMobileMode } from '../../../../../helpers';
 import { DragHandler } from '../../../../../utils/DragHandler';
+import { useFeatureContext } from '../../../../../utils/FeatureContext';
 import { useDragItems } from '../../../../../utils/useDragItems';
 import { CragIcon } from '../../../../Climbing/CragIcon';
 import { moveElementToIndex } from '../../../../Climbing/utils/array';
@@ -27,8 +31,10 @@ import {
   useEditContext,
   useExpandedSections,
 } from '../../../context/EditContext';
-import { Member } from '../../../context/types';
-import { FeatureRow } from '../../FeatureRow';
+import { getNewNodeItem } from '../../../context/itemsHelpers';
+import { EditDataItem, Member, Members } from '../../../context/types';
+import { findInItems } from '../../../context/utils';
+import { FeatureRow, FeatureRowMenuAction } from '../../FeatureRow';
 import {
   useHandleItemClick,
   useHandleOpenAllMembers,
@@ -37,6 +43,7 @@ import { AddMemberForm } from '../AddMemberForm';
 import { ConvertNodeToRelation, isConvertible } from '../ConvertNodeToRelation';
 import { EditTabDropZone } from '../EditTabDropZone';
 import { OpenAllButton } from '../helpers';
+import { getMemberTags, toMemberDraft } from '../memberDrafts';
 import { useLinkEditItem } from '../useLinkEditItem';
 
 const MemberRow = styled.div`
@@ -51,6 +58,51 @@ const MemberRowMain = styled.div`
 `;
 
 const NO_MEMBERS: Member[] = [];
+
+const NUDGE = 0.00005;
+
+const memberInsertLabels = (climbing: string | undefined) => {
+  if (climbing === 'crag') {
+    return {
+      above: t('editdialog.members.add_climbing_route_above'),
+      below: t('editdialog.members.add_climbing_route_below'),
+    };
+  }
+  if (climbing === 'area') {
+    return {
+      above: t('editdialog.members.add_climbing_crag_above'),
+      below: t('editdialog.members.add_climbing_crag_below'),
+    };
+  }
+  return {
+    above: t('editdialog.members.add_member_above'),
+    below: t('editdialog.members.add_member_below'),
+  };
+};
+
+const anchorLonLat = (
+  members: Members,
+  anchorIndex: number,
+  items: EditDataItem[],
+  fallback?: LonLat,
+): LonLat | undefined => {
+  const ordered = [
+    members[anchorIndex],
+    ...members.slice(0, anchorIndex).toReversed(),
+    ...members.slice(anchorIndex + 1),
+  ].filter((member) => member != null);
+  for (const member of ordered) {
+    const lonLat = findInItems(items, member.shortId)?.nodeLonLat;
+    if (lonLat) return lonLat;
+  }
+  return fallback;
+};
+
+const nudgedLonLat = (
+  lonLat: LonLat | undefined,
+  steps: number,
+): LonLat | undefined =>
+  lonLat ? [lonLat[0] + NUDGE * steps, lonLat[1]] : undefined;
 
 const SectionName = () => {
   const theme = useTheme();
@@ -181,6 +233,7 @@ type DraggableMemberItemProps = {
   canReorder: boolean;
   selected: boolean;
   onRemove: () => void;
+  menuActions: FeatureRowMenuAction[];
   handleClick: (event: React.MouseEvent, shortId: string) => Promise<void>;
   dragHandlers: {
     handleDragStart: (
@@ -198,6 +251,7 @@ const DraggableMemberItem = ({
   canReorder,
   selected,
   onRemove,
+  menuActions,
   handleClick,
   dragHandlers,
 }: DraggableMemberItemProps) => {
@@ -210,6 +264,7 @@ const DraggableMemberItem = ({
       selected={selected}
       onClick={(e: React.MouseEvent) => handleClick(e, member.shortId)}
       onRemove={onRemove}
+      menuActions={menuActions}
     />
   );
 
@@ -232,8 +287,10 @@ const DraggableMemberItem = ({
 };
 
 export const MembersEditor = () => {
-  const { shortId, members, tags, setMembers } = useCurrentItem();
-  const { selectedIds } = useEditContext();
+  const { shortId, members, tags, setMembers, relationClickedLonLat } =
+    useCurrentItem();
+  const { selectedIds, items, addItem } = useEditContext();
+  const { feature } = useFeatureContext();
   const orderedIds = members?.map((member) => member.shortId);
   const handleClick = useHandleItemClick(orderedIds);
   const convertible = isConvertible(shortId, tags);
@@ -261,6 +318,48 @@ export const MembersEditor = () => {
   }
 
   const canReorder = (members?.length ?? 0) > 1;
+  const insertLabels = memberInsertLabels(tags.climbing);
+
+  const insertNewMember = (insertAt: number, anchorIndex: number) => {
+    const list = members ?? NO_MEMBERS;
+    const steps =
+      list.filter((member) => member.shortId.includes('-')).length + 1;
+    const { newItem, newMember } = toMemberDraft(
+      getNewNodeItem(
+        nudgedLonLat(
+          anchorLonLat(
+            list,
+            anchorIndex,
+            items,
+            relationClickedLonLat ?? feature?.center,
+          ),
+          steps,
+        ),
+        getMemberTags(tags),
+      ),
+    );
+    addItem(newItem);
+    setMembers((prev) => {
+      const next = [...(prev ?? [])];
+      next.splice(Math.max(0, Math.min(insertAt, next.length)), 0, newMember);
+      return next;
+    });
+  };
+
+  const menuActionsFor = (index: number): FeatureRowMenuAction[] => [
+    {
+      key: 'above',
+      label: insertLabels.above,
+      icon: <ArrowUpwardIcon fontSize="small" />,
+      onClick: () => insertNewMember(index, index),
+    },
+    {
+      key: 'below',
+      label: insertLabels.below,
+      icon: <ArrowDownwardIcon fontSize="small" />,
+      onClick: () => insertNewMember(index + 1, index),
+    },
+  ];
 
   return (
     <EditTabDropZone
@@ -290,6 +389,7 @@ export const MembersEditor = () => {
                       (prev ?? []).filter((m) => m.shortId !== member.shortId),
                     )
                   }
+                  menuActions={menuActionsFor(index)}
                   dragHandlers={{
                     handleDragStart,
                     handleDragOver,
