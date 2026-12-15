@@ -15,6 +15,7 @@ import { ClimbingRouteGrade } from './ClimbingRouteGrade';
 import { CragsInArea } from './CragsInArea';
 import { EditDialog } from './EditDialog/EditDialog';
 import { FeaturedTag } from './FeaturedTag';
+import { DesktopFeatureHeader } from './DesktopFeatureHeader';
 import { FeatureHeading, FeatureStickyTitle } from './FeatureHeading';
 import { FeatureImages } from './FeatureImages/FeatureImages';
 import { FeatureOpenPlaceGuideLink } from './FeatureOpenPlaceGuideLink';
@@ -35,13 +36,6 @@ import { useRouter } from 'next/router';
 const Flex = styled.div`
   flex: 1;
   margin-bottom: 40px;
-`;
-
-const HeadingStack = styled.div`
-  display: flex;
-  flex-direction: column-reverse;
-  min-width: 0;
-  max-width: 100%;
 `;
 
 type FeaturePanelProps = {
@@ -77,7 +71,8 @@ export const FeaturePanel = ({ headingRef }: FeaturePanelProps) => {
 
   return (
     <>
-      <PanelContent $grow={isMobileMode}>
+      {/* Grow with the content so the desktop header can stay sticky for the whole scroll. */}
+      <PanelContent $grow>
         {isMobileMode && (
           <>
             {/* sibling of the tall content below – sticky can't escape a short parent */}
@@ -89,17 +84,10 @@ export const FeaturePanel = ({ headingRef }: FeaturePanelProps) => {
           </>
         )}
 
-        <PanelSidePadding>
-          {!isMobileMode && <BackChip />}
+        {!isMobileMode && <DesktopFeatureHeader headingRef={headingRef} />}
 
-          {isMobileMode ? (
-            <FeatureHeading headingRef={headingRef} />
-          ) : (
-            <HeadingStack>
-              <FeatureHeading headingRef={headingRef} />
-              <ParentLink />
-            </HeadingStack>
-          )}
+        <PanelSidePadding>
+          {isMobileMode && <FeatureHeading headingRef={headingRef} />}
 
           <ClimbingRestriction />
 

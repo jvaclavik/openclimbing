@@ -6,13 +6,13 @@ import { getOsmappLink } from '../../../services/helpers';
 import { t } from '../../../services/intl';
 import { isClimbingRelation } from '../../../utils';
 import { useFeatureContext } from '../../utils/FeatureContext';
+import { CONTENT_GAP } from '../../utils/PanelHelpers';
+import { EditQuickAction } from '../EditButton';
 import { QuickActionButton } from './QuickActionButton';
 import { SaveButton } from './SaveButton';
 import { ShareButton } from './ShareDialog/ShareButton';
-import { EditQuickAction } from '../EditButton';
-import { CONTENT_GAP } from '../../utils/PanelHelpers';
 
-const Wrapper = styled.div`
+export const QuickActionsScroller = styled.div`
   margin-top: 12px;
   margin-left: calc(-1 * ${CONTENT_GAP});
   margin-right: calc(-1 * ${CONTENT_GAP});
@@ -31,7 +31,7 @@ const Wrapper = styled.div`
   pointer-events: all;
 `;
 
-const Container = styled.div`
+export const QuickActionsRow = styled.div`
   width: max-content;
   display: flex;
   gap: 8px;
@@ -61,8 +61,8 @@ export const QuickActions = () => {
     isClimbingRelation(feature) || isClimbingCragOrAreaByTile;
 
   return (
-    <Wrapper>
-      <Container>
+    <QuickActionsScroller>
+      <QuickActionsRow>
         <EditQuickAction />
         <SaveButton />
         <ShareButton />
@@ -89,7 +89,7 @@ export const QuickActions = () => {
             Router.push('/directions');
           }}
         />
-      </Container>
-    </Wrapper>
+      </QuickActionsRow>
+    </QuickActionsScroller>
   );
 };

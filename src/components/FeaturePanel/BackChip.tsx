@@ -10,8 +10,8 @@ const DIARY_PATH_RE = /^\/u\//;
 const labelFor = (target: string): string =>
   DIARY_PATH_RE.test(target) ? t('back.to_diary') : t('back.generic');
 
-const BackItem = styled.div`
-  margin: 12px 0 20px 0;
+const BackItem = styled.div<{ $compact?: boolean }>`
+  margin: ${({ $compact }) => ($compact ? '0 0 6px' : '12px 0 20px')};
 
   a:hover {
     text-decoration: none;
@@ -23,7 +23,7 @@ const BackItem = styled.div`
  * Click navigates back to that path via the Next router (no full reload),
  * preserving the original query/hash captured by the caller.
  */
-export const BackChip = () => {
+export const BackChip = ({ compact = false }: { compact?: boolean }) => {
   const router = useRouter();
   const back =
     typeof router.query.back === 'string' && router.query.back.length > 0
@@ -34,7 +34,7 @@ export const BackChip = () => {
   const label = labelFor(back);
 
   return (
-    <BackItem>
+    <BackItem $compact={compact}>
       <Typography component="div" variant="subtitle2" color="primary">
         <Chip
           size="small"

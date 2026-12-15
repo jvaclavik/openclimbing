@@ -1,3 +1,4 @@
+import styled from '@emotion/styled';
 import Router from 'next/router';
 import React, { Ref } from 'react';
 
@@ -7,6 +8,14 @@ import { useFeatureContext } from '../utils/FeatureContext';
 import { PanelScrollbars, PanelWrapper } from '../utils/PanelHelpers';
 import { FeaturePanel } from './FeaturePanel';
 import { FeaturePanelErrorBoundary } from './FeaturePanelErrorBoundary';
+
+const PanelFrame = styled.div`
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+`;
 
 type FeaturePanelOnSideProps = {
   scrollRef: Ref<HTMLDivElement>;
@@ -27,12 +36,14 @@ export const FeaturePanelOnSide = ({ scrollRef }: FeaturePanelOnSideProps) => {
 
   return (
     <PanelWrapper>
-      <PanelScrollbars scrollRef={scrollRef}>
+      <PanelFrame>
+        <PanelScrollbars scrollRef={scrollRef}>
+          <FeaturePanelErrorBoundary>
+            <FeaturePanel />
+          </FeaturePanelErrorBoundary>
+        </PanelScrollbars>
         <ClosePanelButton right onClick={onClosePanel} />
-        <FeaturePanelErrorBoundary>
-          <FeaturePanel />
-        </FeaturePanelErrorBoundary>
-      </PanelScrollbars>
+      </PanelFrame>
     </PanelWrapper>
   );
 };

@@ -10,7 +10,7 @@ import { addFeatureCenterToCache } from '../../services/osm/featureCenterToCache
 import { isDesktop, isModifiedClick } from '../helpers';
 import { groupParentFeatures } from './parentHierarchy';
 
-const ParentItem = styled.div`
+export const ParentItem = styled.div`
   margin: 12px 0 4px 0;
   min-width: 0;
   max-width: 100%;
@@ -23,7 +23,7 @@ const ParentItem = styled.div`
   }
 `;
 
-const BreadcrumbScroller = styled.div`
+export const BreadcrumbScroller = styled.div`
   max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
