@@ -1,11 +1,9 @@
 import type { GetServerSideProps } from 'next';
-import { PROJECT_URL, setProjectForSSR } from '../src/services/project';
+import { PROJECT_URL } from '../src/services/project';
 
 const Robots = () => null;
 
-export const getServerSideProps: GetServerSideProps = async ({ req, res }) => {
-  setProjectForSSR(req);
-
+export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   const body = [
     'User-agent: *',
     'Allow: /',

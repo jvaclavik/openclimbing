@@ -75,7 +75,7 @@ const buildContext = (): Record<string, unknown> => {
         () => Object.keys(localStorage) as unknown,
         '<unreadable>',
       ),
-      appVersion: process.env.osmappVersion ?? null,
+      appVersion: process.env.appVersion ?? null,
     };
   } catch (e) {
     return { error: 'context unavailable', detail: String(e) };

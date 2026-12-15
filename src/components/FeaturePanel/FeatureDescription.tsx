@@ -130,16 +130,14 @@ const Urls = () => {
 export const OpenInProduction = () => {
   const { feature } = useFeatureContext();
   const uri = getOsmappLink(feature);
-  const osmappUrl = `https://osmapp.org${uri}`;
-  const openclimbingUrl = `https://openclimbing.org${uri}`;
   if (prod) {
     return null;
   }
 
   return (
     <Typography variant="caption" component="div">
-      Open in prod: <A href={osmappUrl}>osmapp</A> •{' '}
-      <A href={openclimbingUrl}>openclimbing</A>
+      Open in prod:{' '}
+      <A href={`https://openclimbing.org${uri}`}>openclimbing.org</A>
     </Typography>
   );
 };

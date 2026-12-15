@@ -19,7 +19,7 @@ import { SingleDocXmljs } from './xmlTypes';
 
 export const getChangesetXml = ({ changesetComment, feature }) => {
   const tags = [
-    ['created_by', `OpenClimbing ${process.env.osmappVersion}`],
+    ['created_by', `OpenClimbing ${process.env.appVersion}`],
     ['comment', changesetComment],
     ['submitted_from', getFullOsmappLink(feature)],
     // ...(needsReview ? [['review_requested', 'yes']] : []),

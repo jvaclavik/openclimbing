@@ -10,7 +10,6 @@ import { getShortId } from '../../../../services/helpers';
 import { RouteTickRow } from '../RouteTickRow';
 import { isFeatureClimbingRoute } from '../../../../utils';
 import { useTicksContext } from '../../../utils/TicksContext';
-import { PROJECT_ID } from '../../../../services/project';
 import { t } from '../../../../services/intl';
 import { TickSessionCard } from '../../../MyTicksPanel/TickSessionCard';
 import { useUserSettingsContext } from '../../../utils/userSettings/UserSettingsContext';
@@ -102,10 +101,6 @@ export const MyRouteTicks = () => {
   const { feature } = useFeatureContext();
   if (!isFeatureClimbingRoute(feature)) {
     return null;
-  }
-
-  if (PROJECT_ID !== 'openclimbing') {
-    return null; // ticks are not loaded in context
   }
 
   return <MyRouteTicksInner />;

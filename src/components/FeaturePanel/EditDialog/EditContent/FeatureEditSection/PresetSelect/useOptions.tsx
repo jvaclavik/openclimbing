@@ -8,7 +8,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { useCurrentItem } from '../../../context/EditContext';
 import { getApiId } from '../../../../../../services/helpers';
 import { OsmType } from '../../../../../../services/types';
-import { PROJECT_ID } from '../../../../../../services/project';
 import { geometryMatchesOsmType } from '../../../../../../services/tagging/presets';
 
 export type TranslatedPreset = Preset & {
@@ -55,26 +54,15 @@ export const getEmptyOptions = (
   options: TranslatedPreset[],
   osmType: OsmType,
 ) => {
-  const EMPTY_OPTIONS =
-    PROJECT_ID === 'openclimbing'
-      ? [
-          'type/site/climbing/area',
-          'climbing/crag',
-          'climbing/route_bottom',
-          ...(osmType === 'way' ? ['climbing/route'] : []), // this preset has both geometris (node,way) we need it offered only for `way`
-          'climbing/via_ferrata', // way
-          'climbing/via_ferrata_start', // node
-          'leisure/sports_centre/climbing', // climbing gym
-        ]
-      : [
-          'amenity/cafe',
-          'amenity/restaurant',
-          'amenity/fast_food',
-          'amenity/bar',
-          'shop',
-          'leisure/park',
-          'amenity/place_of_worship',
-        ];
+  const EMPTY_OPTIONS = [
+    'type/site/climbing/area',
+    'climbing/crag',
+    'climbing/route_bottom',
+    ...(osmType === 'way' ? ['climbing/route'] : []), // this preset has both geometris (node,way) we need it offered only for `way`
+    'climbing/via_ferrata', // way
+    'climbing/via_ferrata_start', // node
+    'leisure/sports_centre/climbing', // climbing gym
+  ];
 
   return EMPTY_OPTIONS.map((presetKey) =>
     options.find((option) => option.presetKey === presetKey),

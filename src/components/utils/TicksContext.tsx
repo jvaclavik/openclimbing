@@ -16,7 +16,6 @@ import {
   putClimbingTick,
 } from '../../services/my-ticks/myTicksApi';
 import { useQuery, useQueryClient } from 'react-query';
-import { PROJECT_ID } from '../../services/project';
 import { useOsmAuthContext } from './OsmAuthContext';
 import { getTickDefaultsForToday } from '../../services/my-ticks/tickDefaultsForToday';
 import { t } from '../../services/intl';
@@ -153,16 +152,15 @@ const useClimbingTicksQuery = () => {
     queryKey: QUERY_KEY,
     queryFn: getClimbingTicks,
     keepPreviousData: true,
-    enabled: PROJECT_ID === 'openclimbing' && loggedIn,
+    enabled: loggedIn,
   });
 
   // `isLoading` can be false before the first network round-trip settles; `isFetched` is false until then.
-  const ticks: ClimbingTick[] | null =
-    PROJECT_ID !== 'openclimbing' || !loggedIn
-      ? []
-      : !isFetched
-        ? null
-        : (data ?? []);
+  const ticks: ClimbingTick[] | null = !loggedIn
+    ? []
+    : !isFetched
+      ? null
+      : (data ?? []);
 
   return { ticks, error, isFetching };
 };

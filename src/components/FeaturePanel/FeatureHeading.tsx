@@ -1,4 +1,3 @@
-import { css } from '@emotion/react';
 import styled from '@emotion/styled';
 import { Stack, Typography, useMediaQuery } from '@mui/material';
 import React from 'react';
@@ -7,7 +6,6 @@ import {
   getLabel,
   getSecondaryLabel,
 } from '../../helpers/featureLabel';
-import { PROJECT_ID } from '../../services/project';
 import { useMobileMode } from '../helpers';
 import { PANEL_GAP } from '../utils/PanelHelpers';
 import { scaleWithPanelWidth } from '../utils/featurePanelWidth';
@@ -90,7 +88,6 @@ export const FeatureStickyTitle = () => (
 );
 
 const Headings = () => {
-  const isOpenClimbing = PROJECT_ID === 'openclimbing';
   const isMobileMode = useMobileMode();
   const { feature } = useFeatureContext();
   const secondaryLabel = getSecondaryLabel(feature);
@@ -100,10 +97,7 @@ const Headings = () => {
     <HeadingsWrapper>
       {!isMobileMode && <TitleRow />}
       {secondaryLabel && (
-        <SecondaryHeading
-          $deleted={feature?.deleted}
-          $isOpenClimbing={isOpenClimbing}
-        >
+        <SecondaryHeading $deleted={feature?.deleted}>
           {secondaryLabel}
         </SecondaryHeading>
       )}
@@ -112,18 +106,11 @@ const Headings = () => {
   );
 };
 
-const SecondaryHeading = styled.h2<{
-  $deleted: boolean;
-  $isOpenClimbing: boolean;
-}>`
+const SecondaryHeading = styled.h2<{ $deleted: boolean }>`
   font-size: 24px;
   line-height: 0.98;
-  ${({ $isOpenClimbing }) =>
-    $isOpenClimbing &&
-    css`
-      font-family: 'Piazzolla', sans-serif;
-      font-weight: 900;
-    `}
+  font-family: 'Piazzolla', sans-serif;
+  font-weight: 900;
   margin: 0;
   ${({ $deleted }) => $deleted && 'text-decoration: line-through;'}
 `;

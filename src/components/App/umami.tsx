@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Script from 'next/script';
-import { PROJECT_ID, PROJECT_URL } from '../../services/project';
+import { PROJECT_URL } from '../../services/project';
 
 // UA sniffing catches the honest bots, the other two checks catch headless
 // browsers pretending to be a regular Chrome.
@@ -67,10 +67,7 @@ const useIsVisitorEngaged = () => {
 };
 
 export const Umami = () => {
-  const isOpenClimbing = PROJECT_ID === 'openclimbing';
-  const websiteId = isOpenClimbing
-    ? process.env.NEXT_PUBLIC_UMAMI_ID_OPENCLIMBING
-    : process.env.NEXT_PUBLIC_UMAMI_ID_OSMAPP;
+  const websiteId = process.env.NEXT_PUBLIC_UMAMI_ID_OPENCLIMBING;
 
   const engaged = useIsVisitorEngaged();
 

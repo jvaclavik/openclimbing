@@ -9,10 +9,10 @@ const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === 'true',
 });
 
-const osmappVersion = process.env.npm_package_version;
+const appVersion = process.env.npm_package_version;
 const commitHash = (process.env.VERCEL_GIT_COMMIT_SHA || '').substring(0, 7);
 const commitMessage = process.env.VERCEL_GIT_COMMIT_MESSAGE || 'dev';
-const sentryRelease = `${osmappVersion}-${commitHash}-${commitMessage.substring(0, 20)}`;
+const sentryRelease = `${appVersion}-${commitHash}-${commitMessage.substring(0, 20)}`;
 const isVpsDeploy = !!process.env.VPS_DEPLOY; // set only in vps-deploy.yml, so PR/preview builds stay fast
 
 /** @type {import('next').NextConfig} */
@@ -23,7 +23,7 @@ const nextConfig = {
     emotion: true,
   },
   output: process.env.NEXTJS_OUTPUT || undefined,
-  env: { osmappVersion, sentryRelease },
+  env: { appVersion, sentryRelease },
   experimental: {
     // Rewrite barrel imports (`import { Button } from '@mui/material'`) to
     // direct submodule imports so only used components are bundled.

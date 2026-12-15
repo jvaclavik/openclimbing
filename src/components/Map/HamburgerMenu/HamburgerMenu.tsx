@@ -24,7 +24,6 @@ import { UserTheme, useUserThemeContext } from '../../../helpers/theme';
 import GithubIcon from '../../../assets/GithubIcon';
 import { LangSwitcher } from './LangSwitcher';
 import { HamburgerMenuButton } from './HamburgerMenuButton';
-import { PROJECT_ID } from '../../../services/project';
 import ViewListIcon from '@mui/icons-material/ViewList';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEvents';
 import LeaderboardIcon from '@mui/icons-material/Leaderboard';
@@ -217,9 +216,6 @@ export const HamburgerMenu = () => {
   const [userSettingsOpened, openUserSettings, closeUserSettings] =
     useBoolState(false);
   const isMobileMode = useMobileMode();
-  const isOpenClimbing = PROJECT_ID === 'openclimbing';
-  const { activeLayers } = useMapStateContext();
-  const hasClimbingLayer = activeLayers.includes('climbing');
   const { loggedIn } = useOsmAuthContext();
 
   const handleOpenUserSettings = () => {
@@ -255,9 +251,7 @@ export const HamburgerMenu = () => {
                 openUserSettings={handleOpenUserSettings}
               />
               <Divider sx={{ mt: 1, mb: 2 }} />
-              {isOpenClimbing && (
-                <MyClimbingProfileMenuItem closeMenu={close} />
-              )}
+              <MyClimbingProfileMenuItem closeMenu={close} />
               {isMobileMode && (
                 <>
                   <ClimbingAreasLink closeMenu={close} />
@@ -271,18 +265,10 @@ export const HamburgerMenu = () => {
                   <Divider sx={{ my: 1 }} />
                 </>
               )}
-              {(hasClimbingLayer || isOpenClimbing) && (
-                <>
-                  <ClimbingGradesTableLink closeMenu={close} />
-                  <TickScoringLink closeMenu={close} />
-                  {isOpenClimbing && (
-                    <>
-                      <ClimbingLeaderboardLink closeMenu={close} />
-                      <RecentChangesLink closeMenu={close} />
-                    </>
-                  )}
-                </>
-              )}
+              <ClimbingGradesTableLink closeMenu={close} />
+              <TickScoringLink closeMenu={close} />
+              <ClimbingLeaderboardLink closeMenu={close} />
+              <RecentChangesLink closeMenu={close} />
               {isMobileMode && <CommunityForumLink closeMenu={close} />}
             </div>
             <div>

@@ -1,9 +1,7 @@
 import { intl } from '../../../services/intl';
-import { PROJECT_ID } from '../../../services/project';
 import { Feature, FeatureTags } from '../../../services/types';
 
 export const isOpenClimbingSelfLink = (value: string) =>
-  PROJECT_ID === 'openclimbing' &&
   value.startsWith('https://openclimbing.org/');
 
 const placeName = (feature: Feature | undefined) => {

@@ -16,7 +16,6 @@ import { useOsmAuthContext } from '../../utils/OsmAuthContext';
 import { LoginIconButton } from './LoginIconButton';
 import { UserSettingsItem } from './UserSettingsItem';
 import { DebugModeActivator } from '../../utils/debug';
-import { PROJECT_ID } from '../../../services/project';
 import { profilePathForOsmDisplayName } from '../../../services/my-ticks/profilePaths';
 
 type UserLoginProps = {
@@ -56,54 +55,32 @@ const LogoutButton = ({ onClick }: { onClick: () => void }) => (
   </StyleLogoutText>
 );
 
-const StyleUserLink = styled('a')`
-  color: ${({ theme }) => theme.palette.text.primary};
-  max-width: 120px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`;
 const OsmUserLink = ({
   osmUser,
   onClose,
 }: {
   osmUser: string;
   onClose: () => void;
-}) => {
-  if (PROJECT_ID === 'openclimbing') {
-    return (
-      <Typography
-        component={Link}
-        href={profilePathForOsmDisplayName(osmUser)}
-        onClick={onClose}
-        variant="body1"
-        sx={{
-          maxWidth: 120,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-          color: 'text.primary',
-          textDecoration: 'none',
-          display: 'block',
-          '&:hover': { textDecoration: 'underline' },
-        }}
-      >
-        {osmUser}
-      </Typography>
-    );
-  }
-  return (
-    <StyleUserLink
-      href={`https://www.openstreetmap.org/user/${encodeURIComponent(osmUser)}`}
-      target="_blank"
-      rel="noopener"
-      color="text.primary"
-      variant="body1"
-    >
-      {osmUser}
-    </StyleUserLink>
-  );
-};
+}) => (
+  <Typography
+    component={Link}
+    href={profilePathForOsmDisplayName(osmUser)}
+    onClick={onClose}
+    variant="body1"
+    sx={{
+      maxWidth: 120,
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+      color: 'text.primary',
+      textDecoration: 'none',
+      display: 'block',
+      '&:hover': { textDecoration: 'underline' },
+    }}
+  >
+    {osmUser}
+  </Typography>
+);
 
 type HeaderProps = {
   onClose: () => void;

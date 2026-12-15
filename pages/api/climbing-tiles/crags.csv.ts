@@ -4,12 +4,11 @@ import {
   getClimbingCragsCsv,
   parseCountriesParam,
 } from '../../../src/server/climbing-tiles/getClimbingCragsCsv';
-import { PROJECT_URL, setProjectForSSR } from '../../../src/services/project';
+import { PROJECT_URL } from '../../../src/services/project';
 
 export default async (req: NextApiRequest, res: NextApiResponse) => {
   addCorsAndCache(res);
   try {
-    setProjectForSSR(req);
     const countries = parseCountriesParam(req.query.country);
     const csv = getClimbingCragsCsv(PROJECT_URL, countries);
 

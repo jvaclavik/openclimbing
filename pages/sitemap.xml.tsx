@@ -1,10 +1,9 @@
 import type { GetServerSideProps } from 'next';
-import { PROJECT_URL, setProjectForSSR } from '../src/services/project';
+import { PROJECT_URL } from '../src/services/project';
 
 const SitemapIndex = () => null;
 
-export const getServerSideProps: GetServerSideProps = async ({ req, res }) => {
-  setProjectForSSR(req);
+export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   const { buildSitemapIndex } = await import(
     '../src/server/sitemap/renderSitemap'
   );

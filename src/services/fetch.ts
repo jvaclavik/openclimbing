@@ -3,7 +3,7 @@ import { getCache, getKey, writeCacheSafe } from './fetchCache';
 import { isBrowser } from '../components/helpers';
 import { FetchError } from './helpers';
 
-const SSR_USER_AGENT = `OpenClimbing/${process.env.osmappVersion} (SSR; https://openclimbing.org)`;
+const SSR_USER_AGENT = `OpenClimbing/${process.env.appVersion} (SSR; https://openclimbing.org)`;
 
 // TODO cancel request in map.on('click', ...)
 const abortableQueues: Record<string, AbortController> = {};

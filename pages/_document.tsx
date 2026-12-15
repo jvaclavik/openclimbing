@@ -14,12 +14,9 @@ import Document, {
   NextScript,
 } from 'next/document';
 import { FaviconsOpenClimbing } from '../src/helpers/FaviconsOpenClimbing';
-import { FaviconsOsmapp } from '../src/helpers/FaviconsOsmapp';
 import { getUrlForLangLinks, LangLinks } from '../src/helpers/LangLinks';
-import { OpenSearch } from '../src/helpers/OpenSearch';
 import { InjectIntl, setIntl } from '../src/services/intl';
 import { getServerIntl } from '../src/services/intlServer';
-import { PROJECT_ID, setProjectForSSR } from '../src/services/project';
 
 const Body = styled.body`
   @media (prefers-color-scheme: light) {
@@ -40,7 +37,6 @@ type Props = DocumentProps & InitialProps;
 
 export default class MyDocument extends Document<Props> {
   render() {
-    const isOpenClimbing = PROJECT_ID === 'openclimbing';
     const { serverIntl, urlForLangLinks, emotionStyleTags } = this.props;
 
     return (
@@ -63,8 +59,7 @@ export default class MyDocument extends Document<Props> {
           <link rel="preconnect" href="https://upload.wikimedia.org" />
           <LangLinks urlForLangLinks={urlForLangLinks} />
 
-          {isOpenClimbing ? <FaviconsOpenClimbing /> : <FaviconsOsmapp />}
-          <OpenSearch />
+          <FaviconsOpenClimbing />
           {/* <style>{`body {background-color: #eb5757;}`/* for apple PWA translucent-black status bar *!/</style> */}
         </Head>
         <Body>
@@ -83,7 +78,6 @@ MyDocument.getInitialProps = async (
   // server intl is not available in App, only in this file (because we don't want to sent messages over and over again)
   const serverIntl = await getServerIntl(ctx);
   setIntl(serverIntl); // for ssr
-  setProjectForSSR(ctx.req);
 
   const initialProps = await documentGetInitialProps(ctx);
 
