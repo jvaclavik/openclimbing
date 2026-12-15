@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { getFeatureForTopoImage } from '../../src/server/images/getFeatureForTopoImage';
 import { getApiId, getShortId } from '../../src/services/helpers';
-import { fetchWithMemberFeatures } from '../../src/services/osm/fetchWithMemberFeatures';
 import { isTag } from '../../src/services/types';
 
 export type TopoMetaPhoto = {
@@ -33,7 +33,7 @@ export default async (req: NextApiRequest, res: NextApiResponse) => {
   try {
     const osmId = getApiId(idRaw);
     const nocache = req.query.fresh === '1' || req.query.fresh === 'true';
-    const feature = await fetchWithMemberFeatures(osmId, { nocache });
+    const feature = await getFeatureForTopoImage(osmId, nocache);
     const photos: TopoMetaPhoto[] = (feature.imageDefs ?? []).map(
       (def, idx) => {
         if (!isTag(def)) {

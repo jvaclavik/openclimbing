@@ -1,5 +1,10 @@
+import styled from '@emotion/styled';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
 import {
   CircularProgress,
+  Divider,
   IconButton,
   ListItem,
   ListItemIcon,
@@ -9,27 +14,23 @@ import {
   Typography,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
-import MoreVertIcon from '@mui/icons-material/MoreVert';
-import styled from '@emotion/styled';
 import React from 'react';
-import { useEditContext } from '../context/EditContext';
-import { useLoadingState } from '../../../utils/useLoadingState';
-import { PoiIcon } from '../../../utils/icons/PoiIcon';
-import { isDesktop } from '../../../helpers';
-import { findInItems } from '../context/utils';
-import { getDifficulties } from '../../../../services/tagging/climbing/routeGrade';
-import { ConvertedRouteDifficultyBadge } from '../../Climbing/ConvertedRouteDifficultyBadge';
-import { usePhotoHighlightContext } from '../../Climbing/contexts/PhotoHighlightContext';
-import { isRouteDrawnOnPhoto } from '../../Climbing/utils/photo';
-import { t } from '../../../../services/intl';
-import { useMoreMenu } from '../../Climbing/useMoreMenu';
-import { FeatureTags } from '../../../../services/types';
 import { getApiId } from '../../../../services/helpers';
+import { t } from '../../../../services/intl';
+import { getDifficulties } from '../../../../services/tagging/climbing/routeGrade';
 import { findPreset } from '../../../../services/tagging/presets';
 import { getPresetTranslation } from '../../../../services/tagging/translations';
+import { FeatureTags } from '../../../../services/types';
 import { isClimbingRoute } from '../../../../utils';
+import { isDesktop } from '../../../helpers';
+import { PoiIcon } from '../../../utils/icons/PoiIcon';
+import { useLoadingState } from '../../../utils/useLoadingState';
+import { ConvertedRouteDifficultyBadge } from '../../Climbing/ConvertedRouteDifficultyBadge';
+import { usePhotoHighlightContext } from '../../Climbing/contexts/PhotoHighlightContext';
+import { useMoreMenu } from '../../Climbing/useMoreMenu';
+import { isRouteDrawnOnPhoto } from '../../Climbing/utils/photo';
+import { useEditContext } from '../context/EditContext';
+import { findInItems } from '../context/utils';
 
 const StyledListItem = styled(ListItem, {
   shouldForwardProp: (prop) => prop !== '$selected',
@@ -127,11 +128,19 @@ const RowLabel = ({
   );
 };
 
-type FeatureRowMoreMenuProps = {
-  onRemove: () => void | Promise<void>;
+export type FeatureRowMenuAction = {
+  key: string;
+  label: string;
+  icon: React.ReactNode;
+  onClick: () => void;
 };
 
-const FeatureRowMoreMenu = ({ onRemove }: FeatureRowMoreMenuProps) => {
+type FeatureRowMoreMenuProps = {
+  onRemove?: () => void | Promise<void>;
+  actions?: FeatureRowMenuAction[];
+};
+
+const FeatureRowMoreMenu = ({ onRemove, actions }: FeatureRowMoreMenuProps) => {
   const { MoreMenu, handleClickMore, handleCloseMore } = useMoreMenu();
 
   return (
@@ -139,24 +148,39 @@ const FeatureRowMoreMenu = ({ onRemove }: FeatureRowMoreMenuProps) => {
       <IconButton
         size="small"
         color="secondary"
-        aria-label={t('editdialog.remove')}
+        aria-label={t('editdialog.options_heading')}
         onClick={handleClickMore}
         onMouseDown={(e) => e.stopPropagation()}
       >
         <MoreVertIcon fontSize="small" />
       </IconButton>
       <MoreMenu>
-        <MenuItem
-          onClick={(e) => {
-            handleCloseMore(e);
-            onRemove();
-          }}
-        >
-          <ListItemIcon>
-            <DeleteOutlinedIcon fontSize="small" />
-          </ListItemIcon>
-          {t('editdialog.remove')}
-        </MenuItem>
+        {actions?.map((action) => (
+          <MenuItem
+            key={action.key}
+            onClick={(e) => {
+              handleCloseMore(e);
+              action.onClick();
+            }}
+          >
+            <ListItemIcon>{action.icon}</ListItemIcon>
+            {action.label}
+          </MenuItem>
+        ))}
+        {actions?.length && onRemove ? <Divider /> : null}
+        {onRemove ? (
+          <MenuItem
+            onClick={(e) => {
+              handleCloseMore(e);
+              onRemove();
+            }}
+          >
+            <ListItemIcon>
+              <DeleteOutlinedIcon fontSize="small" />
+            </ListItemIcon>
+            {t('editdialog.remove')}
+          </MenuItem>
+        ) : null}
       </MoreMenu>
     </>
   );
@@ -169,6 +193,7 @@ type Props = {
   previewTags?: FeatureTags;
   role?: string;
   onRemove?: () => void | Promise<void>;
+  menuActions?: FeatureRowMenuAction[];
   selected?: boolean;
 };
 
@@ -179,6 +204,7 @@ export const FeatureRow = ({
   previewTags,
   role,
   onRemove,
+  menuActions,
   selected,
 }: Props) => {
   const { isLoading, startLoading, stopLoading } = useLoadingState();
@@ -256,7 +282,9 @@ export const FeatureRow = ({
               flexShrink: 0,
             }}
           >
-            {onRemove && <FeatureRowMoreMenu onRemove={onRemove} />}
+            {(onRemove || menuActions?.length) && (
+              <FeatureRowMoreMenu onRemove={onRemove} actions={menuActions} />
+            )}
             <ChevronRightIcon color={loaded ? 'primary' : 'disabled'} />
           </Stack>
         )}

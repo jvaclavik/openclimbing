@@ -1,5 +1,5 @@
 import styled from '@emotion/styled';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { toInsertIndexAfterRemove } from '../FeaturePanel/Climbing/utils/array';
 
 export const HighlightedDropzoneVertical = styled.div`
@@ -53,6 +53,27 @@ export const HighlightedDropzoneHorizontal = styled.div`
 const ItemContainer = styled.div`
   position: relative;
 `;
+
+// Custom type keeps the drag alive in Firefox. `text/plain` is what an
+// <input> inserts when the drag is released over it, so it must stay empty —
+// the previous payload (`{"id":4,"content":"wikimedia_commons:5"}`) was pasted
+// into the crag name and then into a Commons filename.
+const DRAG_MIME = 'application/x-openclimbing-drag';
+
+const isNativeTextEditingTarget = (target: EventTarget | null): boolean => {
+  if (!(target instanceof HTMLElement)) return false;
+  return (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target.isContentEditable
+  );
+};
+
+const blockNativeTextDrop = (event: DragEvent) => {
+  if (!isNativeTextEditingTarget(event.target)) return;
+  event.preventDefault();
+  event.stopPropagation();
+};
 
 type Item<T> = {
   id: number;
@@ -113,6 +134,11 @@ export const useDragItems = <T,>({
   const [draggedItem, setDraggedItem] = useState<Item<T> | null>(null);
   const [draggedOverIndex, setDraggedOverIndex] = useState<number | null>(null);
 
+  useEffect(
+    () => () => window.removeEventListener('drop', blockNativeTextDrop, true),
+    [],
+  );
+
   // Item ids are always the current index – callers pass `{ id: index }` to
   // handleDragStart, so keeping a locally reordered copy (with ids permuted by a
   // previous drop) would make every subsequent drag move the wrong item.
@@ -127,7 +153,10 @@ export const useDragItems = <T,>({
     dragged: Item<T>,
   ) => {
     e.stopPropagation();
-    e.dataTransfer.setData('text/plain', JSON.stringify(dragged));
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData(DRAG_MIME, '1');
+    e.dataTransfer.setData('text/plain', '');
+    window.addEventListener('drop', blockNativeTextDrop, true);
     setDraggedItem(dragged);
   };
 
@@ -174,6 +203,7 @@ export const useDragItems = <T,>({
     }
     setDraggedItem(null);
     setDraggedOverIndex(null);
+    window.removeEventListener('drop', blockNativeTextDrop, true);
   };
 
   const isDragging = draggedItem !== null;
