@@ -12,13 +12,9 @@ import DirectionsBusIcon from '@mui/icons-material/DirectionsBus';
 import MapsHomeWorkIcon from '@mui/icons-material/MapsHomeWork';
 import { Box } from '@mui/material';
 import { PoiIcon } from '../utils/icons/PoiIcon';
-import { PROJECT_ID } from '../../services/project';
-
 interface Layers {
   [key: string]: Layer;
 }
-
-const isOpenClimbing = PROJECT_ID === 'openclimbing';
 
 const retina =
   ((isBrowser() && window.devicePixelRatio) || 1) >= 2 ? '@2x' : '';
@@ -134,33 +130,29 @@ export const osmappLayers: Layers = {
     bboxes: [czBbox],
     isSatelite: true,
   },
-  ...(isOpenClimbing
-    ? {
-        cuzkMap: {
-          name: 'ČÚZK map (CZ)',
-          type: 'basemap',
-          url: 'https://ags.cuzk.gov.cz/arcgis1/services/ZTM/ZTM10/MapServer/WMSServer?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&FORMAT=image/png&TRANSPARENT=TRUE&LAYERS=0&STYLES=&CRS=EPSG:3857&WIDTH=256&HEIGHT=256&BBOX={bbox-epsg-3857}',
-          Icon: MapIcon,
-          attribution: ['&copy; <a href="https://geoportal.cuzk.cz">ČÚZK</a>'],
-          bboxes: [czBbox],
-          isSatelite: false,
-        },
-        cuzkGrayscale: {
-          name: 'ČÚZK elevation (CZ)',
-          secondLine: 'DMR 5G hires render by freemap.sk',
-          type: 'basemap',
-          url: 'https://cz-hires-shading.tiles.freemap.sk/{z}/{x}/{y}.jpg',
-          corsProxy: true,
-          Icon: MapIcon,
-          attribution: [
-            '&copy; <a href="https://geoportal.cuzk.cz">ČÚZK</a> DMR 5G, hires render by <a href="https://www.freemap.sk/">freemap.sk</a> (<a href="https://wiki.openstreetmap.org/wiki/Cs:%C4%8Cesko/freemap#%C4%8C%C3%9AZK">permission</a>)',
-          ],
-          maxzoom: 18,
-          bboxes: [czBbox],
-          isSatelite: false,
-        },
-      }
-    : {}),
+  cuzkMap: {
+    name: 'ČÚZK map (CZ)',
+    type: 'basemap',
+    url: 'https://ags.cuzk.gov.cz/arcgis1/services/ZTM/ZTM10/MapServer/WMSServer?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&FORMAT=image/png&TRANSPARENT=TRUE&LAYERS=0&STYLES=&CRS=EPSG:3857&WIDTH=256&HEIGHT=256&BBOX={bbox-epsg-3857}',
+    Icon: MapIcon,
+    attribution: ['&copy; <a href="https://geoportal.cuzk.cz">ČÚZK</a>'],
+    bboxes: [czBbox],
+    isSatelite: false,
+  },
+  cuzkGrayscale: {
+    name: 'ČÚZK elevation (CZ)',
+    secondLine: 'DMR 5G hires render by freemap.sk',
+    type: 'basemap',
+    url: 'https://cz-hires-shading.tiles.freemap.sk/{z}/{x}/{y}.jpg',
+    corsProxy: true,
+    Icon: MapIcon,
+    attribution: [
+      '&copy; <a href="https://geoportal.cuzk.cz">ČÚZK</a> DMR 5G, hires render by <a href="https://www.freemap.sk/">freemap.sk</a> (<a href="https://wiki.openstreetmap.org/wiki/Cs:%C4%8Cesko/freemap#%C4%8C%C3%9AZK">permission</a>)',
+    ],
+    maxzoom: 18,
+    bboxes: [czBbox],
+    isSatelite: false,
+  },
 
   // mtb: {
   //   name: t('layers.mtb'),

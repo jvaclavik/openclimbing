@@ -8,7 +8,6 @@ import { getFullOsmappLink, getShortId } from '../services/helpers';
 import { getLabel, getParentLabel, getDescription } from './featureLabel';
 import { generateFeatureDescription } from './generateFeatureDescription';
 import {
-  PROJECT_ID,
   PROJECT_NAME,
   PROJECT_OG_IMAGE,
   PROJECT_SERP_DESCRIPTION,
@@ -16,8 +15,6 @@ import {
 } from '../services/project';
 import { t } from '../services/intl';
 import { CLIMBING_LIST_PATHS } from '../services/climbing-areas/climbingListTypes';
-
-const isOpenClimbing = PROJECT_ID === 'openclimbing';
 
 const CLIMBING_LIST_META: Record<
   string,
@@ -140,7 +137,7 @@ export const TitleAndMetaTags = () => {
     : PROJECT_NAME;
   const pageTitle = listMeta
     ? title
-    : `${PROJECT_NAME}${isOpenClimbing ? ` | ${t('project.openclimbing.climbing_guide')}` : ''}`;
+    : `${PROJECT_NAME} | ${t('project.openclimbing.climbing_guide')}`;
   const url = listMeta ? canonicalUrl : PROJECT_URL;
   const image = PROJECT_OG_IMAGE;
   const description = listMeta

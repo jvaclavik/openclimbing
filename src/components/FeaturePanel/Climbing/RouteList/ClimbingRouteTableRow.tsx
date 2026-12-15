@@ -16,7 +16,6 @@ import React, { forwardRef, useState } from 'react';
 import { getOsmappLink, getShortId } from '../../../../services/helpers';
 import { intl, t } from '../../../../services/intl';
 import { featureToItem } from '../../../../services/my-lists/featureToItem';
-import { PROJECT_ID } from '../../../../services/project';
 import {
   getDifficulties,
   getDifficulty,
@@ -150,10 +149,6 @@ const AddTickMenuItem = ({ feature, closeMenu }: AddTickMenuItemProps) => {
   const { addTick } = useTicksContext();
   const { showToast } = useSnackbar();
   const [loading, setLoading] = useState(false);
-
-  if (PROJECT_ID !== 'openclimbing') {
-    return null; // ticks are not loaded in context
-  }
 
   const handleAddTick = async (event: React.MouseEvent) => {
     event.stopPropagation();

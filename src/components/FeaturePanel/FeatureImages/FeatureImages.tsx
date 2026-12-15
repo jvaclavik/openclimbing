@@ -9,7 +9,6 @@ import { NoImage } from './NoImage';
 import { HEIGHT, ImageSkeleton, useSliderScroll } from './helpers';
 import { getClickHandler } from './Image/helpers';
 import { PhotoLightbox } from './PhotoLightbox';
-import { PROJECT_ID } from '../../../services/project';
 import { useFeatureContext } from '../../utils/FeatureContext';
 import { t } from '../../../services/intl';
 import { isTag } from '../../../services/types';
@@ -20,8 +19,6 @@ import {
   isClimbingCragOrArea,
   isClimbingRoute,
 } from '../../../utils';
-
-const isOpenClimbing = PROJECT_ID === 'openclimbing';
 
 export const Wrapper = styled.div`
   width: 100%;
@@ -38,8 +35,6 @@ const StyledSlider = styled.div`
   width: 100%;
   height: 100%;
   white-space: nowrap;
-  ${!isOpenClimbing && `text-align: center;`} // one image centering
-
   overflow-y: hidden;
   overflow-x: auto;
   scroll-behavior: smooth;

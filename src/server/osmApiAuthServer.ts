@@ -15,7 +15,7 @@ const authFetch = async <T = any>(
 
   const response = await fetch(`${API_URL}${endpoint}`, {
     headers: {
-      'User-Agent': `OpenClimbing ${process.env.osmappVersion} (SSR; https://github.com/jvaclavik/openclimbing)`,
+      'User-Agent': `OpenClimbing ${process.env.appVersion} (SSR; https://github.com/jvaclavik/openclimbing)`,
       Authorization: `Bearer ${token}`,
     },
   });

@@ -17,7 +17,6 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import Router from 'next/router';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { t } from '../../services/intl';
-import { PROJECT_ID } from '../../services/project';
 import { ClientOnly, useMobileMode } from '../helpers';
 import { ClosePanelButton } from '../utils/ClosePanelButton';
 import { useFeatureContext } from '../utils/FeatureContext';
@@ -368,17 +367,7 @@ const RecentChangesBody = () => {
 export const RecentChangesPanel = () => {
   const isMobileMode = useMobileMode();
 
-  const body =
-    PROJECT_ID === 'openclimbing' ? (
-      <RecentChangesBody />
-    ) : (
-      <PanelSidePadding>
-        <ClosePanelButton right onClick={() => Router.push('/')} />
-        <Typography variant="body1" sx={{ mt: 2 }}>
-          {t('user_profile.unavailable_project')}
-        </Typography>
-      </PanelSidePadding>
-    );
+  const body = <RecentChangesBody />;
 
   return (
     <ClientOnly>

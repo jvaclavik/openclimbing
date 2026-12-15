@@ -7,8 +7,6 @@ import React, {
   useState,
 } from 'react';
 import { usePersistedState } from './usePersistedState';
-import { DEFAULT_MAP } from '../../config.mjs';
-import { PROJECT_ID } from '../../services/project';
 import { useBoolState } from '../helpers';
 import { Setter } from '../../types';
 import { LonLat } from '../../services/types';
@@ -100,13 +98,8 @@ const useUpdateViewFromHash = (setView: Setter<View>) => {
   }, [setView]);
 };
 
-const useActiveLayersState = () => {
-  const isClimbing = PROJECT_ID === 'openclimbing';
-  const initLayers = isClimbing
-    ? ['tourist', 'climbing']
-    : [DEFAULT_MAP, 'indoor'];
-  return usePersistedState(ACTIVE_LAYERS_STORAGE_KEY, initLayers);
-};
+const useActiveLayersState = () =>
+  usePersistedState(ACTIVE_LAYERS_STORAGE_KEY, ['tourist', 'climbing']);
 
 export const MapStateProvider: React.FC<{ initialMapView: View }> = ({
   children,

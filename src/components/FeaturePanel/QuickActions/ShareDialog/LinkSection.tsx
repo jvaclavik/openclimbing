@@ -16,14 +16,7 @@ import { t } from '../../../../services/intl';
 import { useMobileMode } from '../../../helpers';
 import { Setter } from '../../../../types';
 import { QrCode } from './QrCode';
-import { PROJECT_ID } from '../../../../services/project';
-
-const getProjectLogo = () => {
-  if (PROJECT_ID === 'openclimbing') {
-    return '/openclimbing/logo/openclimbing_64.png';
-  }
-  return '/osmapp/logo/osmapp_64.png';
-};
+const getProjectLogo = () => '/openclimbing/logo/openclimbing_64.png';
 
 const useProjectLink = (short: boolean) => {
   const { feature } = useFeatureContext();

@@ -48,7 +48,7 @@ export default async function handler(
     const upstream = await fetch(parsed, {
       headers: {
         Accept: req.headers.accept ?? '*/*',
-        'User-Agent': `OpenClimbing ${process.env.osmappVersion} (+${PROJECT_URL}; cors-proxy.ts)`,
+        'User-Agent': `OpenClimbing ${process.env.appVersion} (+${PROJECT_URL}; cors-proxy.ts)`,
       },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

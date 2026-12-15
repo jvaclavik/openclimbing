@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import { useFeatureContext } from '../utils/FeatureContext';
-import { useMobileMode } from '../helpers';
 import { Homepage } from './Homepage';
 import { MobilePageDrawer } from '../utils/MobilePageDrawer';
 import { useRouter } from 'next/router';
@@ -10,8 +9,6 @@ import { useRouter } from 'next/router';
 export const HomepagePanel = () => {
   const { feature, homepageShown, hideHomepage, persistHideHomepage } =
     useFeatureContext();
-  const isMobileMode = useMobileMode();
-
   const router = useRouter();
   const notIndex = router.pathname !== '/';
 
@@ -28,7 +25,7 @@ export const HomepagePanel = () => {
   // other pages) – the homepage is dismissed for good by the close button
   return (
     <MobilePageDrawer className="homepage-drawer">
-      <Homepage onClick={persistHideHomepage} mobileMode={isMobileMode} />
+      <Homepage onClick={persistHideHomepage} />
     </MobilePageDrawer>
   );
 };

@@ -6,7 +6,6 @@ import { useFeatureContext } from '../../../utils/FeatureContext';
 import { useTicksContext } from '../../../utils/TicksContext';
 import { getShortId } from '../../../../services/helpers';
 import { isFeatureClimbingRoute } from '../../../../utils';
-import { PROJECT_ID } from '../../../../services/project';
 import { t } from '../../../../services/intl';
 import { fetchRouteTicks } from '../../../../services/my-ticks/myTicksApi';
 import { TickSessionCard } from '../../../MyTicksPanel/TickSessionCard';
@@ -70,7 +69,7 @@ const OthersRouteTicksInner = () => {
 /** "Other climbers' ascents" in the route detail, with their notes. */
 export const OthersRouteTicks = () => {
   const { feature } = useFeatureContext();
-  if (!isFeatureClimbingRoute(feature) || PROJECT_ID !== 'openclimbing') {
+  if (!isFeatureClimbingRoute(feature)) {
     return null;
   }
   return <OthersRouteTicksInner />;

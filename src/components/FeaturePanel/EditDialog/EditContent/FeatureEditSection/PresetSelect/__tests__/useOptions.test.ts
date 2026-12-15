@@ -1,10 +1,6 @@
 import { allPresets } from '../../../../../../../services/tagging/data';
 import { getEmptyOptions, TranslatedPreset } from '../useOptions';
 
-jest.mock('../../../../../../../services/project', () => ({
-  PROJECT_ID: 'openclimbing',
-}));
-
 const options = Object.values(allPresets).map((preset) => ({
   ...preset,
   name: preset.presetKey,

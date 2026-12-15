@@ -19,9 +19,6 @@ jest.mock('../../../../utils/TicksContext', () => ({
 jest.mock('../../../../../utils', () => ({
   isFeatureClimbingRoute: () => true,
 }));
-jest.mock('../../../../../services/project', () => ({
-  PROJECT_ID: 'openclimbing',
-}));
 jest.mock('../../../../utils/MapStateContext', () => ({
   useMapStateContext: () => ({ view: [1, 2, 3] }),
 }));

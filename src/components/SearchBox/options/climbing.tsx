@@ -18,7 +18,6 @@ import { PoiIcon } from '../../utils/icons/PoiIcon';
 import { useUserSettingsContext } from '../../utils/userSettings/UserSettingsContext';
 import Router from 'next/router';
 import { CLIMBING_TILES_HOST } from '../../../services/osm/consts';
-import { PROJECT_ID } from '../../../services/project';
 import { ClimbingSearchParent, ClimbingSearchRecord } from '../../../types';
 import { GeocoderAborted } from './geocoder';
 import { t } from '../../../services/intl';
@@ -43,10 +42,6 @@ export const fetchClimbingSearchOptions = async (
   view: View,
   abortQueue: string = CLIMBING_SEARCH_ABORTABLE_QUEUE,
 ): Promise<Option[]> => {
-  if (PROJECT_ID !== 'openclimbing') {
-    return [];
-  }
-
   try {
     const records = await fetchJson<ClimbingSearchRecord[]>(
       getApiUrl(inputValue, view),
