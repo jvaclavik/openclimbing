@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import React from 'react';
-import { getFullOsmappLink, getShortLink } from '../../../../services/helpers';
+import { getFeatureShareLink } from '../../../../services/helpers';
 import { useFeatureContext } from '../../../utils/FeatureContext';
 import styled from '@emotion/styled';
 import {
@@ -20,7 +20,7 @@ const getProjectLogo = () => '/openclimbing/logo/openclimbing_64.png';
 
 const useProjectLink = (short: boolean) => {
   const { feature } = useFeatureContext();
-  return short ? getShortLink(feature) : getFullOsmappLink(feature);
+  return getFeatureShareLink(feature, short);
 };
 
 const StyledTextField = styled(TextField)`
