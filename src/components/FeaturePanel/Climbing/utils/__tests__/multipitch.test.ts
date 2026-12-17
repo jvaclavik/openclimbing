@@ -1,10 +1,10 @@
 import { Feature, FeatureTags } from '../../../../../services/types';
 import {
-  getGradeProfile,
   getGroupStartingAt,
   getMultipitchGroups,
   getMultipitchSummary,
   getPitchCount,
+  getListMultipitchGroups,
   getPitchInfoByIndex,
   getPitchNames,
   startsWithTransition,
@@ -95,6 +95,14 @@ describe('getMultipitchSummary', () => {
     });
   });
 
+  it('has no total length when a pitch has none', () => {
+    const [group] = getMultipitchGroups([
+      route({ name: 'A L1', 'climbing:length': '20' }, 1),
+      route({ name: 'A L2' }, 2),
+    ]);
+    expect(getMultipitchSummary(group.pitches).lengthM).toBeNull();
+  });
+
   it('has no length when no pitch has one', () => {
     const [group] = getMultipitchGroups([
       route({ name: 'A L1' }, 1),
@@ -105,26 +113,6 @@ describe('getMultipitchSummary', () => {
       lengthM: null,
       hardest: undefined,
     });
-  });
-});
-
-describe('getGradeProfile', () => {
-  it('scales bars between the easiest and the hardest pitch', () => {
-    const [group] = getMultipitchGroups(crag);
-    const [l1, l2, l3] = getGradeProfile(group.pitches);
-    // L2 6+ is the hardest, L3 5- the easiest, L1 5 in between
-    expect(l2).toBe(1);
-    expect(l3).toBeCloseTo(0.3);
-    expect(l1).toBeGreaterThan(l3);
-    expect(l1).toBeLessThan(l2);
-  });
-
-  it('returns null for pitches without a grade', () => {
-    const [group] = getMultipitchGroups([
-      route({ name: 'A L1' }, 1),
-      route({ name: 'A L2', 'climbing:grade:uiaa': '5' }, 2),
-    ]);
-    expect(getGradeProfile(group.pitches)).toEqual([null, 1]);
   });
 });
 
@@ -152,10 +140,34 @@ describe('getPitchInfoByIndex', () => {
   it('marks pitches that have a following pitch', () => {
     const info = getPitchInfoByIndex(crag);
     expect(info[0]).toBeUndefined();
-    expect(info[2]).toEqual({ pitch: 1, pitchCount: 3, hasNext: true });
-    expect(info[1]).toEqual({ pitch: 2, pitchCount: 3, hasNext: true });
-    expect(info[4]).toEqual({ pitch: 3, pitchCount: 3, hasNext: false });
+    expect(info[2]).toMatchObject({ pitch: 1, pitchCount: 3, hasNext: true });
+    expect(info[1]).toMatchObject({ pitch: 2, pitchCount: 3, hasNext: true });
+    expect(info[4]).toMatchObject({ pitch: 3, pitchCount: 3, hasNext: false });
     expect(info[3]).toBeUndefined();
+  });
+});
+
+describe('getListMultipitchGroups', () => {
+  it('keeps only groups whose pitches follow each other in the list', () => {
+    const list = [
+      route({ name: 'A L1' }, 1),
+      route({ name: 'B' }, 2),
+      route({ name: 'C L1' }, 3),
+      route({ name: 'A L2' }, 4),
+      route({ name: 'C L2' }, 5),
+      route({ name: 'D L1' }, 6),
+      route({ name: 'D L2' }, 7),
+    ];
+    // A is split by B and C, C by A – only D is one block
+    expect(getListMultipitchGroups(list).map(({ name }) => name)).toEqual([
+      'D',
+    ]);
+  });
+
+  it('marks the last row of a group in list order', () => {
+    const list = [route({ name: 'D L1' }, 1), route({ name: 'D L2' }, 2)];
+    const info = getPitchInfoByIndex(list, getListMultipitchGroups(list));
+    expect(info.map((pitch) => pitch?.lastInList)).toEqual([false, true]);
   });
 });
 

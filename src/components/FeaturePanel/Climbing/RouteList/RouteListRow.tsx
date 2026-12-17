@@ -10,9 +10,15 @@ type Props = {
   stopPropagation: (e: React.MouseEvent) => void;
   parentRef: React.RefObject<HTMLDivElement>;
   feature: Feature;
+  displayName?: string;
 };
 
-export const RenderListRow = ({ routeId, parentRef, feature }: Props) => {
+export const RenderListRow = ({
+  routeId,
+  parentRef,
+  feature,
+  displayName,
+}: Props) => {
   const ref = useRef<HTMLDivElement>(null);
   const { userSettings } = useUserSettingsContext();
 
@@ -79,6 +85,7 @@ export const RenderListRow = ({ routeId, parentRef, feature }: Props) => {
       ref={ref}
       isSelected={isSelected}
       isHrefLinkVisible={false}
+      displayName={displayName}
     />
   );
 };

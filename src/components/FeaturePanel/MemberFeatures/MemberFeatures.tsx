@@ -1,5 +1,6 @@
 import React from 'react';
 import { Box, Chip, Stack } from '@mui/material';
+import Router from 'next/router';
 import { getReactKey } from '../../../services/helpers';
 import { useFeatureContext } from '../../utils/FeatureContext';
 import { PanelLabel } from '../Climbing/PanelLabel';
@@ -14,13 +15,14 @@ import { PhotoCoverageRing } from '../Climbing/PhotoCoverageRing';
 import { hasPathOnPhoto } from '../Climbing/utils/photo';
 import {
   getGroupStartingAt,
-  getMultipitchGroups,
+  getListMultipitchGroups,
   getPitchInfoByIndex,
 } from '../Climbing/utils/multipitch';
 import { MultipitchGroupHeader } from '../Climbing/Multipitch/MultipitchGroupHeader';
 import { PitchIndent } from '../Climbing/Multipitch/PitchIndent';
+import { getMultipitchLink } from '../Climbing/Multipitch/getMultipitchLink';
 
-// Header icon centre: -12px row margin + 8px padding + half of the 22px column.
+// Header numbers' centre: -12px row margin + 8px padding + half of 22px.
 const PITCH_GUIDE_LEFT = 7;
 
 const getHeading = (feature: Feature) => {
@@ -59,8 +61,11 @@ export const MemberFeatures = () => {
   const routesWithPhoto = climbingRoutesFeatures.filter((route) =>
     hasPathOnPhoto(route.tags),
   ).length;
-  const multipitchGroups = getMultipitchGroups(climbingRoutesFeatures);
-  const pitchInfo = getPitchInfoByIndex(climbingRoutesFeatures);
+  const multipitchGroups = getListMultipitchGroups(climbingRoutesFeatures);
+  const pitchInfo = getPitchInfoByIndex(
+    climbingRoutesFeatures,
+    multipitchGroups,
+  );
 
   return (
     <Box
@@ -118,6 +123,7 @@ export const MemberFeatures = () => {
                 feature={item}
                 index={index}
                 cragFeature={feature}
+                displayName={pitch ? `L${pitch.pitch}` : undefined}
               />
             );
             return (
@@ -125,13 +131,18 @@ export const MemberFeatures = () => {
                 {group && (
                   // same negative margin as ClimbingItem rows
                   <Box sx={{ mx: '-12px' }}>
-                    <MultipitchGroupHeader group={group} />
+                    <MultipitchGroupHeader
+                      group={group}
+                      onClick={() =>
+                        Router.push(getMultipitchLink(feature, group))
+                      }
+                    />
                   </Box>
                 )}
                 {pitch ? (
                   <PitchIndent
                     $guideLeft={PITCH_GUIDE_LEFT}
-                    $last={!pitch.hasNext}
+                    $last={pitch.lastInList}
                   >
                     {row}
                   </PitchIndent>

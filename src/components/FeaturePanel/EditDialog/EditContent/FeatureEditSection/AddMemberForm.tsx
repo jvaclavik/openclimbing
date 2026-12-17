@@ -6,6 +6,7 @@ import LinkIcon from '@mui/icons-material/Link';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import StairsIcon from '@mui/icons-material/Stairs';
 import {
+  Box,
   Button,
   IconButton,
   ListItemIcon,
@@ -226,7 +227,12 @@ const ShowFormButton = (props: { onClick: () => void }) => {
   const relation = useCurrentItem();
   const isClimbingCrag = relation.tags.climbing === 'crag';
   return (
-    <Button startIcon={<AddIcon />} onClick={props.onClick} variant="text">
+    <Button
+      startIcon={<AddIcon />}
+      onClick={props.onClick}
+      variant="text"
+      sx={{ whiteSpace: 'nowrap' }}
+    >
       {isClimbingCrag
         ? t('editdialog.members.add_climbing_route')
         : t('editdialog.members.add_member')}
@@ -635,7 +641,20 @@ export const AddMemberForm = () => {
           <CancelButton setLabel={setLabel} setScene={setScene} />
         </>
       ) : (
-        <ShowFormButton onClick={() => setScene('single')} />
+        // on narrow screens the second button wraps below the first one
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 1 }}>
+          <ShowFormButton onClick={() => setScene('single')} />
+          {isClimbingCrag && (
+            <Button
+              startIcon={<StairsIcon />}
+              onClick={() => setScene('multipitch')}
+              variant="text"
+              sx={{ whiteSpace: 'nowrap' }}
+            >
+              {t('editdialog.members.add_multipitch')}
+            </Button>
+          )}
+        </Box>
       )}
     </>
   );

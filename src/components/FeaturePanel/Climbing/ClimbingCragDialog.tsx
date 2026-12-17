@@ -18,6 +18,8 @@ import { ClimbingEditorHelperText } from './ClimbingEditorHelperText';
 import { ClimbingPhotoEdgeSwipe } from './ClimbingPhotoEdgeSwipe';
 import { ClimbingView } from './ClimbingView';
 import { useClimbingContext } from './contexts/ClimbingContext';
+import { getMultipitchGroups } from './utils/multipitch';
+import { useRouteGroupSelection } from './Multipitch/RouteGroupSelection';
 import { useSaveCragFactory } from './useSaveCragFactory';
 import { confirmDiscardUnsavedClimbingEdits } from './utils/confirmDiscardUnsavedClimbingEdits';
 import { getWikimediaCommonsPhotoKeys, removeFilePrefix } from './utils/photo';
@@ -49,10 +51,13 @@ const noBackGestureStyle = css`
 export const ClimbingCragDialog = ({
   photo,
   routeNumber,
+  multipitch,
   edit,
 }: {
   photo?: string;
   routeNumber?: number;
+  /** select the whole multi-pitch route starting at routeNumber */
+  multipitch?: boolean;
   edit?: boolean;
 }) => {
   const contentRef = useRef(null);
@@ -81,6 +86,7 @@ export const ClimbingCragDialog = ({
     isPointClickedRef,
     isProtectionPointClickedRef,
   } = useClimbingContext();
+  const { selectRouteGroup } = useRouteGroupSelection();
   const { feature } = useFeatureContext();
   const saveCrag = useSaveCragFactory(setIsEditMode);
   const router = useRouter();
@@ -154,6 +160,20 @@ export const ClimbingCragDialog = ({
     setPhotoPath,
     setRouteSelectedIndex,
   ]);
+
+  // `/climbing/route/{n}?multipitch=1` from the crag panel or a pitch detail
+  useEffect(() => {
+    if (!multipitch || routeNumber === undefined) return;
+    const group = getMultipitchGroups(
+      routes.map((route) => route.feature),
+    ).find(
+      ({ pitches }) =>
+        Math.min(...pitches.map(({ index }) => index)) === routeNumber,
+    );
+    if (!group) return;
+    setRouteSelectedIndex(routeNumber);
+    selectRouteGroup(group.pitches.map(({ index }) => index));
+  }, [multipitch, routeNumber, routes.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onScroll = (e) => {
     setScrollOffset({

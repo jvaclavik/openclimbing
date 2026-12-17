@@ -71,7 +71,6 @@ const RouteNameContainer = styled.div`
   gap: 8px;
   position: relative;
   align-items: baseline;
-  cursor: text;
   user-select: text;
   -webkit-user-select: text;
 `;
@@ -314,6 +313,7 @@ const RouteName = (props: {
   feature: Feature;
   selected: boolean;
   highlighted?: boolean;
+  displayName?: string;
 }) => {
   return (
     <RouteNameContainer>
@@ -325,7 +325,7 @@ const RouteName = (props: {
           lineHeight: 1.3,
         }}
       >
-        {props.feature.tags?.name}
+        {props.displayName ?? props.feature.tags?.name}
       </Typography>
       <RouteLength feature={props.feature} />
       <BoltCount tags={props.feature.tags} />
@@ -351,6 +351,8 @@ type Props = {
   isHoverHighlighted?: boolean;
   isSelected?: boolean;
   isHrefLinkVisible?: boolean;
+  /** Shown instead of the name, e.g. "L2" for a pitch under its route. */
+  displayName?: string;
 };
 
 export const ClimbingRouteTableRow = forwardRef<HTMLDivElement, Props>(
@@ -364,6 +366,7 @@ export const ClimbingRouteTableRow = forwardRef<HTMLDivElement, Props>(
       isHoverHighlighted = false,
       isSelected = false,
       isHrefLinkVisible = true,
+      displayName,
     },
     ref,
   ) => {
@@ -450,6 +453,7 @@ export const ClimbingRouteTableRow = forwardRef<HTMLDivElement, Props>(
                   feature={feature}
                   selected={isSelected}
                   highlighted={isDrawnOnHighlightedPhoto}
+                  displayName={displayName}
                 />
                 <RouteListBadges shortId={shortId} />
               </Stack>

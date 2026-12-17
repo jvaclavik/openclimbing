@@ -59,6 +59,7 @@ export const getInputTypeForKey = (key: string) => {
     case 'email':
       return 'email';
     case 'climbing:bolts':
+    case 'climbing:pitches':
       return 'number';
   }
 

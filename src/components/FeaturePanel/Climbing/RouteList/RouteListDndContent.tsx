@@ -2,10 +2,11 @@ import { useMemo, useRef } from 'react';
 import styled from '@emotion/styled';
 import React from 'react';
 import { useClimbingContext } from '../contexts/ClimbingContext';
+import { useRouteGroupSelection } from '../Multipitch/RouteGroupSelection';
 import { RenderListRow } from './RouteListRow';
 import {
   getGroupStartingAt,
-  getMultipitchGroups,
+  getListMultipitchGroups,
   getPitchInfoByIndex,
 } from '../utils/multipitch';
 import { MultipitchGroupHeader } from '../Multipitch/MultipitchGroupHeader';
@@ -59,7 +60,7 @@ const GroupHeaderRow = styled.div`
   border-top: dotted 1px ${({ theme }) => theme.palette.divider};
 `;
 
-// Header icon centre: row padding 8px + half of the 22px icon column.
+// Header numbers' centre: row padding 8px + half of the 22px column.
 const PITCH_GUIDE_LEFT = 19;
 
 const RowContent = styled.div`
@@ -103,6 +104,7 @@ export const RouteListDndContent = () => {
     routeIndexHovered,
     setRouteIndexHovered,
   } = useClimbingContext();
+  const { selectRouteGroup, isRouteGroupSelected } = useRouteGroupSelection();
   const { userSettings } = useUserSettingsContext();
   const isMobileMode = useMobileMode();
   const parentRef = useRef<HTMLDivElement>(null);
@@ -121,15 +123,33 @@ export const RouteListDndContent = () => {
     }
   };
 
+  // Selects all pitches of a multi-pitch route; a second click deselects.
+  const onGroupClick = (routeNumbers: number[]) => {
+    const first = Math.min(...routeNumbers);
+    if (isRouteGroupSelected(routeNumbers)) {
+      selectRouteGroup(null);
+      machine.execute('routeSelect', { routeNumber: null });
+      return;
+    }
+    if (userSettings['climbing.showRelatedPhotoByRouteClick'] && !isEditMode) {
+      replacePhotoIfNeeded({ selectedIndex: first });
+    }
+    selectRouteGroup(routeNumbers);
+    machine.execute(isEditMode ? 'editRoute' : 'routeSelect', {
+      routeNumber: first,
+    });
+  };
+
   const stopPropagation = (e) => {
     e.stopPropagation();
   };
 
   const { multipitchGroups, pitchInfo } = useMemo(() => {
     const features = routes.map((route) => route.feature);
+    const groups = getListMultipitchGroups(features);
     return {
-      multipitchGroups: getMultipitchGroups(features),
-      pitchInfo: getPitchInfoByIndex(features),
+      multipitchGroups: groups,
+      pitchInfo: getPitchInfoByIndex(features, groups),
     };
   }, [routes]);
 
@@ -160,6 +180,7 @@ export const RouteListDndContent = () => {
             stopPropagation={stopPropagation}
             parentRef={parentRef}
             feature={route.feature}
+            displayName={pitch ? `L${pitch.pitch}` : undefined}
           />
         );
         return (
@@ -168,7 +189,15 @@ export const RouteListDndContent = () => {
               <GroupHeaderRow>
                 <MaxWidthContainer>
                   <RowContent>
-                    <MultipitchGroupHeader group={group} />
+                    <MultipitchGroupHeader
+                      group={group}
+                      selected={isRouteGroupSelected(
+                        group.pitches.map((pitch) => pitch.index),
+                      )}
+                      onClick={() =>
+                        onGroupClick(group.pitches.map((pitch) => pitch.index))
+                      }
+                    />
                   </RowContent>
                 </MaxWidthContainer>
               </GroupHeaderRow>
@@ -187,7 +216,7 @@ export const RouteListDndContent = () => {
                   {pitch ? (
                     <PitchIndent
                       $guideLeft={PITCH_GUIDE_LEFT}
-                      $last={!pitch.hasNext}
+                      $last={pitch.lastInList}
                     >
                       {row}
                     </PitchIndent>

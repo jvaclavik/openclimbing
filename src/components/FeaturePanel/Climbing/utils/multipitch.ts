@@ -89,14 +89,17 @@ export type MultipitchSummary = {
 export const getMultipitchSummary = (
   pitches: MultipitchPitch[],
 ): MultipitchSummary => {
-  let lengthM: number | null = null;
+  let lengthM = 0;
+  let allLengthsKnown = pitches.length > 0;
   let hardest: RouteDifficulty | undefined;
   let hardestIndex = -1;
 
   pitches.forEach(({ feature }) => {
     const length = parseClimbingLengthMeters(feature.tags?.['climbing:length']);
     if (length) {
-      lengthM = (lengthM ?? 0) + length.max;
+      lengthM += length.max;
+    } else {
+      allLengthsKnown = false;
     }
 
     const difficulty = getDifficulty(feature.tags);
@@ -109,31 +112,10 @@ export const getMultipitchSummary = (
 
   return {
     pitchCount: pitches.length,
-    lengthM: lengthM === null ? null : Math.round(lengthM),
+    // a partial sum would understate the route, so only when every pitch has it
+    lengthM: allLengthsKnown ? Math.round(lengthM) : null,
     hardest,
   };
-};
-
-/**
- * Relative bar heights (0–1) for the grade profile. Pitches without a known
- * grade get null, so they can be drawn as a neutral placeholder.
- */
-export const getGradeProfile = (pitches: MultipitchPitch[]) => {
-  const indexes = pitches.map(({ feature }) => {
-    const index = getGradeIndexFromTags(feature.tags);
-    return index !== undefined && index >= 0 ? index : null;
-  });
-  const known = indexes.filter((index): index is number => index !== null);
-  if (!known.length) return indexes.map(() => null);
-
-  const min = Math.min(...known);
-  const max = Math.max(...known);
-  const MIN_HEIGHT = 0.3;
-  return indexes.map((index) => {
-    if (index === null) return null;
-    if (max === min) return 1;
-    return MIN_HEIGHT + ((index - min) / (max - min)) * (1 - MIN_HEIGHT);
-  });
 };
 
 /**
@@ -146,23 +128,43 @@ export const startsWithTransition = (tags: FeatureTags | undefined) =>
     return points[1]?.previousLineType === 'dotted';
   });
 
+/** True when the group's pitches follow each other in the list. */
+export const isContiguousGroup = ({ pitches }: MultipitchGroup) => {
+  const indexes = pitches.map(({ index }) => index).sort((a, b) => a - b);
+  return indexes.every((value, i) => i === 0 || value === indexes[i - 1] + 1);
+};
+
+/**
+ * Groups a route list shows as one block (header + indented "L1", "L2" rows).
+ * Pitches mixed with other routes in the crag's order stay plain rows, because
+ * the order can't change (route numbers on photos depend on it).
+ */
+export const getListMultipitchGroups = (features: Feature[] = []) =>
+  getMultipitchGroups(features).filter(isContiguousGroup);
+
 export type PitchInfo = {
   pitch: number;
   pitchCount: number;
+  /** Another pitch follows in pitch order. */
   hasNext: boolean;
+  /** The group's last row in list order. */
+  lastInList: boolean;
 };
 
 /** Pitch info for each feature index, undefined for routes outside a group. */
 export const getPitchInfoByIndex = (
   features: Feature[],
+  groups: MultipitchGroup[] = getMultipitchGroups(features),
 ): Array<PitchInfo | undefined> => {
   const info: Array<PitchInfo | undefined> = new Array(features.length);
-  getMultipitchGroups(features).forEach(({ pitches }) => {
+  groups.forEach(({ pitches }) => {
+    const lastIndex = Math.max(...pitches.map(({ index }) => index));
     pitches.forEach(({ pitch, index }, position) => {
       info[index] = {
         pitch,
         pitchCount: pitches.length,
         hasNext: position < pitches.length - 1,
+        lastInList: index === lastIndex,
       };
     });
   });

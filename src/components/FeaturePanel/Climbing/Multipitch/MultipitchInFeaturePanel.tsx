@@ -10,10 +10,12 @@ import { Feature } from '../../../../services/types';
 import { parseMultipitchName } from '../utils/routeMapDistribution';
 import { getMultipitchGroups, startsWithTransition } from '../utils/multipitch';
 import { ClimbingRouteTableRow } from '../RouteList/ClimbingRouteTableRow';
+import { getDividedFeaturesBySections } from '../utils/getDividedFeaturesBySections';
 import { MultipitchGroupHeader } from './MultipitchGroupHeader';
 import { PitchIndent } from './PitchIndent';
+import { getMultipitchLink } from './getMultipitchLink';
 
-// Header icon centre: row padding 8px + half of the 22px icon column.
+// Header numbers' centre: row padding 8px + half of the 22px column.
 const GUIDE_LEFT = 19;
 
 const Highlight = styled.div<{ $on: boolean }>`
@@ -67,7 +69,9 @@ export const MultipitchInFeaturePanel = () => {
 
   if (!parsed || !siblings) return null;
 
-  const group = getMultipitchGroups(siblings).find(
+  // numbered like the crag's route list, so "29–31" matches the crag
+  const cragRoutes = getDividedFeaturesBySections(siblings).routes;
+  const group = getMultipitchGroups(cragRoutes).find(
     ({ key }) => key === parsed.base.toLocaleLowerCase(),
   );
   if (!group) return null;
@@ -90,33 +94,39 @@ export const MultipitchInFeaturePanel = () => {
       </Typography>
       {/* same negative margin as the crag's route rows (ClimbingItem) */}
       <Box sx={{ mx: '-12px' }}>
-        <MultipitchGroupHeader group={group} highlightedPitch={parsed.pitch} />
-        {group.pitches.map(({ feature: pitchFeature, pitch }, position) => (
-          <React.Fragment key={getShortId(pitchFeature.osmMeta)}>
-            {position > 0 && startsWithTransition(pitchFeature.tags) && (
-              <PitchIndent $guideLeft={GUIDE_LEFT} $dotted>
-                <Transition>{t('multipitch.transition')}</Transition>
+        <MultipitchGroupHeader
+          group={group}
+          onClick={() => Router.push(getMultipitchLink(crag, group))}
+        />
+        {group.pitches.map(
+          ({ feature: pitchFeature, pitch, index }, position) => (
+            <React.Fragment key={getShortId(pitchFeature.osmMeta)}>
+              {position > 0 && startsWithTransition(pitchFeature.tags) && (
+                <PitchIndent $guideLeft={GUIDE_LEFT} $dotted>
+                  <Transition>{t('multipitch.transition')}</Transition>
+                </PitchIndent>
+              )}
+              <PitchIndent
+                $guideLeft={GUIDE_LEFT}
+                $last={position === lastPosition}
+              >
+                <Highlight $on={pitch === parsed.pitch}>
+                  <ClimbingRouteTableRow
+                    feature={pitchFeature}
+                    index={index}
+                    displayName={`L${pitch}`}
+                    isHoverHighlighted={pitch !== parsed.pitch}
+                    onClick={() => {
+                      if (pitch !== parsed.pitch) {
+                        Router.push(getOsmappLink(pitchFeature));
+                      }
+                    }}
+                  />
+                </Highlight>
               </PitchIndent>
-            )}
-            <PitchIndent
-              $guideLeft={GUIDE_LEFT}
-              $last={position === lastPosition}
-            >
-              <Highlight $on={pitch === parsed.pitch}>
-                <ClimbingRouteTableRow
-                  feature={pitchFeature}
-                  index={pitch - 1}
-                  isHoverHighlighted={pitch !== parsed.pitch}
-                  onClick={() => {
-                    if (pitch !== parsed.pitch) {
-                      Router.push(getOsmappLink(pitchFeature));
-                    }
-                  }}
-                />
-              </Highlight>
-            </PitchIndent>
-          </React.Fragment>
-        ))}
+            </React.Fragment>
+          ),
+        )}
       </Box>
     </Box>
   );
