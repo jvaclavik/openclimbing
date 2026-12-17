@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useMobileMode } from '../../../helpers';
 import { useClimbingContext } from '../contexts/ClimbingContext';
 import { RouteWithLabel } from './RouteWithLabel';
@@ -6,11 +6,17 @@ import { InteractivePath } from './InteractivePath';
 import { RouteMarks } from './RouteMarks';
 import { RouteNumber } from './RouteNumber';
 import { MouseTrackingLine } from './MouseTrackingLine';
+import { PitchMarks } from './PitchMarks';
+import { getPitchInfoByIndex } from '../utils/multipitch';
 
 export const RoutesLayerSvgContent = () => {
   const isMobileMode = useMobileMode();
   const { routes, routeSelectedIndex, routeIndexHovered, machine } =
     useClimbingContext();
+  const pitchInfo = useMemo(
+    () => getPitchInfoByIndex(routes.map((route) => route.feature)),
+    [routes],
+  );
 
   return (
     <>
@@ -42,6 +48,13 @@ export const RoutesLayerSvgContent = () => {
       {routeSelectedIndex != null ? (
         <RouteMarks routeIndex={routeSelectedIndex} />
       ) : null}
+
+      {pitchInfo.map((info, routeIndex) =>
+        info ? (
+          // eslint-disable-next-line react/no-array-index-key
+          <PitchMarks key={routeIndex} routeIndex={routeIndex} info={info} />
+        ) : null,
+      )}
 
       {machine.currentStateName === 'extendRoute' &&
         routeIndexHovered === null &&

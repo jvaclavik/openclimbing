@@ -1,6 +1,7 @@
 import React from 'react';
+import Router from 'next/router';
 import { Box, Chip, Stack } from '@mui/material';
-import { getReactKey } from '../../../services/helpers';
+import { getOsmappLink, getReactKey } from '../../../services/helpers';
 import { useFeatureContext } from '../../utils/FeatureContext';
 import { PanelLabel } from '../Climbing/PanelLabel';
 import { MemberItem } from './MemberItem';
@@ -12,6 +13,11 @@ import { t } from '../../../services/intl';
 import { getDividedFeaturesBySections } from '../Climbing/utils/getDividedFeaturesBySections';
 import { PhotoCoverageRing } from '../Climbing/PhotoCoverageRing';
 import { hasPathOnPhoto } from '../Climbing/utils/photo';
+import {
+  getGroupStartingAt,
+  getMultipitchGroups,
+} from '../Climbing/utils/multipitch';
+import { MultipitchGroupHeader } from '../Climbing/Multipitch/MultipitchGroupHeader';
 
 const getHeading = (feature: Feature) => {
   if (feature.tags.climbing === 'crag') {
@@ -49,6 +55,10 @@ export const MemberFeatures = () => {
   const routesWithPhoto = climbingRoutesFeatures.filter((route) =>
     hasPathOnPhoto(route.tags),
   ).length;
+  const multipitchGroups = getMultipitchGroups(climbingRoutesFeatures);
+  const openRouteInCrag = (index: number) => {
+    Router.push(`${getOsmappLink(feature)}/climbing/route/${index}`);
+  };
 
   return (
     <Box
@@ -98,14 +108,27 @@ export const MemberFeatures = () => {
       </Box>
       {climbingRoutesFeatures.length > 0 && (
         <Ul>
-          {climbingRoutesFeatures.map((item, index) => (
-            <ClimbingItem
-              key={getReactKey(item)}
-              feature={item}
-              index={index}
-              cragFeature={feature}
-            />
-          ))}
+          {climbingRoutesFeatures.map((item, index) => {
+            const group = getGroupStartingAt(multipitchGroups, index);
+            return (
+              <React.Fragment key={getReactKey(item)}>
+                {group && (
+                  // same negative margin as ClimbingItem rows
+                  <Box sx={{ mx: '-12px' }}>
+                    <MultipitchGroupHeader
+                      group={group}
+                      onPitchClick={(pitch) => openRouteInCrag(pitch.index)}
+                    />
+                  </Box>
+                )}
+                <ClimbingItem
+                  feature={item}
+                  index={index}
+                  cragFeature={feature}
+                />
+              </React.Fragment>
+            );
+          })}
         </Ul>
       )}
       {otherFeatures.length > 0 && (

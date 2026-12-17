@@ -1,8 +1,10 @@
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import styled from '@emotion/styled';
 import React from 'react';
 import { useClimbingContext } from '../contexts/ClimbingContext';
 import { RenderListRow } from './RouteListRow';
+import { getGroupStartingAt, getMultipitchGroups } from '../utils/multipitch';
+import { MultipitchGroupHeader } from '../Multipitch/MultipitchGroupHeader';
 import { GradeSystemSelect } from '../GradeSystemSelect';
 import { t } from '../../../../services/intl';
 import { Box } from '@mui/material';
@@ -43,6 +45,11 @@ const RowInner = styled.div<{
   border-top: dotted 1px ${({ theme }) => theme.palette.divider};
   z-index: ${({ isSelected }) => (isSelected ? '2' : 'auto')};
   transition: background-color 0.1s;
+`;
+
+const GroupHeaderRow = styled.div`
+  display: flex;
+  justify-content: center;
 `;
 
 const RowContent = styled.div`
@@ -108,6 +115,11 @@ export const RouteListDndContent = () => {
     e.stopPropagation();
   };
 
+  const multipitchGroups = useMemo(
+    () => getMultipitchGroups(routes.map((route) => route.feature)),
+    [routes],
+  );
+
   return (
     <Container ref={parentRef}>
       {!isMobileMode && (
@@ -126,29 +138,49 @@ export const RouteListDndContent = () => {
       )}
       {routes.map((route, index) => {
         const isSelected = isRouteSelected(index);
+        const group = getGroupStartingAt(multipitchGroups, index);
         return (
-          <RowInner
-            key={route.id ?? index}
-            isSelected={isSelected}
-            isHovered={routeIndexHovered === index}
-            onMouseEnter={() => setRouteIndexHovered(index)}
-            onMouseLeave={() => setRouteIndexHovered(null)}
-            onClick={() => {
-              onRowClick(index);
-            }}
-          >
-            <MaxWidthContainer>
-              <RowContent>
-                <RenderListRow
-                  key={route.id}
-                  routeId={route.id}
-                  stopPropagation={stopPropagation}
-                  parentRef={parentRef}
-                  feature={route.feature}
-                />
-              </RowContent>
-            </MaxWidthContainer>
-          </RowInner>
+          <React.Fragment key={route.id ?? index}>
+            {group && (
+              <GroupHeaderRow>
+                <MaxWidthContainer>
+                  <RowContent>
+                    <div style={{ width: '100%' }}>
+                      <MultipitchGroupHeader
+                        group={group}
+                        onPitchClick={(pitch) => {
+                          if (routeSelectedIndex !== pitch.index) {
+                            onRowClick(pitch.index);
+                          }
+                        }}
+                      />
+                    </div>
+                  </RowContent>
+                </MaxWidthContainer>
+              </GroupHeaderRow>
+            )}
+            <RowInner
+              isSelected={isSelected}
+              isHovered={routeIndexHovered === index}
+              onMouseEnter={() => setRouteIndexHovered(index)}
+              onMouseLeave={() => setRouteIndexHovered(null)}
+              onClick={() => {
+                onRowClick(index);
+              }}
+            >
+              <MaxWidthContainer>
+                <RowContent>
+                  <RenderListRow
+                    key={route.id}
+                    routeId={route.id}
+                    stopPropagation={stopPropagation}
+                    parentRef={parentRef}
+                    feature={route.feature}
+                  />
+                </RowContent>
+              </MaxWidthContainer>
+            </RowInner>
+          </React.Fragment>
         );
       })}
       {isMobileMode && (

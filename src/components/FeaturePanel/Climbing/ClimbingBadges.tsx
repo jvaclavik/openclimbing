@@ -4,7 +4,7 @@ import ExploreIcon from '@mui/icons-material/Explore';
 import TerrainIcon from '@mui/icons-material/Terrain';
 import { Chip, Stack, Tooltip } from '@mui/material';
 import React from 'react';
-import { t } from '../../../services/intl';
+import { t, tPlural } from '../../../services/intl';
 import { getClimbingRockTranslationKey } from '../../../services/tagging/climbing/climbingRockData';
 import {
   CLIMBING_START_OPTIONS,
@@ -12,6 +12,7 @@ import {
 } from '../../../services/tagging/climbing/climbingAttributes';
 import { Feature, TranslationId } from '../../../services/types';
 import { useFeatureContext } from '../../utils/FeatureContext';
+import { getPitchCount } from './utils/multipitch';
 
 const StyledChip = styled(Chip)`
   font-size: 10px;
@@ -281,6 +282,31 @@ const StartBadge = ({ feature }: { feature: Feature }) => {
   return <StyledChip label={startLabel} size="small" color="info" />;
 };
 
+const PitchesBadge = ({
+  feature,
+  hasTooltip,
+}: {
+  feature: Feature;
+  hasTooltip?: boolean;
+}) => {
+  const count = getPitchCount(feature.tags);
+  if (!count) return null;
+
+  return (
+    <Tooltip
+      title={hasTooltip ? t('climbing_badges.pitches_description') : ''}
+      arrow
+    >
+      <StyledChip
+        label={tPlural('climbing_badges.pitches', count)}
+        size="small"
+        color="primary"
+        variant="outlined"
+      />
+    </Tooltip>
+  );
+};
+
 export const ClimbingBadges = ({
   feature,
   hasTooltip,
@@ -315,6 +341,7 @@ export const ClimbingBadges = ({
           ) : null;
         },
       )}
+      <PitchesBadge feature={feature} hasTooltip={hasTooltip} />
 
       {Object.entries(climbingHazards).map(
         ([_key, { value, label, description }]) => {
