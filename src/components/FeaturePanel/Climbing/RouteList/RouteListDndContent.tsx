@@ -3,8 +3,13 @@ import styled from '@emotion/styled';
 import React from 'react';
 import { useClimbingContext } from '../contexts/ClimbingContext';
 import { RenderListRow } from './RouteListRow';
-import { getGroupStartingAt, getMultipitchGroups } from '../utils/multipitch';
+import {
+  getGroupStartingAt,
+  getMultipitchGroups,
+  getPitchInfoByIndex,
+} from '../utils/multipitch';
 import { MultipitchGroupHeader } from '../Multipitch/MultipitchGroupHeader';
+import { PitchIndent } from '../Multipitch/PitchIndent';
 import { GradeSystemSelect } from '../GradeSystemSelect';
 import { t } from '../../../../services/intl';
 import { Box } from '@mui/material';
@@ -50,7 +55,12 @@ const RowInner = styled.div<{
 const GroupHeaderRow = styled.div`
   display: flex;
   justify-content: center;
+  font-size: 16px;
+  border-top: dotted 1px ${({ theme }) => theme.palette.divider};
 `;
+
+// Header icon centre: row padding 8px + half of the 22px icon column.
+const PITCH_GUIDE_LEFT = 19;
 
 const RowContent = styled.div`
   width: 100%;
@@ -115,10 +125,13 @@ export const RouteListDndContent = () => {
     e.stopPropagation();
   };
 
-  const multipitchGroups = useMemo(
-    () => getMultipitchGroups(routes.map((route) => route.feature)),
-    [routes],
-  );
+  const { multipitchGroups, pitchInfo } = useMemo(() => {
+    const features = routes.map((route) => route.feature);
+    return {
+      multipitchGroups: getMultipitchGroups(features),
+      pitchInfo: getPitchInfoByIndex(features),
+    };
+  }, [routes]);
 
   return (
     <Container ref={parentRef}>
@@ -139,22 +152,23 @@ export const RouteListDndContent = () => {
       {routes.map((route, index) => {
         const isSelected = isRouteSelected(index);
         const group = getGroupStartingAt(multipitchGroups, index);
+        const pitch = pitchInfo[index];
+        const row = (
+          <RenderListRow
+            key={route.id}
+            routeId={route.id}
+            stopPropagation={stopPropagation}
+            parentRef={parentRef}
+            feature={route.feature}
+          />
+        );
         return (
           <React.Fragment key={route.id ?? index}>
             {group && (
               <GroupHeaderRow>
                 <MaxWidthContainer>
                   <RowContent>
-                    <div style={{ width: '100%' }}>
-                      <MultipitchGroupHeader
-                        group={group}
-                        onPitchClick={(pitch) => {
-                          if (routeSelectedIndex !== pitch.index) {
-                            onRowClick(pitch.index);
-                          }
-                        }}
-                      />
-                    </div>
+                    <MultipitchGroupHeader group={group} />
                   </RowContent>
                 </MaxWidthContainer>
               </GroupHeaderRow>
@@ -170,13 +184,16 @@ export const RouteListDndContent = () => {
             >
               <MaxWidthContainer>
                 <RowContent>
-                  <RenderListRow
-                    key={route.id}
-                    routeId={route.id}
-                    stopPropagation={stopPropagation}
-                    parentRef={parentRef}
-                    feature={route.feature}
-                  />
+                  {pitch ? (
+                    <PitchIndent
+                      $guideLeft={PITCH_GUIDE_LEFT}
+                      $last={!pitch.hasNext}
+                    >
+                      {row}
+                    </PitchIndent>
+                  ) : (
+                    row
+                  )}
                 </RowContent>
               </MaxWidthContainer>
             </RowInner>

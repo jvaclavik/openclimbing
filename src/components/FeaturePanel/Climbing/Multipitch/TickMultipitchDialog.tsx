@@ -15,7 +15,6 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import CheckIcon from '@mui/icons-material/Check';
 import { t, tPlural } from '../../../../services/intl';
 import { getShortId } from '../../../../services/helpers';
 import { tickStyles } from '../../../../services/my-ticks/ticks';
@@ -33,7 +32,6 @@ import {
   todayDateInputMax,
 } from '../../../../services/my-ticks/tickTimestampInput';
 import { getDifficulties } from '../../../../services/tagging/climbing/routeGrade';
-import { useOsmAuthContext } from '../../../utils/OsmAuthContext';
 import { useSnackbar } from '../../../utils/SnackbarContext';
 import { useTicksContext } from '../../../utils/TicksContext';
 import { useUserSettingsContext } from '../../../utils/userSettings/UserSettingsContext';
@@ -67,15 +65,13 @@ const PitchStyleRow = ({
   style: TickStyle;
   onChange: (style: TickStyle) => void;
 }) => (
-  <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-    <Typography variant="body2" sx={{ fontWeight: 700, minWidth: 28 }}>
-      L{pitch.pitch}
+  <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+    <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }}>
+      {pitch.feature.tags?.name ?? `L${pitch.pitch}`}
     </Typography>
-    <Box sx={{ flex: 1, minWidth: 0 }}>
-      <ConvertedRouteDifficultyBadge
-        routeDifficulties={getDifficulties(pitch.feature.tags)}
-      />
-    </Box>
+    <ConvertedRouteDifficultyBadge
+      routeDifficulties={getDifficulties(pitch.feature.tags)}
+    />
     <Select
       size="small"
       value={style ?? ''}
@@ -92,11 +88,13 @@ const PitchStyleRow = ({
   </Stack>
 );
 
-const TickMultipitchDialog = ({
+type DialogProps = Props & { onClose: () => void };
+
+const TickMultipitchDialogContent = ({
   name,
   pitches,
   onClose,
-}: Props & { onClose: () => void }) => {
+}: DialogProps) => {
   const { bulkAddTicks, ticks } = useTicksContext();
   const { userSettings } = useUserSettingsContext();
   const { showToast } = useSnackbar();
@@ -249,41 +247,22 @@ const TickMultipitchDialog = ({
 /**
  * Ticks every pitch of a multi-pitch route at once. The wrapper stops click
  * and key events, because React lets them bubble from the dialog (a portal)
- * to the route list rows and group headers this button sits in.
+ * to the route list rows it is rendered from.
  */
-export const TickMultipitchButton = ({ name, pitches }: Props) => {
-  const { loggedIn } = useOsmAuthContext();
-  const { showToast } = useSnackbar();
-  const [open, setOpen] = useState(false);
-
-  return (
-    <span
-      onClick={(e) => e.stopPropagation()}
-      onKeyDown={(e) => e.stopPropagation()}
-      role="presentation"
-    >
-      <Button
-        size="small"
-        variant="text"
-        color="secondary"
-        startIcon={<CheckIcon />}
-        onClick={() => {
-          if (!loggedIn) {
-            showToast(t('tick.login_required_to_add'), 'warning');
-            return;
-          }
-          setOpen(true);
-        }}
-      >
-        {t('multipitch.tick_whole_route')}
-      </Button>
-      {open && (
-        <TickMultipitchDialog
-          name={name}
-          pitches={pitches}
-          onClose={() => setOpen(false)}
-        />
-      )}
-    </span>
-  );
-};
+export const TickMultipitchDialog = ({
+  name,
+  pitches,
+  onClose,
+}: DialogProps) => (
+  <span
+    onClick={(e) => e.stopPropagation()}
+    onKeyDown={(e) => e.stopPropagation()}
+    role="presentation"
+  >
+    <TickMultipitchDialogContent
+      name={name}
+      pitches={pitches}
+      onClose={onClose}
+    />
+  </span>
+);
