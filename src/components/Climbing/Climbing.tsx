@@ -3,6 +3,7 @@ import Router, { useRouter } from 'next/router';
 import dynamic from 'next/dynamic';
 import { ClimbingContextProvider } from '../FeaturePanel/Climbing/contexts/ClimbingContext';
 import { ClimbingCragDialog } from '../FeaturePanel/Climbing/ClimbingCragDialog';
+import { RouteGroupSelectionProvider } from '../FeaturePanel/Climbing/Multipitch/RouteGroupSelection';
 import React, { useEffect, useState } from 'react';
 import { getOsmappLink, getReactKey } from '../../services/helpers';
 
@@ -29,6 +30,7 @@ export const Climbing = () => {
   const routeNumber =
     subSection === 'route' ? router.query.all?.[4] : undefined;
   const edit = subSection === 'edit';
+  const multipitch = router.query.multipitch === '1';
   const isPdfRoute = subSection === 'pdf';
 
   // Hide the PDF dialog synchronously on close. The URL change via Router.push
@@ -65,11 +67,14 @@ export const Climbing = () => {
 
   return (
     <ClimbingContextProvider feature={feature} key={getReactKey(feature)}>
-      <ClimbingCragDialog
-        photo={photo}
-        routeNumber={routeNumber ? parseFloat(routeNumber) : undefined}
-        edit={edit}
-      />
+      <RouteGroupSelectionProvider>
+        <ClimbingCragDialog
+          photo={photo}
+          routeNumber={routeNumber ? parseFloat(routeNumber) : undefined}
+          multipitch={multipitch}
+          edit={edit}
+        />
+      </RouteGroupSelectionProvider>
     </ClimbingContextProvider>
   );
 };

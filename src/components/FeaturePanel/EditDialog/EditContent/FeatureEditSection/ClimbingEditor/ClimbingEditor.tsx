@@ -98,9 +98,9 @@ const ClimbingMultiValuesInner = () => {
         label={t('climbing_badges.other_tags_label')}
         keys={[
           'climbing:family_friendly',
-          ...(isRoute ? ['climbing:bolts'] : []),
+          ...(isRoute ? ['climbing:pitches', 'climbing:bolts'] : []),
         ]}
-        numberKeys={['climbing:bolts']}
+        numberKeys={['climbing:pitches', 'climbing:bolts']}
       />
     </Stack>
   );

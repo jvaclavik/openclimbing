@@ -1,5 +1,6 @@
 import React from 'react';
 import { Box, Chip, Stack } from '@mui/material';
+import Router from 'next/router';
 import { getReactKey } from '../../../services/helpers';
 import { useFeatureContext } from '../../utils/FeatureContext';
 import { PanelLabel } from '../Climbing/PanelLabel';
@@ -12,6 +13,17 @@ import { t } from '../../../services/intl';
 import { getDividedFeaturesBySections } from '../Climbing/utils/getDividedFeaturesBySections';
 import { PhotoCoverageRing } from '../Climbing/PhotoCoverageRing';
 import { hasPathOnPhoto } from '../Climbing/utils/photo';
+import {
+  getGroupStartingAt,
+  getListMultipitchGroups,
+  getPitchInfoByIndex,
+} from '../Climbing/utils/multipitch';
+import { MultipitchGroupHeader } from '../Climbing/Multipitch/MultipitchGroupHeader';
+import { PitchIndent } from '../Climbing/Multipitch/PitchIndent';
+import { getMultipitchLink } from '../Climbing/Multipitch/getMultipitchLink';
+
+// Header numbers' centre: -12px row margin + 8px padding + half of 22px.
+const PITCH_GUIDE_LEFT = 7;
 
 const getHeading = (feature: Feature) => {
   if (feature.tags.climbing === 'crag') {
@@ -49,6 +61,11 @@ export const MemberFeatures = () => {
   const routesWithPhoto = climbingRoutesFeatures.filter((route) =>
     hasPathOnPhoto(route.tags),
   ).length;
+  const multipitchGroups = getListMultipitchGroups(climbingRoutesFeatures);
+  const pitchInfo = getPitchInfoByIndex(
+    climbingRoutesFeatures,
+    multipitchGroups,
+  );
 
   return (
     <Box
@@ -98,14 +115,43 @@ export const MemberFeatures = () => {
       </Box>
       {climbingRoutesFeatures.length > 0 && (
         <Ul>
-          {climbingRoutesFeatures.map((item, index) => (
-            <ClimbingItem
-              key={getReactKey(item)}
-              feature={item}
-              index={index}
-              cragFeature={feature}
-            />
-          ))}
+          {climbingRoutesFeatures.map((item, index) => {
+            const group = getGroupStartingAt(multipitchGroups, index);
+            const pitch = pitchInfo[index];
+            const row = (
+              <ClimbingItem
+                feature={item}
+                index={index}
+                cragFeature={feature}
+                displayName={pitch ? `L${pitch.pitch}` : undefined}
+              />
+            );
+            return (
+              <React.Fragment key={getReactKey(item)}>
+                {group && (
+                  // same negative margin as ClimbingItem rows
+                  <Box sx={{ mx: '-12px' }}>
+                    <MultipitchGroupHeader
+                      group={group}
+                      onClick={() =>
+                        Router.push(getMultipitchLink(feature, group))
+                      }
+                    />
+                  </Box>
+                )}
+                {pitch ? (
+                  <PitchIndent
+                    $guideLeft={PITCH_GUIDE_LEFT}
+                    $last={pitch.lastInList}
+                  >
+                    {row}
+                  </PitchIndent>
+                ) : (
+                  row
+                )}
+              </React.Fragment>
+            );
+          })}
         </Ul>
       )}
       {otherFeatures.length > 0 && (

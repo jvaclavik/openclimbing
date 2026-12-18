@@ -15,9 +15,15 @@ type Props = {
   feature: Feature;
   index: number;
   cragFeature: Feature;
+  displayName?: string;
 };
 
-export const ClimbingItem = ({ feature, index, cragFeature }: Props) => {
+export const ClimbingItem = ({
+  feature,
+  index,
+  cragFeature,
+  displayName,
+}: Props) => {
   const mobileMode = useMobileMode();
   const { setPreview } = useFeatureContext();
 
@@ -44,6 +50,7 @@ export const ClimbingItem = ({ feature, index, cragFeature }: Props) => {
         onMouseEnter={mobileMode ? undefined : handleHover}
         onMouseLeave={() => setPreview(null)}
         isHoverHighlighted
+        displayName={displayName}
       />
     </Container>
   );

@@ -12,6 +12,7 @@ import { ClimbingRestriction } from './Climbing/ClimbingRestriction';
 import { ClimbingStructuredData } from './Climbing/ClimbingStructuredData';
 import { RouteDistributionInFeaturePanel } from './Climbing/RouteDistribution';
 import { ClimbingRouteGrade } from './ClimbingRouteGrade';
+import { MultipitchInFeaturePanel } from './Climbing/Multipitch/MultipitchInFeaturePanel';
 import { CragsInArea } from './CragsInArea';
 import { EditDialog } from './EditDialog/EditDialog';
 import { FeaturedTag } from './FeaturedTag';
@@ -102,6 +103,7 @@ export const FeaturePanel = ({ headingRef }: FeaturePanelProps) => {
           >
             <ClimbingRouteGrade />
             <PanelClimbingBadges />
+            <MultipitchInFeaturePanel />
           </Stack>
           {isMobileMode && <ParentLink />}
         </PanelSidePadding>
