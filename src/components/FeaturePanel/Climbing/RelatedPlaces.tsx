@@ -1,0 +1,135 @@
+import styled from '@emotion/styled';
+import Router from 'next/router';
+import React from 'react';
+import { getLabel, getTypeLabel } from '../../../helpers/featureLabel';
+import {
+  getReactKey,
+  getShortId,
+  getUrlOsmId,
+} from '../../../services/helpers';
+import { t } from '../../../services/intl';
+import { addFeatureCenterToCache } from '../../../services/osm/featureCenterToCache';
+import { Feature } from '../../../services/types';
+import { isClimbingCragOrArea, isClimbingRelatedPlace } from '../../../utils';
+import { isModifiedClick, useMobileMode } from '../../helpers';
+import { useFeatureContext } from '../../utils/FeatureContext';
+import { PoiIcon } from '../../utils/icons/PoiIcon';
+import { PanelSidePadding } from '../../utils/PanelHelpers';
+import { tint } from '../../utils/panelUi';
+import { PanelLabel } from './PanelLabel';
+
+// parking first – it is what people look for before they set off
+const ROLE_ORDER = ['parking'];
+const getOrder = (feature: Feature) => {
+  const index = ROLE_ORDER.indexOf(
+    feature.osmMeta.role || feature.tags.amenity,
+  );
+  return index === -1 ? ROLE_ORDER.length : index;
+};
+
+export const getRelatedPlaces = (feature: Feature) =>
+  (feature.memberFeatures ?? [])
+    .filter(({ tags }) => isClimbingRelatedPlace(tags))
+    .sort((a, b) => getOrder(a) - getOrder(b));
+
+const List = styled.ul`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+`;
+
+const PlaceLink = styled.a`
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: 16px;
+  background-color: ${({ theme }) => tint(theme, 0.05)};
+  color: ${({ theme }) => theme.palette.text.primary};
+  text-decoration: none !important;
+  transition: background-color 0.15s ease;
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: ${({ theme }) => tint(theme, 0.1)};
+    }
+  }
+`;
+
+const Name = styled.span`
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const Type = styled.span`
+  margin-left: 6px;
+  color: ${({ theme }) => theme.palette.text.secondary};
+  font-size: 12px;
+  white-space: nowrap;
+`;
+
+const RelatedPlace = ({ feature }: { feature: Feature }) => {
+  const mobileMode = useMobileMode();
+  const { setPreview } = useFeatureContext();
+  const osmId = feature.osmMeta;
+  const label = getLabel(feature);
+  const typeLabel = getTypeLabel(feature);
+
+  const handleClick = (e: React.MouseEvent) => {
+    if (isModifiedClick(e)) return;
+    e.preventDefault();
+    setPreview(null);
+    if (feature.center) {
+      // seed the center so fetchFeature() skips the slow Overpass center query
+      addFeatureCenterToCache(getShortId(osmId), feature.center);
+    }
+    Router.push(`/${getUrlOsmId(osmId)}${window.location.hash}`);
+  };
+
+  return (
+    <li>
+      <PlaceLink
+        href={`/${getUrlOsmId(osmId)}`}
+        onClick={handleClick}
+        onMouseEnter={
+          mobileMode ? undefined : () => feature.center && setPreview(feature)
+        }
+        onMouseLeave={() => setPreview(null)}
+      >
+        <PoiIcon tags={feature.tags} size={16} middle />
+        <Name>{label}</Name>
+        {typeLabel && typeLabel !== label && <Type>{typeLabel}</Type>}
+      </PlaceLink>
+    </li>
+  );
+};
+
+export const RelatedPlaces = () => {
+  const { feature } = useFeatureContext();
+  if (!isClimbingCragOrArea(feature.tags)) {
+    return null;
+  }
+
+  const places = getRelatedPlaces(feature);
+  if (!places.length) {
+    return null;
+  }
+
+  return (
+    <>
+      <PanelLabel>{t('featurepanel.related_places')}</PanelLabel>
+      <PanelSidePadding>
+        <List>
+          {places.map((place) => (
+            <RelatedPlace key={getReactKey(place)} feature={place} />
+          ))}
+        </List>
+      </PanelSidePadding>
+    </>
+  );
+};

@@ -19,7 +19,8 @@ import {
 } from '@mui/material';
 import React, { useEffect } from 'react';
 import { t } from '../../../../../../services/intl';
-import { LonLat } from '../../../../../../services/types';
+import { FeatureTags, LonLat } from '../../../../../../services/types';
+import { isClimbingCragOrArea } from '../../../../../../utils';
 import { useMobileMode } from '../../../../../helpers';
 import { DragHandler } from '../../../../../utils/DragHandler';
 import { useFeatureContext } from '../../../../../utils/FeatureContext';
@@ -40,6 +41,10 @@ import {
   useHandleOpenAllMembers,
 } from '../../useHandleItemClick';
 import { AddMemberForm } from '../AddMemberForm';
+import {
+  AddRelatedPlaceButton,
+  RelatedPlacePreset,
+} from '../AddRelatedPlaceButton';
 import { ConvertNodeToRelation, isConvertible } from '../ConvertNodeToRelation';
 import { EditTabDropZone } from '../EditTabDropZone';
 import { OpenAllButton } from '../helpers';
@@ -289,7 +294,7 @@ const DraggableMemberItem = ({
 export const MembersEditor = () => {
   const { shortId, members, tags, setMembers, relationClickedLonLat } =
     useCurrentItem();
-  const { selectedIds, items, addItem } = useEditContext();
+  const { selectedIds, items, addItem, setCurrent } = useEditContext();
   const { feature } = useFeatureContext();
   const orderedIds = members?.map((member) => member.shortId);
   const handleClick = useHandleItemClick(orderedIds);
@@ -320,7 +325,12 @@ export const MembersEditor = () => {
   const canReorder = (members?.length ?? 0) > 1;
   const insertLabels = memberInsertLabels(tags.climbing);
 
-  const insertNewMember = (insertAt: number, anchorIndex: number) => {
+  const insertNewMember = (
+    insertAt: number,
+    anchorIndex: number,
+    memberTags: FeatureTags = getMemberTags(tags),
+    role = '',
+  ) => {
     const list = members ?? NO_MEMBERS;
     const steps =
       list.filter((member) => member.shortId.includes('-')).length + 1;
@@ -335,15 +345,32 @@ export const MembersEditor = () => {
           ),
           steps,
         ),
-        getMemberTags(tags),
+        memberTags,
       ),
     );
     addItem(newItem);
     setMembers((prev) => {
       const next = [...(prev ?? [])];
-      next.splice(Math.max(0, Math.min(insertAt, next.length)), 0, newMember);
+      next.splice(Math.max(0, Math.min(insertAt, next.length)), 0, {
+        ...newMember,
+        role,
+      });
       return next;
     });
+    return newMember.shortId;
+  };
+
+  // appended at the end and opened right away, so its location gets picked
+  const addRelatedPlace = (preset: RelatedPlacePreset) => {
+    const length = members?.length ?? 0;
+    const newShortId = insertNewMember(
+      length,
+      length - 1,
+      preset.tags,
+      preset.role,
+    );
+    expand();
+    setCurrent(newShortId);
   };
 
   const menuActionsFor = (index: number): FeatureRowMenuAction[] => [
@@ -416,6 +443,9 @@ export const MembersEditor = () => {
           }}
         >
           {convertible ? <ConvertNodeToRelation /> : <AddMemberForm />}
+          {!convertible && isClimbingCragOrArea(tags) && (
+            <AddRelatedPlaceButton onAdd={addRelatedPlace} />
+          )}
 
           <Box sx={{ ml: 'auto' }} />
 

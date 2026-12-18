@@ -13,7 +13,7 @@ const memberFromItem = (
   fallbackLabel?: string,
 ): Member => ({
   shortId,
-  role: '',
+  role: tags?.amenity === 'parking' ? 'parking' : '',
   originalLabel: tags?.name ?? fallbackLabel,
   originalTags: tags,
 });

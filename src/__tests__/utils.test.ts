@@ -1,4 +1,8 @@
-import { isClimbingCragLike, isFeatureClimbingRoute } from '../utils';
+import {
+  isClimbingCragLike,
+  isClimbingRelatedPlace,
+  isFeatureClimbingRoute,
+} from '../utils';
 
 const hexe = {
   climbing: 'crag',
@@ -94,5 +98,27 @@ describe('isFeatureClimbingRoute', () => {
         },
       } as any),
     ).toBe(false);
+  });
+});
+
+describe('isClimbingRelatedPlace', () => {
+  it.each([
+    [{ amenity: 'parking' }],
+    // seen in relation/20948435 – `site=climbing` alone is not climbing
+    [{ amenity: 'parking', site: 'climbing', type: 'site' }],
+    [{ amenity: 'toilets' }],
+    [{ highway: 'path', path: 'climbing_access' }],
+  ])('treats %j as a related place', (tags) => {
+    expect(isClimbingRelatedPlace(tags)).toBe(true);
+  });
+
+  it.each([
+    [{ climbing: 'route_bottom', name: 'Lída' }],
+    [{ climbing: 'crag', sport: 'climbing' }],
+    [{ sport: 'climbing', name: 'boulder' }],
+    [{ natural: 'cliff' }],
+    [{ natural: 'peak', name: 'Hexe' }],
+  ])('treats %j as climbing', (tags) => {
+    expect(isClimbingRelatedPlace(tags)).toBe(false);
   });
 });

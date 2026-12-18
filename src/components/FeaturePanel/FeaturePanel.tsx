@@ -8,6 +8,7 @@ import { useFeatureContext } from '../utils/FeatureContext';
 import { PanelContent, PanelSidePadding } from '../utils/PanelHelpers';
 import { BackChip } from './BackChip';
 import { PanelClimbingBadges } from './Climbing/ClimbingBadges';
+import { RelatedPlaces } from './Climbing/RelatedPlaces';
 import { ClimbingRestriction } from './Climbing/ClimbingRestriction';
 import { ClimbingStructuredData } from './Climbing/ClimbingStructuredData';
 import { RouteDistributionInFeaturePanel } from './Climbing/RouteDistribution';
@@ -111,6 +112,7 @@ export const FeaturePanel = ({ headingRef }: FeaturePanelProps) => {
             <FeaturePanelSkeleton feature={feature} />
           ) : (
             <>
+              <RelatedPlaces />
               <CragsInArea />
 
               <Box
