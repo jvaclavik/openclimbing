@@ -5,16 +5,20 @@ type Props = {
   icon: React.FC<{ fontSize: 'small' }>;
   label: string;
   suffix?: ReactNode;
-  onClick?: MouseEventHandler<HTMLButtonElement>;
+  onClick?: MouseEventHandler<HTMLElement>;
   loading?: boolean;
+  /** Renders a link – it works even before hydration, then onClick takes over. */
+  href?: string;
 };
 
 export const QuickActionButton = forwardRef<HTMLButtonElement, Props>(
-  ({ icon: Icon, label, suffix, onClick, loading }, ref) => (
+  ({ icon: Icon, label, suffix, onClick, loading, href }, ref) => (
     <Tooltip title={label} enterDelay={400}>
       <Chip
         ref={ref}
-        component="button"
+        {...(href
+          ? { component: 'a' as const, href, clickable: true }
+          : { component: 'button' as const })}
         aria-label={label}
         label={
           suffix ? (
