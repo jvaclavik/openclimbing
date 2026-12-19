@@ -71,6 +71,29 @@ export const getEmptyOptions = (
     .filter(({ geometry }) => geometryMatchesOsmType(geometry, osmType)); // it won't be matched, if geometry differs
 };
 
+// Places a visitor of a climbing area/crag needs besides the rock, offered
+// under the climbing presets.
+const RELATED_PLACE_PRESETS = [
+  'amenity/parking',
+  'highway/path',
+  'public_transport/platform/bus_point',
+  'amenity/toilets',
+  'amenity/drinking_water',
+  'tourism/information/board',
+  'amenity/shelter',
+  'tourism/camp_site',
+];
+
+export const getRelatedPlaceOptions = (
+  options: TranslatedPreset[],
+  osmType: OsmType,
+) =>
+  RELATED_PLACE_PRESETS.map((presetKey) =>
+    options.find((option) => option.presetKey === presetKey),
+  )
+    .filter(Boolean)
+    .filter(({ geometry }) => geometryMatchesOsmType(geometry, osmType));
+
 const getFilteredOptions = (
   options: TranslatedPreset[],
   osmType: OsmType | undefined,
@@ -88,20 +111,31 @@ const getFilteredOptions = (
   return filteredOptions;
 };
 
+type DisplayedOptions = {
+  options: TranslatedPreset[];
+  relatedPlaces: TranslatedPreset[]; // shown below a divider, only unfiltered
+};
+
 export const useDisplayedOptions = (
   searchText: string,
   options: TranslatedPreset[],
-): TranslatedPreset[] => {
+): DisplayedOptions => {
   const { shortId } = useCurrentItem();
   const osmType = getApiId(shortId).type;
 
   return useMemo(() => {
     if (!options.length) {
-      return [];
+      return { options: [], relatedPlaces: [] };
     }
 
     return searchText.length
-      ? getFilteredOptions(options, osmType, searchText)
-      : getEmptyOptions(options, osmType);
+      ? {
+          options: getFilteredOptions(options, osmType, searchText),
+          relatedPlaces: [],
+        }
+      : {
+          options: getEmptyOptions(options, osmType),
+          relatedPlaces: getRelatedPlaceOptions(options, osmType),
+        };
   }, [osmType, options, searchText]);
 };

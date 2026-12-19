@@ -4,6 +4,9 @@ import EditIcon from '@mui/icons-material/Edit';
 import AddLocationIcon from '@mui/icons-material/AddLocation';
 import React from 'react';
 import { t } from '../../services/intl';
+import { getUrlOsmId } from '../../services/helpers';
+import { Feature } from '../../services/types';
+import { isModifiedClick } from '../helpers';
 import { useEditDialogContext } from './helpers/EditDialogContext';
 import { useEditDialogFeature } from './EditDialog/utils';
 import { QuickActionButton } from './QuickActions/QuickActionButton';
@@ -30,6 +33,13 @@ const getLabel = (isAddPlace: boolean, isUndelete: boolean) => {
   return t('featurepanel.edit_button');
 };
 
+// A click before hydration would do nothing – as a link to the edit URL it
+// opens the editor by a page load instead (EditDialogProvider reads `/edit`).
+const getEditHref = (feature: Feature) =>
+  feature.point || feature.osmMeta.id < 0
+    ? undefined
+    : `/${getUrlOsmId(feature.osmMeta)}/edit`;
+
 export const EditQuickAction = () => {
   const { feature, isAddPlace, isUndelete } = useEditDialogFeature();
   const { open } = useEditDialogContext();
@@ -40,7 +50,12 @@ export const EditQuickAction = () => {
     <QuickActionButton
       icon={isAddPlace || isUndelete ? AddLocationIcon : EditIcon}
       label={getLabel(isAddPlace, isUndelete)}
-      onClick={open}
+      href={getEditHref(feature)}
+      onClick={(e) => {
+        if (isModifiedClick(e)) return;
+        e.preventDefault();
+        open();
+      }}
     />
   );
 };

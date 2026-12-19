@@ -104,7 +104,7 @@ const AddParentMoreMenu = ({ onAddFromUrl }: { onAddFromUrl: () => void }) => {
               }}
             />
           </ListItemIcon>
-          {t('editdialog.members.add_from_url')}
+          {t('editdialog.members.add_existing')}
         </MenuItem>
       </MoreMenu>
     </>
@@ -265,7 +265,7 @@ export const AddParentForm = () => {
         <TextField
           value={label}
           size="small"
-          label={t('editdialog.members.add_from_url')}
+          label={t('editdialog.members.add_existing')}
           placeholder={t('editdialog.members.url_placeholder')}
           onChange={(e) => setLabel(e.target.value)}
           autoFocus

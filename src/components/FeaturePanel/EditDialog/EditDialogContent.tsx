@@ -2,31 +2,16 @@ import { useEditContext } from './context/EditContext';
 import { EditDialogTitle } from './EditDialogTitle';
 import { SuccessContent } from './SuccessContent';
 import { EditContent } from './EditContent/EditContent';
-import React, { useEffect } from 'react';
-import { CircularProgress } from '@mui/material';
-import { useBoolState } from '../../helpers';
+import React from 'react';
+import { EditDialogLoadingBody } from './EditDialogLoading';
 
-const useDelayedSpinner = () => {
-  const [showSpinner, start] = useBoolState(false);
-  useEffect(() => {
-    const timeout = setTimeout(start, 300);
-    return () => clearTimeout(timeout);
-  }, [start]);
-  return { showSpinner };
-};
-
-export const EditDialogLoadingSkeleton = () => {
-  const { showSpinner } = useDelayedSpinner();
-
-  return (
-    <>
-      <EditDialogTitle />
-      <div style={{ minWidth: 900, padding: '2rem' }}>
-        {showSpinner && <CircularProgress />}
-      </div>
-    </>
-  );
-};
+// fresh OSM data are being fetched – show what is already known meanwhile
+export const EditDialogLoadingSkeleton = () => (
+  <>
+    <EditDialogTitle />
+    <EditDialogLoadingBody />
+  </>
+);
 
 export const EditDialogContent = () => {
   const { successInfo } = useEditContext();

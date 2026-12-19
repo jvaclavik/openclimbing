@@ -20,7 +20,6 @@ import {
 import React, { useEffect } from 'react';
 import { t } from '../../../../../../services/intl';
 import { FeatureTags, LonLat } from '../../../../../../services/types';
-import { isClimbingCragOrArea } from '../../../../../../utils';
 import { useMobileMode } from '../../../../../helpers';
 import { DragHandler } from '../../../../../utils/DragHandler';
 import { useFeatureContext } from '../../../../../utils/FeatureContext';
@@ -41,10 +40,6 @@ import {
   useHandleOpenAllMembers,
 } from '../../useHandleItemClick';
 import { AddMemberForm } from '../AddMemberForm';
-import {
-  AddRelatedPlaceButton,
-  RelatedPlacePreset,
-} from '../AddRelatedPlaceButton';
 import { ConvertNodeToRelation, isConvertible } from '../ConvertNodeToRelation';
 import { EditTabDropZone } from '../EditTabDropZone';
 import { OpenAllButton } from '../helpers';
@@ -329,7 +324,6 @@ export const MembersEditor = () => {
     insertAt: number,
     anchorIndex: number,
     memberTags: FeatureTags = getMemberTags(tags),
-    role = '',
   ) => {
     const list = members ?? NO_MEMBERS;
     const steps =
@@ -351,24 +345,17 @@ export const MembersEditor = () => {
     addItem(newItem);
     setMembers((prev) => {
       const next = [...(prev ?? [])];
-      next.splice(Math.max(0, Math.min(insertAt, next.length)), 0, {
-        ...newMember,
-        role,
-      });
+      next.splice(Math.max(0, Math.min(insertAt, next.length)), 0, newMember);
       return next;
     });
     return newMember.shortId;
   };
 
-  // appended at the end and opened right away, so its location gets picked
-  const addRelatedPlace = (preset: RelatedPlacePreset) => {
+  // An untagged member near the others, opened right away – its type
+  // (parking, path…) and location are picked there.
+  const addOther = () => {
     const length = members?.length ?? 0;
-    const newShortId = insertNewMember(
-      length,
-      length - 1,
-      preset.tags,
-      preset.role,
-    );
+    const newShortId = insertNewMember(length, length - 1, {});
     expand();
     setCurrent(newShortId);
   };
@@ -433,18 +420,20 @@ export const MembersEditor = () => {
           </List>
         )}
 
+        {/* gap, not spacing – Stack's spacing margins would override ml:auto */}
         <Stack
           direction="row"
-          spacing={1}
           sx={{
+            gap: 1,
             alignItems: 'flex-start',
             mt: 1,
             ml: 1,
           }}
         >
-          {convertible ? <ConvertNodeToRelation /> : <AddMemberForm />}
-          {!convertible && isClimbingCragOrArea(tags) && (
-            <AddRelatedPlaceButton onAdd={addRelatedPlace} />
+          {convertible ? (
+            <ConvertNodeToRelation />
+          ) : (
+            <AddMemberForm onAddOther={addOther} />
           )}
 
           <Box sx={{ ml: 'auto' }} />

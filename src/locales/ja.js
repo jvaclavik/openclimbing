@@ -759,7 +759,7 @@ export default {
   'editdialog.feature_type_select': '種類を選択',
   'editdialog.options_heading': 'オプション',
   'editdialog.cancel_button': 'キャンセル',
-  'editdialog.save_button_edit': 'OSMに保存',
+  'editdialog.save_button_edit': '保存',
   'editdialog.save_button_delete': '削除',
   'editdialog.save_button_note': '送信',
   'editdialog.changes_needed': 'いくつか変更を加えてください。',
