@@ -866,7 +866,7 @@ export default {
   'editdialog.feature_type_select': '選擇類型',
   'editdialog.options_heading': '選項',
   'editdialog.cancel_button': '取消',
-  'editdialog.save_button_edit': '儲存到 OSM',
+  'editdialog.save_button_edit': '儲存',
   'editdialog.save_button_note': '提交',
   'editdialog.changes_needed': '請先作出一啲修改。',
   'editdialog.osm_session_expired': '你嘅 OpenStreetMap 登入階段已經過期，請重新登入。',

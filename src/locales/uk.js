@@ -887,7 +887,7 @@ export default {
   'editdialog.feature_type_select': 'Виберіть тип',
   'editdialog.options_heading': 'Опції',
   'editdialog.cancel_button': 'Скасувати',
-  'editdialog.save_button_edit': 'Зберегти в OSM',
+  'editdialog.save_button_edit': 'Зберегти',
   'editdialog.changes_needed': 'Будь ласка, внесіть якісь зміни.',
   'editdialog.osm_session_expired': 'Ваша сесія OpenStreetMap закінчилася. Будь ласка, увійдіть знову.',
   'editdialog.loggedInMessage': 'Ви ввійшли як <b>__osmUser__</b>, зміни буде збережено негайно.',

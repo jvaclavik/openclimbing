@@ -420,10 +420,11 @@ export const MembersEditor = () => {
           </List>
         )}
 
+        {/* gap, not spacing – Stack's spacing margins would override ml:auto */}
         <Stack
           direction="row"
-          spacing={1}
           sx={{
+            gap: 1,
             alignItems: 'flex-start',
             mt: 1,
             ml: 1,

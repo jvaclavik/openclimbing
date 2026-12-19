@@ -8,6 +8,7 @@ import LinkIcon from '@mui/icons-material/Link';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import {
   Button,
+  ButtonGroup,
   Divider,
   IconButton,
   ListItemIcon,
@@ -196,8 +197,8 @@ type AddMenuProps = {
   onAddOther?: () => void;
 };
 
-// One entry point – the user picks what to add: a new route/crag, several at
-// once, an existing element, or something else (parking, path…).
+// The main button adds a new route (crag in an area); the arrow opens the
+// other options – several at once, an existing element, something else.
 const AddMenuButton = ({
   onAddNew,
   onAddMultiple,
@@ -220,21 +221,20 @@ const AddMenuButton = ({
 
   return (
     <>
-      <Button
-        startIcon={<AddIcon />}
-        endIcon={<ArrowDropDownIcon />}
-        onClick={handleClickMore}
-        variant="text"
-        aria-haspopup="menu"
-      >
-        {t('editdialog.members.add')}
-      </Button>
+      <ButtonGroup variant="text">
+        <Button startIcon={<AddIcon />} onClick={onAddNew}>
+          {getAddNewLabel(relation.tags.climbing)}
+        </Button>
+        <Button
+          size="small"
+          onClick={handleClickMore}
+          aria-haspopup="menu"
+          aria-label={t('editdialog.members.more_options')}
+        >
+          <ArrowDropDownIcon />
+        </Button>
+      </ButtonGroup>
       <MoreMenu>
-        {item(
-          <AddIcon fontSize="small" />,
-          getAddNewLabel(relation.tags.climbing),
-          onAddNew,
-        )}
         {item(
           <FormatListBulletedIcon fontSize="small" />,
           t('editdialog.members.add_multiple'),

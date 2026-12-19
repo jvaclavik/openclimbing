@@ -72,7 +72,7 @@ export default {
   'editdialog.feature_type_select': 'ዓይነት ምረጥ',
   'editdialog.options_heading': 'አማራጮች',
   'editdialog.cancel_button': 'አቋርጥ',
-  'editdialog.save_button_edit': 'OSM ላይ አስቀምጥ',
+  'editdialog.save_button_edit': 'አስቀምጥ',
   'editdialog.save_button_delete': 'ሰርዝ',
   'editdialog.save_button_note': 'ማስታወሻዎች ጨምር',
   'editdialog.changes_needed': 'እባክዎ, የተወሰኑ ማሻሻያዎች ያድርጉ',

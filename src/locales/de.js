@@ -868,7 +868,7 @@ export default {
   'editdialog.feature_type_select': 'Typ auswählen',
   'editdialog.options_heading': 'Optionen',
   'editdialog.cancel_button': 'Abbrechen',
-  'editdialog.save_button_edit': 'In OSM speichern',
+  'editdialog.save_button_edit': 'Speichern',
   'editdialog.changes_needed': 'Bitte nimm ein paar Änderungen vor.',
   'editdialog.osm_session_expired': 'Deine OpenStreetMap-Sitzung ist abgelaufen. Bitte melde Dich erneut an.',
   'editdialog.loggedInMessage': 'Du bist als <b>__osmUser__</b> eingeloggt, Änderungen werden sofort gespeichert.',

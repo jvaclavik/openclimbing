@@ -17,7 +17,12 @@ export const QuickActionButton = forwardRef<HTMLButtonElement, Props>(
       <Chip
         ref={ref}
         {...(href
-          ? { component: 'a' as const, href, clickable: true }
+          ? {
+              component: 'a' as const,
+              href,
+              clickable: true,
+              sx: { textDecoration: 'none !important' },
+            }
           : { component: 'button' as const })}
         aria-label={label}
         label={

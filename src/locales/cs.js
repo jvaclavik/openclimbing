@@ -820,7 +820,7 @@ export default {
   'editdialog.feature_type_select': 'Zvolte typ objektu',
   'editdialog.options_heading': 'Možnosti',
   'editdialog.cancel_button': 'Zrušit',
-  'editdialog.save_button_edit': 'Uložit do OSM',
+  'editdialog.save_button_edit': 'Uložit',
   'editdialog.save_button_delete': 'Smazat',
   'editdialog.changes_needed': 'Proveďte, prosím, požadované změny.',
   'editdialog.osm_session_expired': 'Vaše přihlášení do OpenStreetMap vypršelo. Prosím, přihlašte se znovu.',
@@ -923,7 +923,7 @@ export default {
   'editdialog.members.add_multiple': 'Hromadné přidání',
   'editdialog.members.batch_tags_hint':
     'Prázdný řádek odděluje cesty. Řádky klíč=hodnota se uloží jako vlastnosti. Pořád jde zadat i jeden název na řádek.',
-  'editdialog.members.add': 'Přidat',
+  'editdialog.members.more_options': 'Další možnosti přidání',
   'editdialog.members.add_climbing_crag': 'Přidat lezecký sektor',
   'editdialog.members.add_existing': 'Přidat existující (URL nebo ID)',
   'editdialog.members.add_other': 'Něco jiného (parkoviště, cesta…)',
@@ -1272,6 +1272,7 @@ export default {
   'sharedialog.copied': 'Zkopírováno!',
   'sharedialog.share': 'Sdílet',
 
+  'osmtype.copy_short_id': 'Kopírovat krátké ID',
   'osmtype.node': 'Uzel',
   'osmtype.node.description': 'Bod zájmu či bod v cestě – nese polohu a vlastnosti (tagy).',
   'osmtype.way': 'Cesta',
