@@ -209,9 +209,13 @@ const RelatedPlace = ({
   small?: boolean;
 }) => {
   const mobileMode = useMobileMode();
-  const { setPreview } = useFeatureContext();
+  const { setPreview, feature: parent } = useFeatureContext();
   const osmId = feature.osmMeta;
   const typeLabel = getTypeLabel(feature);
+  // the place panel shows a back chip to this area/crag
+  const href = `/${getUrlOsmId(osmId)}?back=${encodeURIComponent(
+    `/${getUrlOsmId(parent.osmMeta)}`,
+  )}`;
 
   const handleClick = (e: React.MouseEvent) => {
     if (isModifiedClick(e)) return;
@@ -221,13 +225,13 @@ const RelatedPlace = ({
       // seed the center so fetchFeature() skips the slow Overpass center query
       addFeatureCenterToCache(getShortId(osmId), feature.center);
     }
-    Router.push(`/${getUrlOsmId(osmId)}${window.location.hash}`);
+    Router.push(`${href}${window.location.hash}`);
   };
 
   return (
     <li>
       <Row
-        href={`/${getUrlOsmId(osmId)}`}
+        href={href}
         onClick={handleClick}
         onMouseEnter={
           mobileMode ? undefined : () => feature.center && setPreview(feature)
