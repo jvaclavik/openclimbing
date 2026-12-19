@@ -725,6 +725,7 @@ export default {
   'featurepanel.climbing_sectors': 'Lezení',
   'featurepanel.climbing_sectors_in': 'v oblasti',
   'featurepanel.related_places': 'Související místa',
+  'featurepanel.related_places_unnamed': '__count__× bez názvu',
   'featurepanel.sector': 'Lezecký sektor',
   'featurepanel.sectors': 'sektorů',
   'featurepanel.area': 'Lezecká oblast',

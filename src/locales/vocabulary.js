@@ -771,6 +771,7 @@ export default {
   'featurepanel.climbing_sectors': 'Climbing',
   'featurepanel.climbing_sectors_in': 'in',
   'featurepanel.related_places': 'Related places',
+  'featurepanel.related_places_unnamed': '__count__ unnamed',
   'featurepanel.sector': 'Climbing crag',
   'featurepanel.sectors': 'crags',
   'featurepanel.area': 'Climbing area',
