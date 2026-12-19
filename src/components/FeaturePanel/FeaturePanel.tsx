@@ -112,7 +112,6 @@ export const FeaturePanel = ({ headingRef }: FeaturePanelProps) => {
             <FeaturePanelSkeleton feature={feature} />
           ) : (
             <>
-              <RelatedPlaces />
               <CragsInArea />
 
               <Box
@@ -130,6 +129,10 @@ export const FeaturePanel = ({ headingRef }: FeaturePanelProps) => {
               <PanelSidePadding>
                 {!isPublictransportRoute(feature) && <MemberFeatures />}
                 {advanced && <Members />}
+              </PanelSidePadding>
+              {/* below the climbing content (crags, routes) */}
+              <RelatedPlaces />
+              <PanelSidePadding>
                 {movePropertiesBelowMembers && <PropertiesComponent />}
                 <PublicTransport />
                 <Runways />

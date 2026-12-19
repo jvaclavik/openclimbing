@@ -1,4 +1,5 @@
 import styled from '@emotion/styled';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import Router from 'next/router';
 import React from 'react';
 import { useQuery } from 'react-query';
@@ -72,16 +73,27 @@ const PlaceLink = styled.a`
   max-width: 100%;
   padding: 6px 12px;
   border-radius: 16px;
-  background-color: ${({ theme }) => tint(theme, 0.05)};
-  color: ${({ theme }) => theme.palette.text.primary};
+  border: 1px solid ${({ theme }) => tint(theme, 0.12)};
+  background-color: ${({ theme }) => tint(theme, 0.04)};
+  color: ${({ theme }) => theme.palette.tertiary.main};
   text-decoration: none !important;
-  transition: background-color 0.15s ease;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 
   @media (hover: hover) {
     &:hover {
       background-color: ${({ theme }) => tint(theme, 0.1)};
+      border-color: ${({ theme }) => tint(theme, 0.24)};
     }
   }
+`;
+
+const Chevron = styled(ChevronRightIcon)`
+  margin-right: -6px;
+  font-size: 16px;
+  color: ${({ theme }) => theme.palette.text.secondary};
 `;
 
 const Name = styled.span`
@@ -125,9 +137,10 @@ const RelatedPlace = ({ feature }: { feature: Feature }) => {
         }
         onMouseLeave={() => setPreview(null)}
       >
-        <PoiIcon tags={feature.tags} size={16} middle />
+        <PoiIcon tags={feature.tags} size={16} middle themed />
         <Name>{label}</Name>
         {typeLabel && typeLabel !== label && <Type>{typeLabel}</Type>}
+        <Chevron />
       </PlaceLink>
     </li>
   );
