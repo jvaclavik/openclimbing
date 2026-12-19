@@ -18,6 +18,7 @@ import { usePersistedScaleControl } from './behaviour/PersistedScaleControl';
 import { useUserThemeContext } from '../../helpers/theme';
 import { useSnackbar } from '../utils/SnackbarContext';
 import { PreviewArrow, usePreviewMarker } from './behaviour/usePreviewMarker';
+import { usePreviewGeometry } from './behaviour/usePreviewGeometry';
 
 // The map can fire `load` before this effect attaches its listener — with the
 // empty init style that happens almost instantly, so on fast machines (e.g.
@@ -125,6 +126,7 @@ const BrowserMap = () => {
   useFeatureMarker(map);
   useSelectedOutline(map);
   usePreviewMarker(map);
+  usePreviewGeometry(map);
 
   const { viewForMap, setViewFromMap, setBbox, activeLayers } =
     useMapStateContext();

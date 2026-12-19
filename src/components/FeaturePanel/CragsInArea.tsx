@@ -8,7 +8,7 @@ import { getLabel } from '../../helpers/featureLabel';
 import { getOsmappLink, getShortId, getUrlOsmId } from '../../services/helpers';
 import { addFeatureCenterToCache } from '../../services/osm/featureCenterToCache';
 import { Feature, isInstant } from '../../services/types';
-import { isClimbingCragLike } from '../../utils';
+import { isClimbingCragLike, isClimbingRelatedPlace } from '../../utils';
 import { ClientOnly, isModifiedClick, useMobileMode } from '../helpers';
 import { useFeatureContext } from '../utils/FeatureContext';
 import { PANEL_GAP, PanelSidePadding } from '../utils/PanelHelpers';
@@ -188,6 +188,12 @@ const Header = ({
   </PanelSidePadding>
 );
 
+// a crag's parking, toilets… aren't routes
+const getCragRoutes = (crag: Feature): Feature[] =>
+  (crag.memberFeatures ?? []).filter(
+    ({ tags }) => !isClimbingRelatedPlace(tags),
+  );
+
 const AreaInfo = ({
   crags,
   subAreas,
@@ -197,13 +203,11 @@ const AreaInfo = ({
 }) => {
   const { feature } = useFeatureContext();
   const numberOfRoutes =
-    crags.reduce((acc, { memberFeatures }) => {
-      return acc + (memberFeatures?.length ?? 0);
-    }, 0) +
+    crags.reduce((acc, crag) => acc + getCragRoutes(crag).length, 0) +
     subAreas.reduce((acc, subArea) => acc + countRoutesInArea(subArea), 0);
   const routesWithPhoto =
     crags.reduce(
-      (acc, { memberFeatures }) => acc + countRoutesWithPhoto(memberFeatures),
+      (acc, crag) => acc + countRoutesWithPhoto(getCragRoutes(crag)),
       0,
     ) +
     subAreas.reduce(
@@ -355,7 +359,7 @@ const getFeatureImages = (feature: Feature): CardImage[] =>
 const countRoutesInArea = (feature: Feature): number =>
   (feature.memberFeatures ?? []).reduce((acc, child) => {
     if (isClimbingCragLike(child.tags)) {
-      return acc + (child.memberFeatures?.length ?? 0);
+      return acc + getCragRoutes(child).length;
     }
     if (child.tags.climbing === 'area') {
       return acc + countRoutesInArea(child);
@@ -369,7 +373,7 @@ const countRoutesWithPhoto = (routes: Feature[] = []): number =>
 const countRoutesWithPhotoInArea = (feature: Feature): number =>
   (feature.memberFeatures ?? []).reduce((acc, child) => {
     if (isClimbingCragLike(child.tags)) {
-      return acc + countRoutesWithPhoto(child.memberFeatures);
+      return acc + countRoutesWithPhoto(getCragRoutes(child));
     }
     if (child.tags.climbing === 'area') {
       return acc + countRoutesWithPhotoInArea(child);
@@ -409,6 +413,10 @@ const CragItem = ({
   const handleHover = () => feature.center && setPreview(feature);
 
   const images = getFeatureImages(feature);
+  // memberFeatures are missing when the crag tree wasn't loaded
+  const routeCount = feature.memberFeatures
+    ? getCragRoutes(feature).length
+    : (feature.members?.length ?? 0);
   const isTypedCrag = feature.tags.climbing === 'crag';
   const label = getLabel(feature);
 
@@ -436,15 +444,14 @@ const CragItem = ({
           <Header
             label={label}
             chipContent={
-              feature.members?.length ? (
+              routeCount ? (
                 <ChipContent>
                   <span>
-                    <strong>{feature.members.length}</strong>{' '}
-                    {t('featurepanel.routes')}
+                    <strong>{routeCount}</strong> {t('featurepanel.routes')}
                   </span>
                   <PhotoCoverageRing
-                    total={feature.members.length}
-                    withPhoto={countRoutesWithPhoto(feature.memberFeatures)}
+                    total={routeCount}
+                    withPhoto={countRoutesWithPhoto(getCragRoutes(feature))}
                   />
                 </ChipContent>
               ) : undefined
@@ -465,9 +472,9 @@ const CragItem = ({
           ) : null}
         </InnerContainer>
       </StyledLink>
-      {feature.memberFeatures?.length > 0 && (
+      {routeCount > 0 && feature.memberFeatures?.length > 0 && (
         <RouteDistribution
-          features={feature.memberFeatures}
+          features={getCragRoutes(feature)}
           variant="compact"
         />
       )}
@@ -570,8 +577,12 @@ const CragList = ({
   };
 
   const items = useMemo<ListItem[]>(() => {
+    // related places (parking, toilets…) have their own section above
     const otherFeatures = feature.memberFeatures.filter(
-      ({ tags }) => !isClimbingCragLike(tags) && tags.climbing !== 'area',
+      ({ tags }) =>
+        !isClimbingCragLike(tags) &&
+        tags.climbing !== 'area' &&
+        !isClimbingRelatedPlace(tags),
     );
     return [
       ...subAreas.map((f) => ({ kind: 'area' as const, feature: f })),
@@ -713,9 +724,7 @@ const NumberOfHiddenCrags = ({ crags }: { crags: Feature[] }) => {
 };
 
 const AllCragsDistribution = ({ crags }: { crags: Feature[] }) => {
-  const allCragRoutes = crags.reduce((acc, { memberFeatures }) => {
-    return [...acc, ...memberFeatures];
-  }, []);
+  const allCragRoutes = crags.flatMap(getCragRoutes);
 
   if (crags.length >= 2) {
     return <RouteDistribution features={allCragRoutes} gradePicker="label" />;
@@ -769,7 +778,10 @@ const CragsInAreaInner = () => {
 
 export const CragsInArea = () => {
   const { feature } = useFeatureContext();
-  if (feature.tags.climbing !== 'area' || !feature.memberFeatures?.length) {
+  if (
+    feature.tags.climbing !== 'area' ||
+    !feature.memberFeatures?.some(({ tags }) => !isClimbingRelatedPlace(tags))
+  ) {
     return null;
   }
 

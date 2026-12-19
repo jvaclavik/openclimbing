@@ -19,6 +19,9 @@ import {
 } from './QuickActions/QuickActions';
 
 const COLLAPSE_DISTANCE = 28;
+// extra scroll room past the full collapse, so the end of the content isn't
+// reached right at the point where the header changes height
+const COLLAPSE_SLACK = 16;
 
 const findScrollParent = (node: HTMLElement) => {
   let current = node.parentElement;
@@ -45,16 +48,55 @@ const useCollapsingHeader = () => {
     // scrollTop back to keep the content below anchored, so the collapse lags.
     const previousAnchor = scroller.style.overflowAnchor;
     scroller.style.overflowAnchor = 'none';
+    const previousPadding = scroller.style.paddingBottom;
+
+    const setCompact = (t: number, tight: boolean) => {
+      node.style.setProperty('--compact', t.toFixed(3));
+      node.toggleAttribute('data-tight', tight);
+    };
+
+    // Collapsing shortens the header – and the scrollable content with it. On
+    // a panel only a little taller than the viewport the browser then clamps
+    // scrollTop back, the header expands again and it bounces. A bottom
+    // padding keeps enough scroll range to finish the collapse.
+    let expandedHeight = node.offsetHeight;
+    let shrink = 0;
+    let padding = 0;
+
+    // Only at scrollTop 0 – the forced layouts here can't clamp scrolling then.
+    const measure = () => {
+      setCompact(0, false);
+      expandedHeight = node.offsetHeight;
+      setCompact(1, true);
+      shrink = expandedHeight - node.offsetHeight;
+      setCompact(0, false);
+    };
+
+    // Reads the current layout only, so call it before changing --compact.
+    const updatePadding = () => {
+      const contentHeight =
+        scroller.scrollHeight - padding + (expandedHeight - node.offsetHeight);
+      const range = contentHeight - scroller.clientHeight;
+      const needed =
+        range > 0
+          ? Math.max(0, shrink + COLLAPSE_DISTANCE + COLLAPSE_SLACK - range)
+          : 0;
+      if (needed !== padding) {
+        padding = needed;
+        scroller.style.paddingBottom = padding
+          ? `${padding}px`
+          : previousPadding;
+      }
+    };
 
     let frame = 0;
     const update = () => {
       frame = 0;
-      const t = Math.min(
-        1,
-        Math.max(0, scroller.scrollTop / COLLAPSE_DISTANCE),
-      );
-      node.style.setProperty('--compact', t.toFixed(3));
-      node.toggleAttribute('data-tight', scroller.scrollTop > 8);
+      const { scrollTop } = scroller;
+      if (scrollTop === 0) measure();
+      updatePadding();
+      const t = Math.min(1, Math.max(0, scrollTop / COLLAPSE_DISTANCE));
+      setCompact(t, scrollTop > 8);
     };
     const onScroll = () => {
       if (frame) return;
@@ -63,9 +105,15 @@ const useCollapsingHeader = () => {
 
     update();
     scroller.addEventListener('scroll', onScroll, { passive: true });
+    // header content (title, breadcrumbs) or panel height changed
+    const resizeObserver = new ResizeObserver(onScroll);
+    resizeObserver.observe(scroller);
+    resizeObserver.observe(node);
     cleanupRef.current = () => {
       scroller.removeEventListener('scroll', onScroll);
+      resizeObserver.disconnect();
       scroller.style.overflowAnchor = previousAnchor;
+      scroller.style.paddingBottom = previousPadding;
       if (frame) cancelAnimationFrame(frame);
     };
   }, []);

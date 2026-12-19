@@ -7,7 +7,11 @@ import { MemberItem } from './MemberItem';
 import { ClimbingItem } from './ClimbingItem';
 import styled from '@emotion/styled';
 import { Feature } from '../../../services/types';
-import { isRouteMaster } from '../../../utils';
+import {
+  isClimbingCragOrArea,
+  isClimbingRelatedPlace,
+  isRouteMaster,
+} from '../../../utils';
 import { t } from '../../../services/intl';
 import { getDividedFeaturesBySections } from '../Climbing/utils/getDividedFeaturesBySections';
 import { PhotoCoverageRing } from '../Climbing/PhotoCoverageRing';
@@ -44,8 +48,16 @@ export const MemberFeatures = () => {
   const dividedFeaturesBySections =
     getDividedFeaturesBySections(memberFeatures);
   const climbingRoutesFeatures = dividedFeaturesBySections.routes;
-  const otherFeatures = dividedFeaturesBySections.other;
-  const headingNum = climbingRoutesFeatures.length || memberFeatures.length;
+  // shown separately in <RelatedPlaces />
+  const otherFeatures = isClimbingCragOrArea(tags)
+    ? dividedFeaturesBySections.other.filter(
+        (member) => !isClimbingRelatedPlace(member.tags),
+      )
+    : dividedFeaturesBySections.other;
+  if (!climbingRoutesFeatures.length && !otherFeatures.length) {
+    return null;
+  }
+  const headingNum = climbingRoutesFeatures.length || otherFeatures.length;
   const routesWithPhoto = climbingRoutesFeatures.filter((route) =>
     hasPathOnPhoto(route.tags),
   ).length;

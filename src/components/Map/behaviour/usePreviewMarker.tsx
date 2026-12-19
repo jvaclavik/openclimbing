@@ -7,7 +7,7 @@ import { useFeatureContext } from '../../utils/FeatureContext';
 import { useRouter } from 'next/router';
 import { useEffect } from 'react';
 
-const PREVIEW_MARKER = {
+export const PREVIEW_MARKER = {
   color: '#556cd6',
   draggable: false,
 };

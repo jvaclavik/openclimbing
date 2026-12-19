@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import styled from '@emotion/styled';
 import ViewListIcon from '@mui/icons-material/ViewList';
 import { Button, Stack, Tooltip } from '@mui/material';
-import { alpha } from '@mui/material/styles';
+import { alpha, Theme } from '@mui/material/styles';
 import {
   DEFAULT_GRADE_SYSTEM,
   getGradeSystemCategoriesForTags,
@@ -38,17 +38,30 @@ const CategorySection = styled.div`
   gap: 4px;
 `;
 
-// opaque, so options scrolling underneath don't show through the pinned heading
+// The pinned heading must be opaque so options scrolling underneath don't
+// show through – the card gets the very same opaque surface, otherwise the
+// heading stands out against the translucent glass popper.
+const opaqueSurface = ({ theme }: { theme: Theme }) => `
+  background-color: ${theme.palette.background.paper};
+  background-image: linear-gradient(
+    ${tint(theme, 0.045)},
+    ${tint(theme, 0.045)}
+  );
+`;
+
+const OpaqueFilterCard = styled(FilterCard)`
+  ${opaqueSurface}
+`;
+
 const CategoryLabel = styled(FilterSectionLabel)`
   position: sticky;
   top: 0;
   z-index: 1;
   padding: 6px 0 4px;
-  background-color: ${({ theme }) => theme.palette.background.paper};
-  background-image: linear-gradient(
-    ${({ theme }) => tint(theme, 0.045)},
-    ${({ theme }) => tint(theme, 0.045)}
-  );
+  /* dim only the text – element opacity would make the background see-through */
+  opacity: 1;
+  color: ${({ theme }) => alpha(theme.palette.text.primary, 0.58)};
+  ${opaqueSurface}
 `;
 
 const GradeSystemCategories = ({
@@ -187,7 +200,7 @@ export const GradeSystemSelect = ({
         }}
       >
         <FilterBody>
-          <FilterCard>
+          <OpaqueFilterCard>
             <Stack
               sx={{
                 gap: 0.5,
@@ -207,7 +220,7 @@ export const GradeSystemSelect = ({
                 orderByFeature={orderByFeature}
               />
             </Stack>
-          </FilterCard>
+          </OpaqueFilterCard>
           {!showMore && (
             <Button
               size="small"
