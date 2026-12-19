@@ -1,6 +1,7 @@
 import styled from '@emotion/styled';
 import Router from 'next/router';
 import React from 'react';
+import { useQuery } from 'react-query';
 import { getLabel, getTypeLabel } from '../../../helpers/featureLabel';
 import {
   getReactKey,
@@ -9,6 +10,10 @@ import {
 } from '../../../services/helpers';
 import { t } from '../../../services/intl';
 import { addFeatureCenterToCache } from '../../../services/osm/featureCenterToCache';
+import {
+  fetchMissingMemberFeatures,
+  getMissingMembers,
+} from '../../../services/osm/fetchMissingMemberFeatures';
 import { Feature } from '../../../services/types';
 import { isClimbingCragOrArea, isClimbingRelatedPlace } from '../../../utils';
 import { isModifiedClick, useMobileMode } from '../../helpers';
@@ -27,10 +32,29 @@ const getOrder = (feature: Feature) => {
   return index === -1 ? ROLE_ORDER.length : index;
 };
 
-export const getRelatedPlaces = (feature: Feature) =>
-  (feature.memberFeatures ?? [])
+const getRelatedPlaces = (memberFeatures: Feature[]) =>
+  memberFeatures
     .filter(({ tags }) => isClimbingRelatedPlace(tags))
     .sort((a, b) => getOrder(a) - getOrder(b));
+
+// Features loaded from the climbing-tiles DB lack non-climbing members, those
+// are fetched from Overpass. Members loaded from OSM are already complete.
+const useRelatedPlaces = (feature: Feature) => {
+  const isClimbing = isClimbingCragOrArea(feature.tags);
+  const missing = isClimbing ? getMissingMembers(feature) : [];
+  const missingKey = missing.map(({ type, ref }) => `${type[0]}${ref}`);
+
+  const { data: fetched = [] } = useQuery(
+    ['relatedPlaces', ...missingKey],
+    () => fetchMissingMemberFeatures(missing),
+    { enabled: missing.length > 0, staleTime: Infinity },
+  );
+
+  if (!isClimbing) {
+    return [];
+  }
+  return getRelatedPlaces([...(feature.memberFeatures ?? []), ...fetched]);
+};
 
 const List = styled.ul`
   display: flex;
@@ -111,11 +135,7 @@ const RelatedPlace = ({ feature }: { feature: Feature }) => {
 
 export const RelatedPlaces = () => {
   const { feature } = useFeatureContext();
-  if (!isClimbingCragOrArea(feature.tags)) {
-    return null;
-  }
-
-  const places = getRelatedPlaces(feature);
+  const places = useRelatedPlaces(feature);
   if (!places.length) {
     return null;
   }
