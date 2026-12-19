@@ -4,8 +4,8 @@ import { fetchSchemaTranslations } from '../tagging/translations';
 import { Feature, RelationMember } from '../types';
 import { getItemsMap, getMemberFeatures } from './helpers';
 
-// an area can list dozens of paths – don't build a huge Overpass query
-const MAX_MISSING_MEMBERS = 100;
+// an area can list hundreds of members – keep each Overpass query short
+const BATCH_SIZE = 100;
 
 const memberKey = ({ type, ref }: RelationMember) =>
   getShortId({ type, id: ref });
@@ -17,9 +17,9 @@ export const getMissingMembers = (feature: Feature): RelationMember[] => {
   const resolved = new Set(
     (feature.memberFeatures ?? []).map(({ osmMeta }) => getShortId(osmMeta)),
   );
-  return (feature.members ?? [])
-    .filter((member) => !resolved.has(memberKey(member)))
-    .slice(0, MAX_MISSING_MEMBERS);
+  return (feature.members ?? []).filter(
+    (member) => !resolved.has(memberKey(member)),
+  );
 };
 
 const OVERPASS_SET = { node: 'node', way: 'way', relation: 'rel' } as const;
@@ -39,11 +39,20 @@ export const fetchMissingMemberFeatures = async (
     return [];
   }
 
-  const query = `[out:json];(${getIdsQuery(members)});out center qt;`;
-  const [overpass] = await Promise.all([
-    fetchOverpass(query),
+  const batches: RelationMember[][] = [];
+  for (let i = 0; i < members.length; i += BATCH_SIZE) {
+    batches.push(members.slice(i, i + BATCH_SIZE));
+  }
+
+  const [responses] = await Promise.all([
+    Promise.all(
+      batches.map((batch) =>
+        fetchOverpass(`[out:json];(${getIdsQuery(batch)});out center qt;`),
+      ),
+    ),
     fetchSchemaTranslations(), // needed by addSchemaToFeature()
   ]);
 
-  return getMemberFeatures(members, getItemsMap(overpass.elements));
+  const elements = responses.flatMap(({ elements }) => elements);
+  return getMemberFeatures(members, getItemsMap(elements));
 };

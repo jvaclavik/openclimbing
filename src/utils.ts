@@ -95,9 +95,12 @@ export const isClimbingCragLike = (tags: FeatureTags) => {
 };
 
 // Members of a climbing area/crag that aren't climbing themselves – parking,
-// toilets, drinking water, info boards, approach paths…
+// toilets, drinking water, info boards, approach paths… Untagged members
+// (geometry-only nodes) aren't places.
 export const isClimbingRelatedPlace = (tags: FeatureTags = {}) =>
-  !hasClimbingTag(tags) && !isTowerOrCliff(tags);
+  Object.keys(tags).length > 0 &&
+  !hasClimbingTag(tags) &&
+  !isTowerOrCliff(tags);
 
 export const isClimbingCragOrArea = (tags: FeatureTags) =>
   tags.climbing === 'crag' || tags.climbing === 'area';

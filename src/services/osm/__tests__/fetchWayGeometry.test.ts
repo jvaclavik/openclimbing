@@ -1,4 +1,4 @@
-import { fetchWayGeometry } from '../fetchWayGeometry';
+import { fetchWayGeometry, isAreaWay } from '../fetchWayGeometry';
 import * as fetch from '../../fetch';
 
 jest.mock('../../fetch', () => ({ fetchJson: jest.fn() }));
@@ -56,6 +56,40 @@ describe('fetchWayGeometry', () => {
     });
   });
 
+  it('keeps a closed path a LineString', async () => {
+    fetchJson.mockResolvedValue({
+      elements: [
+        node(1, 0, 0),
+        node(2, 1, 0),
+        node(3, 1, 1),
+        {
+          type: 'way',
+          id: 103,
+          nodes: [1, 2, 3, 1],
+          tags: { highway: 'path' },
+        },
+      ],
+    });
+    expect((await fetchWayGeometry(103))?.type).toBe('LineString');
+  });
+
+  it('builds a Polygon for a closed highway with area=yes', async () => {
+    fetchJson.mockResolvedValue({
+      elements: [
+        node(1, 0, 0),
+        node(2, 1, 0),
+        node(3, 1, 1),
+        {
+          type: 'way',
+          id: 104,
+          nodes: [1, 2, 3, 1],
+          tags: { highway: 'pedestrian', area: 'yes' },
+        },
+      ],
+    });
+    expect((await fetchWayGeometry(104))?.type).toBe('Polygon');
+  });
+
   it('caches by way id and retries after a failure', async () => {
     fetchJson.mockRejectedValueOnce(new Error('network'));
     expect(await fetchWayGeometry(102)).toBeUndefined();
@@ -70,5 +104,21 @@ describe('fetchWayGeometry', () => {
     await fetchWayGeometry(102);
     await fetchWayGeometry(102);
     expect(fetchJson).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('isAreaWay', () => {
+  it.each([
+    [{ highway: 'path' }, false],
+    [{ highway: 'path', area: 'no' }, false],
+    [{ barrier: 'fence' }, false],
+    [{ natural: 'cliff' }, false],
+    [{ amenity: 'parking', area: 'no' }, false],
+    [{ highway: 'pedestrian', area: 'yes' }, true],
+    [{ amenity: 'parking' }, true],
+    [{ natural: 'wood' }, true],
+    [{}, true],
+  ])('%j → %s', (tags, expected) => {
+    expect(isAreaWay(tags)).toBe(expected);
   });
 });

@@ -87,7 +87,7 @@ export const AddRelatedPlaceButton = ({ onAdd }: Props) => {
             }}
           >
             <ListItemIcon>
-              <PoiIcon tags={preset.tags} size={16} middle />
+              <PoiIcon tags={preset.tags} size={16} middle themed />
             </ListItemIcon>
             {t(preset.label)}
           </MenuItem>

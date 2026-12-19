@@ -6,14 +6,25 @@ import { FeatureTags } from '../../../../../services/types';
 import { Member } from '../../context/types';
 import { findInItems, getPresetKey, isInItems } from '../../context/utils';
 import { rememberParent } from './recentParents';
+import { isClimbingCragOrArea } from '../../../../../utils';
+
+// `parking` is a role of climbing sites only – e.g. in a multipolygon it
+// would be an invalid ring role.
+const getRole = (tags: FeatureTags | undefined, parentTags: FeatureTags) =>
+  tags?.amenity === 'parking' &&
+  !!parentTags &&
+  isClimbingCragOrArea(parentTags)
+    ? 'parking'
+    : '';
 
 const memberFromItem = (
+  parentTags: FeatureTags,
   shortId: string,
   tags?: FeatureTags,
   fallbackLabel?: string,
 ): Member => ({
   shortId,
-  role: tags?.amenity === 'parking' ? 'parking' : '',
+  role: getRole(tags, parentTags),
   originalLabel: tags?.name ?? fallbackLabel,
   originalTags: tags,
 });
@@ -32,7 +43,12 @@ export const useLinkEditItem = () => {
     if (existing) {
       current.setMembers((prev) => [
         ...(prev ?? []),
-        memberFromItem(shortId, existing.tags, existing.presetLabel),
+        memberFromItem(
+          current.tags,
+          shortId,
+          existing.tags,
+          existing.presetLabel,
+        ),
       ]);
       return true;
     }
@@ -45,7 +61,7 @@ export const useLinkEditItem = () => {
     const label = tags.name ?? getPresetTranslation(getPresetKey(newItem));
     current.setMembers((prev) => [
       ...(prev ?? []),
-      memberFromItem(shortId, tags, label),
+      memberFromItem(current.tags, shortId, tags, label),
     ]);
     return true;
   };
@@ -63,7 +79,12 @@ export const useLinkEditItem = () => {
       }
       existing.setMembers((prev) => [
         ...(prev ?? []),
-        memberFromItem(current.shortId, current.tags, current.presetLabel),
+        memberFromItem(
+          existing.tags,
+          current.shortId,
+          current.tags,
+          current.presetLabel,
+        ),
       ]);
       rememberParent(parentShortId, existing.tags);
       return true;
@@ -71,6 +92,7 @@ export const useLinkEditItem = () => {
 
     const newItem = await fetchFreshItem(getApiId(parentShortId));
     if (!newItem.shortId.startsWith('r')) return false;
+    const parentTags = Object.fromEntries(newItem.tagsEntries);
     const alreadyLinked = newItem.members?.some(
       (member) => member.shortId === current.shortId,
     );
@@ -82,6 +104,7 @@ export const useLinkEditItem = () => {
           : [
               ...(newItem.members ?? []),
               memberFromItem(
+                parentTags,
                 current.shortId,
                 current.tags,
                 current.presetLabel,
@@ -89,7 +112,7 @@ export const useLinkEditItem = () => {
             ],
       });
     }
-    rememberParent(parentShortId, Object.fromEntries(newItem.tagsEntries));
+    rememberParent(parentShortId, parentTags);
     return true;
   };
 

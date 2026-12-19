@@ -118,6 +118,7 @@ describe('isClimbingRelatedPlace', () => {
     [{ sport: 'climbing', name: 'boulder' }],
     [{ natural: 'cliff' }],
     [{ natural: 'peak', name: 'Hexe' }],
+    [{}], // untagged geometry node
   ])('treats %j as climbing', (tags) => {
     expect(isClimbingRelatedPlace(tags)).toBe(false);
   });

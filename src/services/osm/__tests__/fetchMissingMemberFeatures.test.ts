@@ -86,4 +86,25 @@ describe('fetchMissingMemberFeatures', () => {
       [14383407511, 'parking', [-71.73, -41.24]],
     ]);
   });
+
+  it('fetches all missing members in batches, not only the first 100', async () => {
+    fetchOverpass.mockImplementation(async (query: string) => ({
+      elements: query
+        .match(/\d+/g)
+        .map(Number)
+        .filter((id) => id >= 1000)
+        .map((id) => ({ type: 'node', id, lat: 1, lon: 2, tags: {} })),
+    }));
+    const members = Array.from({ length: 250 }, (_, i) => ({
+      type: 'node' as const,
+      ref: 1000 + i,
+      role: '',
+    }));
+
+    const features = await fetchMissingMemberFeatures(members);
+
+    expect(fetchOverpass).toHaveBeenCalledTimes(3);
+    expect(features).toHaveLength(250);
+    expect(features.at(-1).osmMeta.id).toBe(1249);
+  });
 });
