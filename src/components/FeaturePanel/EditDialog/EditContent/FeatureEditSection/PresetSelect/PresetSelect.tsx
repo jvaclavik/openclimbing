@@ -16,12 +16,16 @@ import { PresetMenu } from './PresetMenu';
 import { useFeatureContext } from '../../../../../utils/FeatureContext';
 import { useOsmAuthContext } from '../../../../../utils/OsmAuthContext';
 import { useBoolState } from '../../../../../helpers';
+import { getApiId } from '../../../../../../services/helpers';
 
 const useEnabledState = () => {
   const { feature } = useFeatureContext();
   const { loggedIn } = useOsmAuthContext();
+  const { shortId } = useCurrentItem();
   const [enabled, enable] = useBoolState(feature.point || !loggedIn);
-  return { enabled, enable };
+  // a newly added item has no type yet – nothing to protect from a change
+  const isNew = getApiId(shortId).id < 0;
+  return { enabled: enabled || isNew, enable };
 };
 
 export const PresetSelect = () => {

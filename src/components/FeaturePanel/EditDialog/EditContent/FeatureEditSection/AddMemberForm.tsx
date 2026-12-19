@@ -1,11 +1,14 @@
 import styled from '@emotion/styled';
 import AddIcon from '@mui/icons-material/Add';
+import AddLocationAltOutlinedIcon from '@mui/icons-material/AddLocationAltOutlined';
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import CloseIcon from '@mui/icons-material/Close';
 import FormatListBulletedIcon from '@mui/icons-material/FormatListBulleted';
 import LinkIcon from '@mui/icons-material/Link';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import {
   Button,
+  Divider,
   IconButton,
   ListItemIcon,
   MenuItem,
@@ -180,15 +183,77 @@ export const CancelButton = (props: {
   </div>
 );
 
-const ShowFormButton = (props: { onClick: () => void }) => {
+const getAddNewLabel = (climbing: string | undefined) => {
+  if (climbing === 'crag') return t('editdialog.members.add_climbing_route');
+  if (climbing === 'area') return t('editdialog.members.add_climbing_crag');
+  return t('editdialog.members.add_member');
+};
+
+type AddMenuProps = {
+  onAddNew: () => void;
+  onAddMultiple: () => void;
+  onAddExisting: () => void;
+  onAddOther?: () => void;
+};
+
+// One entry point – the user picks what to add: a new route/crag, several at
+// once, an existing element, or something else (parking, path…).
+const AddMenuButton = ({
+  onAddNew,
+  onAddMultiple,
+  onAddExisting,
+  onAddOther,
+}: AddMenuProps) => {
   const relation = useCurrentItem();
-  const isClimbingCrag = relation.tags.climbing === 'crag';
+  const { MoreMenu, handleClickMore, handleCloseMore } = useMoreMenu();
+  const item = (icon: React.ReactNode, label: string, onClick: () => void) => (
+    <MenuItem
+      onClick={(e) => {
+        handleCloseMore(e);
+        onClick();
+      }}
+    >
+      <ListItemIcon>{icon}</ListItemIcon>
+      {label}
+    </MenuItem>
+  );
+
   return (
-    <Button startIcon={<AddIcon />} onClick={props.onClick} variant="text">
-      {isClimbingCrag
-        ? t('editdialog.members.add_climbing_route')
-        : t('editdialog.members.add_member')}
-    </Button>
+    <>
+      <Button
+        startIcon={<AddIcon />}
+        endIcon={<ArrowDropDownIcon />}
+        onClick={handleClickMore}
+        variant="text"
+        aria-haspopup="menu"
+      >
+        {t('editdialog.members.add')}
+      </Button>
+      <MoreMenu>
+        {item(
+          <AddIcon fontSize="small" />,
+          getAddNewLabel(relation.tags.climbing),
+          onAddNew,
+        )}
+        {item(
+          <FormatListBulletedIcon fontSize="small" />,
+          t('editdialog.members.add_multiple'),
+          onAddMultiple,
+        )}
+        {item(
+          <LinkIcon fontSize="small" />,
+          t('editdialog.members.add_existing'),
+          onAddExisting,
+        )}
+        {onAddOther && <Divider />}
+        {onAddOther &&
+          item(
+            <AddLocationAltOutlinedIcon fontSize="small" />,
+            t('editdialog.members.add_other'),
+            onAddOther,
+          )}
+      </MoreMenu>
+    </>
   );
 };
 
@@ -214,7 +279,7 @@ const AddMemberMoreMenu = ({ onAddFromUrl }: { onAddFromUrl: () => void }) => {
               }}
             />
           </ListItemIcon>
-          {t('editdialog.members.add_from_url')}
+          {t('editdialog.members.add_existing')}
         </MenuItem>
       </MoreMenu>
     </>
@@ -225,7 +290,7 @@ const UrlInput = (props: { label: string; setLabel: Setter<string> }) => (
   <TextField
     value={props.label}
     size="small"
-    label={t('editdialog.members.add_from_url')}
+    label={t('editdialog.members.add_existing')}
     placeholder={t('editdialog.members.url_placeholder')}
     onChange={(e) => {
       props.setLabel(e.target.value);
@@ -372,7 +437,7 @@ climbing:sport=yes`
   );
 };
 
-export const AddMemberForm = () => {
+export const AddMemberForm = ({ onAddOther }: { onAddOther?: () => void }) => {
   const [scene, setScene] = useState<Scene>();
   const [label, setLabel] = useState('');
   const handleAddMember = useHandleAddMember(scene, setScene, label, setLabel);
@@ -500,7 +565,12 @@ export const AddMemberForm = () => {
           <CancelButton setLabel={setLabel} setScene={setScene} />
         </>
       ) : (
-        <ShowFormButton onClick={() => setScene('single')} />
+        <AddMenuButton
+          onAddNew={() => setScene('single')}
+          onAddMultiple={() => setScene('batch')}
+          onAddExisting={() => setScene('url')}
+          onAddOther={onAddOther}
+        />
       )}
     </>
   );

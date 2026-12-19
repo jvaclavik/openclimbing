@@ -1,5 +1,9 @@
 import { allPresets } from '../../../../../../../services/tagging/data';
-import { getEmptyOptions, TranslatedPreset } from '../useOptions';
+import {
+  getEmptyOptions,
+  getRelatedPlaceOptions,
+  TranslatedPreset,
+} from '../useOptions';
 
 const options = Object.values(allPresets).map((preset) => ({
   ...preset,
@@ -27,5 +31,29 @@ describe('getEmptyOptions', () => {
       'climbing/via_ferrata',
       'leisure/sports_centre/climbing',
     ]);
+  });
+});
+
+describe('getRelatedPlaceOptions', () => {
+  const keys = (osmType: 'node' | 'way') =>
+    getRelatedPlaceOptions(options, osmType).map(({ presetKey }) => presetKey);
+
+  it('offers places for a node', () => {
+    expect(keys('node')).toEqual([
+      'amenity/parking',
+      'public_transport/platform/bus_point',
+      'amenity/toilets',
+      'amenity/drinking_water',
+      'tourism/information/board',
+      'amenity/shelter',
+      'tourism/camp_site',
+    ]);
+  });
+
+  it('offers a path and areas for a way', () => {
+    expect(keys('way')).toEqual(
+      expect.arrayContaining(['amenity/parking', 'highway/path']),
+    );
+    expect(keys('way')).not.toContain('amenity/drinking_water');
   });
 });
