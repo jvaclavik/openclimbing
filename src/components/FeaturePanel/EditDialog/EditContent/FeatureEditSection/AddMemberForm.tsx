@@ -323,6 +323,7 @@ const MemberNameInput = (props: {
           props.setLabel(e.target.value);
         }}
         autoFocus
+        sx={{ minWidth: 260, flex: 1 }}
       />
     );
   }
