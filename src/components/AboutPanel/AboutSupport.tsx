@@ -10,6 +10,7 @@ import { alpha } from '@mui/material/styles';
 import type { SvgIconComponent } from '@mui/icons-material';
 import { useState } from 'react';
 import { t } from '../../services/intl';
+import { getShareLangPrefix } from '../../services/helpers';
 import { TranslationId } from '../../services/types';
 import { useSnackbar } from '../utils/SnackbarContext';
 import { BitcoinDialog } from '../HomepagePanel/BitcoinDialog';
@@ -20,6 +21,7 @@ import {
 
 const FEEDBACK_EMAIL = 'jvaclavik@gmail.com';
 const SHARE_URL = 'https://openclimbing.org';
+const getShareUrl = () => `${SHARE_URL}${getShareLangPrefix()}`;
 
 const heartbeat = keyframes`
   0%, 20%, 100% { transform: scale(1); }
@@ -176,13 +178,13 @@ export const AboutSupport = () => {
   const share = async () => {
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'OpenClimbing', url: SHARE_URL });
+        await navigator.share({ title: 'OpenClimbing', url: getShareUrl() });
         return;
       }
     } catch {
       return;
     }
-    await navigator.clipboard.writeText(SHARE_URL);
+    await navigator.clipboard.writeText(getShareUrl());
     showToast(t('sharedialog.copied'), 'success');
   };
 

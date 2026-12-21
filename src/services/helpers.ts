@@ -4,6 +4,8 @@ import { Feature, LonLat, OsmId, OsmType } from './types';
 import { join, roundedToDegUrl } from '../utils';
 import { PROJECT_URL } from './project';
 import { getIdFromShortener, getShortenerSlug } from './shortener';
+import { intl } from './intl';
+import { LANGUAGES } from '../config.mjs';
 
 export const getShortId = ({ id, type }: OsmId): string =>
   `${String(type)[0].toLowerCase()}${id}`;
@@ -54,9 +56,19 @@ export const getOsmappLink = (feature: Feature | null) => {
 export const getFullOsmappLink = (feature: Feature) =>
   `${PROJECT_URL}${getOsmappLink(feature)}`;
 
-export const getShortLink = (feature: Feature) => {
-  const slug = getShortenerSlug(feature.osmMeta);
-  return slug === null ? null : `${PROJECT_URL}/${slug}`;
+// Link previews (WhatsApp, Messenger, Slack…) are fetched without the user's
+// lang cookie, so a shared link must carry the language in its path for the
+// preview to render in it. English is the fallback, so it needs no prefix.
+export const getShareLangPrefix = () =>
+  intl.lang && intl.lang !== 'en' ? `/${intl.lang}` : '';
+
+export const getShareUrl = (path: string) =>
+  `${PROJECT_URL}${getShareLangPrefix()}${path === '/' ? '' : path}`;
+
+export const getFeatureShareLink = (feature: Feature, short = false) => {
+  const slug = short ? getShortenerSlug(feature.osmMeta) : null;
+  if (short && slug === null) return null;
+  return getShareUrl(short ? `/${slug}` : getOsmappLink(feature));
 };
 
 export const prod = process.env.NODE_ENV === 'production';
@@ -138,7 +150,10 @@ export const doShortenerRedirect = (ctx) => {
     const apiId = getIdFromShortener(all[0]);
 
     if (apiId !== null) {
-      const location = `/${getUrlOsmId(apiId)}`;
+      // keep the locale prefix (/cs/abcn → /cs/node/123) so shared short
+      // links render their link preview in the sharer's language
+      const localePrefix = LANGUAGES[ctx.locale] ? `/${ctx.locale}` : '';
+      const location = `${localePrefix}/${getUrlOsmId(apiId)}`;
 
       ctx.res.writeHead(301, { location }).end();
       return true;

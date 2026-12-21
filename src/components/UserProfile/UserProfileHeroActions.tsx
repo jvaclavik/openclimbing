@@ -5,6 +5,7 @@ import MoreHorizIcon from '@mui/icons-material/MoreHoriz';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import ShareIcon from '@mui/icons-material/Share';
 import { t } from '../../services/intl';
+import { getShareLangPrefix } from '../../services/helpers';
 import { ClimbingTick } from '../../types';
 import { profilePathForOsmDisplayName } from '../../services/my-ticks/profilePaths';
 import {
@@ -36,7 +37,7 @@ const downloadTicksCsv = (rawTicks: ClimbingTick[], displayName: string) => {
 const useShareProfile = (displayName: string) => {
   const { showToast } = useSnackbar();
   return async () => {
-    const url = `${window.location.origin}${profilePathForOsmDisplayName(
+    const url = `${window.location.origin}${getShareLangPrefix()}${profilePathForOsmDisplayName(
       displayName,
     )}`;
     if (navigator.share) {
