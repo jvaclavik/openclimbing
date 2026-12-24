@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Autocomplete } from '@mui/material';
 import { renderOptionFactory } from './renderOptionFactory';
 import { useGetOnSelected } from './useGetOnSelected';
 import { useGetOnHighlight } from './useGetOnHighlight';
 import { getOptionLabel } from './getOptionLabel';
 import { useGetOptions } from './useGetOptions';
+import { getRecentOptions } from './recentOptions';
 import { OptionsPaper, OptionsPopper } from './optionsPopper';
 import { AutocompleteProps } from '@mui/material/Autocomplete/Autocomplete';
 import { Option } from './types';
@@ -46,7 +47,13 @@ export const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const { inputValue, valueRef, setInputValue, lastSyncedValue } =
     useInputValueWithUrl();
-  const options = useGetOptions(inputValue, valueRef);
+  const searchOptions = useGetOptions(inputValue, valueRef);
+  const isEmpty = inputValue === '';
+  const recentOptions = useMemo(
+    () => (isOpen && isEmpty ? getRecentOptions() : []),
+    [isOpen, isEmpty],
+  );
+  const options = isEmpty ? recentOptions : searchOptions;
   const onHighlight = useGetOnHighlight();
   const onSelected = useGetOnSelected(setIsLoading);
   const { setPreview } = useFeatureContext();
@@ -56,7 +63,8 @@ export const AutocompleteInput: React.FC<AutocompleteInputProps> = ({
 
   return (
     <AutocompleteConfigured
-      open={isOpen && inputValue !== ''}
+      open={isOpen && (!isEmpty || recentOptions.length > 0)}
+      autoHighlight={!isEmpty} // don't preview a recent item just by focusing the input
       onClose={(_event, reason) => {
         setIsOpen(false);
         // On 'selectOption' the user picked a result and onSelected() is

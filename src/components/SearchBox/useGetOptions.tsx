@@ -18,7 +18,7 @@ import {
   CLIMBING_SEARCH_ABORTABLE_QUEUE,
   fetchClimbingSearchOptions,
 } from './options/climbing';
-import { withSeparators } from './separators';
+import { getSortedSections } from './separators';
 
 const getMatchedOptions = (inputValue: string) => {
   if (inputValue === '') {
@@ -46,10 +46,17 @@ const getMatchedOptions = (inputValue: string) => {
   }
 };
 
-const getSearchOptions = async (inputValue: string) => {
-  const { firstTwoPresets, restPresets } = await getPresetOptions(inputValue);
-  const before = [...firstTwoPresets];
-  return { restPresets, before };
+// one failing service (eg. Photon outage) must not hide results of the others
+const emptyOnFailure = async <T,>(promise: Promise<T[]>): Promise<T[]> => {
+  try {
+    return await promise;
+  } catch (e) {
+    if (e instanceof GeocoderAborted) {
+      throw e;
+    }
+    console.warn('Search service failed:', e); // eslint-disable-line no-console
+    return [];
+  }
 };
 
 export const getFirstOption = async (query: string, view: View) => {
@@ -58,12 +65,14 @@ export const getFirstOption = async (query: string, view: View) => {
     return options[0];
   }
 
-  const { before } = await getSearchOptions(query);
-  if (before && before.length > 0) {
-    return before[0];
+  const { firstTwoPresets } = await getPresetOptions(query);
+  if (firstTwoPresets.length > 0) {
+    return firstTwoPresets[0];
   }
 
-  const geocoderOptions = await fetchGeocoderOptions(query, view, undefined);
+  const geocoderOptions = await emptyOnFailure(
+    fetchGeocoderOptions(query, view, undefined),
+  );
   if (geocoderOptions.length > 0) {
     return geocoderOptions[0];
   }
@@ -88,26 +97,45 @@ export const useGetOptions = (
           return;
         }
 
-        const { before, restPresets } = await getSearchOptions(inputValue);
-        setOptions([...before, { type: 'loader' }]);
+        const { firstTwoPresets, restPresets } =
+          await getPresetOptions(inputValue);
+        // loader is first, because climbing results will appear above presets
+        setOptions([{ type: 'loader' }, ...firstTwoPresets]);
 
         await debounceGeocoderOrReject(400);
-        const [geocoderOptions, climbingOptions] = await Promise.all([
+        const geocoderPromise = emptyOnFailure(
           fetchGeocoderOptions(inputValue, view),
+        );
+        geocoderPromise.catch(() => {}); // it may be aborted before we await it
+        const climbingOptions = await emptyOnFailure(
           fetchClimbingSearchOptions(inputValue, view),
-        ]);
+        );
 
         if (inputValue !== valueRef.current) {
           return; // This blocks rendering of old result, when user already changed input
         }
 
         setOptions(
-          withSeparators([
-            ...before,
-            ...climbingOptions,
-            ...geocoderOptions,
-            ...restPresets,
-          ]),
+          getSortedSections({
+            climbingOptions,
+            firstTwoPresets,
+            geocoderOptions: [{ type: 'loader' }],
+            restPresets: [],
+          }),
+        );
+
+        const geocoderOptions = await geocoderPromise;
+        if (inputValue !== valueRef.current) {
+          return;
+        }
+
+        setOptions(
+          getSortedSections({
+            climbingOptions,
+            firstTwoPresets,
+            geocoderOptions,
+            restPresets,
+          }),
         );
       } catch (e) {
         if (e instanceof GeocoderDebounced || e instanceof GeocoderAborted) {

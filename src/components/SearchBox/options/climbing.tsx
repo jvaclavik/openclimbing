@@ -12,7 +12,7 @@ import {
   useMapCenter,
 } from '../utils';
 import { fetchJson } from '../../../services/fetch';
-import { ClimbingOption, Option } from '../types';
+import { ClimbingOption } from '../types';
 import { View } from '../../utils/MapStateContext';
 import { PoiIcon } from '../../utils/icons/PoiIcon';
 import { useUserSettingsContext } from '../../utils/userSettings/UserSettingsContext';
@@ -41,7 +41,7 @@ export const fetchClimbingSearchOptions = async (
   inputValue: string,
   view: View,
   abortQueue: string = CLIMBING_SEARCH_ABORTABLE_QUEUE,
-): Promise<Option[]> => {
+): Promise<ClimbingOption[]> => {
   try {
     const records = await fetchJson<ClimbingSearchRecord[]>(
       getApiUrl(inputValue, view),

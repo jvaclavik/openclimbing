@@ -11,6 +11,7 @@ import { useCallback } from 'react';
 import { climbingOptionSelected } from './options/climbing';
 import { tilesOptionSelected } from './options/tiles';
 import { setUrlQuery } from './useHandleQuery';
+import { addRecentOption } from './recentOptions';
 
 export const useGetOnSelected = (setOverpassLoading: Setter<boolean>) => {
   const { setFeature, setPreview } = useFeatureContext();
@@ -33,6 +34,8 @@ export const useGetOnSelected = (setOverpassLoading: Setter<boolean>) => {
       // before 800 ms.
       setUrlQuery.cancel();
       setPreview(null); // it could be stuck from onHighlight
+
+      addRecentOption(option);
 
       switch (option.type) {
         case 'overpass':
