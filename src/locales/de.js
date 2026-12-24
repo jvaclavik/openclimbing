@@ -1287,6 +1287,7 @@ export default {
   'member_features.routes': 'Strecken',
   'sharedialog.link': 'Link',
   'sharedialog.shortened_link': 'Gekürzter Link',
+  'sharedialog.include_language': 'Sprache einbeziehen',
   'sharedialog.coordinates': 'Koordinaten',
   'sharedialog.openin': 'Öffnen mit',
   'sharedialog.image_attribution': 'Bildnachweise',

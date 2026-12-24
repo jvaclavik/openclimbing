@@ -1330,6 +1330,7 @@ export default {
 
   'sharedialog.link': 'Link',
   'sharedialog.shortened_link': 'Shortened link',
+  'sharedialog.include_language': 'Include language',
   'sharedialog.coordinates': 'Coordinates',
   'sharedialog.openin': 'Open in',
   'sharedialog.image_attribution': 'Image attributions',

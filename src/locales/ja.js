@@ -1152,6 +1152,7 @@ OsmAPP マップおよびその他のアプリケーションは、月に 1 回�
   'member_features.routes': 'ルート',
   'sharedialog.link': 'リンク',
   'sharedialog.shortened_link': '短縮リンク',
+  'sharedialog.include_language': '言語を含める',
   'sharedialog.coordinates': '座標',
   'sharedialog.openin': '他のアプリで開く',
   'sharedialog.image_attribution': '画像のクレジット',

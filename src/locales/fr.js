@@ -1290,6 +1290,7 @@ export default {
   'member_features.routes': 'Itinéraires',
   'sharedialog.link': 'Lien',
   'sharedialog.shortened_link': 'Lien raccourci',
+  'sharedialog.include_language': 'Inclure la langue',
   'sharedialog.coordinates': 'Coordonnées',
   'sharedialog.openin': 'Ouvrir dans',
   'sharedialog.image_attribution': 'Attributions des images',

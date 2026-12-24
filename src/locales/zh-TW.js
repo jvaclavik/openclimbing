@@ -1287,6 +1287,7 @@ export default {
 
   'sharedialog.link': '連結',
   'sharedialog.shortened_link': '短連結',
+  'sharedialog.include_language': '包含語言',
   'sharedialog.coordinates': '座標',
   'sharedialog.openin': '用...開啟',
   'sharedialog.image_attribution': '圖片出處標示',
