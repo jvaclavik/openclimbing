@@ -18,7 +18,7 @@ import {
   CLIMBING_SEARCH_ABORTABLE_QUEUE,
   fetchClimbingSearchOptions,
 } from './options/climbing';
-import { withSeparators } from './separators';
+import { getSortedSections } from './separators';
 
 const getMatchedOptions = (inputValue: string) => {
   if (inputValue === '') {
@@ -46,21 +46,15 @@ const getMatchedOptions = (inputValue: string) => {
   }
 };
 
-const getSearchOptions = async (inputValue: string) => {
-  const { firstTwoPresets, restPresets } = await getPresetOptions(inputValue);
-  const before = [...firstTwoPresets];
-  return { restPresets, before };
-};
-
 export const getFirstOption = async (query: string, view: View) => {
   const options = getMatchedOptions(query);
   if (options && options.length > 0) {
     return options[0];
   }
 
-  const { before } = await getSearchOptions(query);
-  if (before && before.length > 0) {
-    return before[0];
+  const { firstTwoPresets } = await getPresetOptions(query);
+  if (firstTwoPresets.length > 0) {
+    return firstTwoPresets[0];
   }
 
   const geocoderOptions = await fetchGeocoderOptions(query, view, undefined);
@@ -88,8 +82,10 @@ export const useGetOptions = (
           return;
         }
 
-        const { before, restPresets } = await getSearchOptions(inputValue);
-        setOptions([...before, { type: 'loader' }]);
+        const { firstTwoPresets, restPresets } =
+          await getPresetOptions(inputValue);
+        // loader is first, because climbing results will appear above presets
+        setOptions([{ type: 'loader' }, ...firstTwoPresets]);
 
         await debounceGeocoderOrReject(400);
         const [geocoderOptions, climbingOptions] = await Promise.all([
@@ -102,12 +98,12 @@ export const useGetOptions = (
         }
 
         setOptions(
-          withSeparators([
-            ...before,
-            ...climbingOptions,
-            ...geocoderOptions,
-            ...restPresets,
-          ]),
+          getSortedSections({
+            climbingOptions,
+            firstTwoPresets,
+            geocoderOptions,
+            restPresets,
+          }),
         );
       } catch (e) {
         if (e instanceof GeocoderDebounced || e instanceof GeocoderAborted) {
