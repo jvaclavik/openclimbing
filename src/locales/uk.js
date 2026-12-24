@@ -1301,6 +1301,7 @@ export default {
   'member_features.routes': 'Маршрути',
   'sharedialog.link': 'Посилання',
   'sharedialog.shortened_link': 'Скорочене посилання',
+  'sharedialog.include_language': 'Включити мову',
   'sharedialog.coordinates': 'Координати',
   'sharedialog.openin': 'Відкрити в',
   'sharedialog.image_attribution': 'Атрибуція зображень',

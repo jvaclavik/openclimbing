@@ -1265,6 +1265,7 @@ export default {
 
   'sharedialog.link': 'Odkaz',
   'sharedialog.shortened_link': 'Zkrácený odkaz',
+  'sharedialog.include_language': 'Zahrnout jazyk',
   'sharedialog.coordinates': 'Souřadnice',
   'sharedialog.openin': 'Otevřít v',
   'sharedialog.image_attribution': 'Copyright obrázků',

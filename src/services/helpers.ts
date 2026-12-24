@@ -59,6 +59,30 @@ export const getShortLink = (feature: Feature) => {
   return slug === null ? null : `${PROJECT_URL}/${slug}`;
 };
 
+export const canShareWithLangPrefix = (lang?: string | null) =>
+  Boolean(lang && lang !== 'en' && lang !== 'default');
+
+export const withLangPrefix = (
+  url: string | null,
+  lang?: string | null,
+): string | null => {
+  if (!url || !canShareWithLangPrefix(lang)) {
+    return url;
+  }
+
+  const path = url.startsWith(PROJECT_URL)
+    ? url.slice(PROJECT_URL.length) || '/'
+    : url;
+  if (path === `/${lang}` || path.startsWith(`/${lang}/`)) {
+    return url;
+  }
+
+  const localizedPath = path.startsWith('/') ? path : `/${path}`;
+  return url.startsWith(PROJECT_URL)
+    ? `${PROJECT_URL}/${lang}${localizedPath}`
+    : `/${lang}${localizedPath}`;
+};
+
 export const prod = process.env.NODE_ENV === 'production';
 
 export const isValidImage = (url): Promise<boolean> => {
@@ -132,13 +156,17 @@ export const buildAddress = (
 export const doShortenerRedirect = (ctx) => {
   const {
     query: { all },
+    locale,
   } = ctx;
 
   if (all?.length === 1) {
     const apiId = getIdFromShortener(all[0]);
 
     if (apiId !== null) {
-      const location = `/${getUrlOsmId(apiId)}`;
+      const path = `/${getUrlOsmId(apiId)}`;
+      const location = canShareWithLangPrefix(locale)
+        ? `/${locale}${path}`
+        : path;
 
       ctx.res.writeHead(301, { location }).end();
       return true;

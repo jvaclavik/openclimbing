@@ -1,7 +1,3 @@
-import { useState } from 'react';
-import React from 'react';
-import { getFullOsmappLink, getShortLink } from '../../../../services/helpers';
-import { useFeatureContext } from '../../../utils/FeatureContext';
 import styled from '@emotion/styled';
 import {
   Box,
@@ -11,16 +7,25 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { ActionButtons } from './ActionButtons';
-import { t } from '../../../../services/intl';
-import { useMobileMode } from '../../../helpers';
+import { useState } from 'react';
+import {
+  canShareWithLangPrefix,
+  getFullOsmappLink,
+  getShortLink,
+  withLangPrefix,
+} from '../../../../services/helpers';
+import { intl, t } from '../../../../services/intl';
 import { Setter } from '../../../../types';
+import { useMobileMode } from '../../../helpers';
+import { useFeatureContext } from '../../../utils/FeatureContext';
+import { ActionButtons } from './ActionButtons';
 import { QrCode } from './QrCode';
 const getProjectLogo = () => '/openclimbing/logo/openclimbing_64.png';
 
-const useProjectLink = (short: boolean) => {
+const useProjectLink = (short: boolean, includeLang: boolean) => {
   const { feature } = useFeatureContext();
-  return short ? getShortLink(feature) : getFullOsmappLink(feature);
+  const link = short ? getShortLink(feature) : getFullOsmappLink(feature);
+  return includeLang ? withLangPrefix(link, intl.lang) : link;
 };
 
 const StyledTextField = styled(TextField)`
@@ -29,6 +34,11 @@ const StyledTextField = styled(TextField)`
     font-size: 0.875rem;
   }
 `;
+
+const checkboxSx = {
+  paddingLeft: 1,
+  '& .MuiFormControlLabel-label': { fontSize: '0.875rem' },
+};
 
 type ShortenCheckboxProps = {
   short: boolean;
@@ -43,10 +53,27 @@ const ShortenCheckbox = ({ short, setShort }: ShortenCheckboxProps) => {
     <FormControlLabel
       control={<Checkbox checked={short} onChange={handleClick} size="small" />}
       label={t('sharedialog.shortened_link')}
-      sx={{
-        paddingLeft: 1,
-        '& .MuiFormControlLabel-label': { fontSize: '0.875rem' },
-      }}
+      sx={checkboxSx}
+    />
+  );
+};
+
+type LangCheckboxProps = {
+  includeLang: boolean;
+  setIncludeLang: Setter<boolean>;
+};
+const LangCheckbox = ({ includeLang, setIncludeLang }: LangCheckboxProps) => {
+  const handleClick = ({ target }) => {
+    setIncludeLang(target.checked);
+  };
+
+  return (
+    <FormControlLabel
+      control={
+        <Checkbox checked={includeLang} onChange={handleClick} size="small" />
+      }
+      label={t('sharedialog.include_language')}
+      sx={checkboxSx}
     />
   );
 };
@@ -54,8 +81,10 @@ const ShortenCheckbox = ({ short, setShort }: ShortenCheckboxProps) => {
 export const LinkSection = () => {
   const { feature } = useFeatureContext();
   const supportsShortUrl = !feature.point;
+  const supportsLangPrefix = canShareWithLangPrefix(intl.lang);
   const [short, setShort] = useState(false);
-  const link = useProjectLink(short);
+  const [includeLang, setIncludeLang] = useState(true);
+  const link = useProjectLink(short, includeLang && supportsLangPrefix) ?? '';
 
   return (
     <>
@@ -76,10 +105,17 @@ export const LinkSection = () => {
             direction="row"
             sx={{
               alignItems: 'center',
+              flexWrap: 'wrap',
             }}
           >
             {supportsShortUrl && (
               <ShortenCheckbox short={short} setShort={setShort} />
+            )}
+            {supportsLangPrefix && (
+              <LangCheckbox
+                includeLang={includeLang}
+                setIncludeLang={setIncludeLang}
+              />
             )}
             <div style={{ flex: 1 }} />
 

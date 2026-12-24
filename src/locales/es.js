@@ -1297,6 +1297,7 @@ export default {
   'member_features.routes': 'Rutas',
   'sharedialog.link': 'Enlace',
   'sharedialog.shortened_link': 'Enlace acortado',
+  'sharedialog.include_language': 'Incluir idioma',
   'sharedialog.coordinates': 'Coordenadas',
   'sharedialog.openin': 'Abrir en',
   'sharedialog.image_attribution': 'Atribuciones de las imágenes',
