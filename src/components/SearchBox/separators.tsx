@@ -1,4 +1,5 @@
 import styled from '@emotion/styled';
+import orderBy from 'lodash/orderBy';
 import React from 'react';
 import { ClimbingOption, Option } from './types';
 import { t } from '../../services/intl';
@@ -38,6 +39,10 @@ const SECTION_LABELS: Record<string, TranslationId> = {
 const getClimbingSection = ({ climbing }: ClimbingOption) =>
   CLIMBING_SECTIONS[climbing.type];
 
+// only areas and crags have routeCount, the rest stays sorted by distance (orderBy is stable)
+const sortByRouteCount = (options: ClimbingOption[]) =>
+  orderBy(options, ({ climbing }) => climbing.routeCount ?? 0, 'desc');
+
 const withHeader = (section: string, options: Option[]): Option[] =>
   options.length
     ? [{ type: 'separator', separator: { section } }, ...options]
@@ -59,8 +64,10 @@ export const getSortedSections = ({
   ...CLIMBING_SECTIONS_ORDER.flatMap((section) =>
     withHeader(
       section,
-      climbingOptions.filter(
-        (option) => getClimbingSection(option) === section,
+      sortByRouteCount(
+        climbingOptions.filter(
+          (option) => getClimbingSection(option) === section,
+        ),
       ),
     ),
   ),

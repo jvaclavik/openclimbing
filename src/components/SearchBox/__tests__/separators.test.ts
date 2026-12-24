@@ -1,8 +1,11 @@
 import { getSortedSections } from '../separators';
 import { ClimbingOption, Option } from '../types';
 
-const climbing = (type: string, name: string) =>
-  ({ type: 'climbing', climbing: { type, name } }) as ClimbingOption;
+const climbing = (type: string, name: string, routeCount?: number) =>
+  ({
+    type: 'climbing',
+    climbing: { type, name, routeCount },
+  }) as ClimbingOption;
 const preset = (key: string) =>
   ({ type: 'preset', preset: { presetForSearch: { key } } }) as Option;
 const place = { type: 'geocoder', geocoder: {} } as Option;
@@ -50,6 +53,33 @@ describe('getSortedSections', () => {
       'geocoder',
       '# preset-rest',
       'preset2',
+    ]);
+  });
+
+  it('sorts areas and crags by route count, ties stay by distance', () => {
+    const options = getSortedSections({
+      climbingOptions: [
+        climbing('crag', 'crag unknown'),
+        climbing('area', 'area 5', 5),
+        climbing('crag', 'crag 3 near', 3),
+        climbing('area', 'area 200', 200),
+        climbing('crag', 'crag 3 far', 3),
+        climbing('crag', 'crag 20', 20),
+      ],
+      firstTwoPresets: [],
+      geocoderOptions: [],
+      restPresets: [],
+    });
+
+    expect(options.map(toLabel)).toEqual([
+      '# climbing-area',
+      'area 200',
+      'area 5',
+      '# climbing-crag',
+      'crag 20',
+      'crag 3 near',
+      'crag 3 far',
+      'crag unknown',
     ]);
   });
 
