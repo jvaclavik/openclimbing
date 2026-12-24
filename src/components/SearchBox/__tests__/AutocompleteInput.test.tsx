@@ -3,13 +3,14 @@
  */
 import React from 'react';
 import { createTheme, ThemeProvider } from '@mui/material';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AutocompleteInput } from '../AutocompleteInput';
 import { addRecentOption } from '../recentOptions';
-import { Option } from '../types';
+import { ClimbingOption, Option } from '../types';
 
 const mockPush = jest.fn();
 const mockSetPreview = jest.fn();
+const mockFetchJson = jest.fn();
 
 jest.mock('dice-coefficient', () => ({ diceCoefficient: () => 0 })); // ESM only
 jest.mock('next/router', () => ({
@@ -20,6 +21,13 @@ jest.mock('next/router', () => ({
 jest.mock('../../../services/intl', () => ({
   t: (key: string) => key,
   intl: { lang: 'en' },
+}));
+jest.mock('../../../services/fetch', () => ({
+  abortFetch: jest.fn(),
+  fetchJson: (url: string) => mockFetchJson(url),
+}));
+jest.mock('../options/preset', () => ({
+  getPresetOptions: async () => ({ firstTwoPresets: [], restPresets: [] }),
 }));
 jest.mock('../../utils/FeatureContext', () => ({
   useFeatureContext: () => ({
@@ -89,5 +97,60 @@ describe('AutocompleteInput with empty input', () => {
     renderAndClick();
     expect(screen.queryByRole('listbox')).toBeNull();
     expect(screen.queryByText('No options')).toBeNull();
+  });
+});
+
+describe('AutocompleteInput search', () => {
+  const place = {
+    geometry: { coordinates: [14, 50] },
+    properties: { name: 'Praha', osm_key: 'place', osm_value: 'city' },
+  };
+  const isPhoton = (url: string) => url.includes('photon');
+
+  const search = () => {
+    renderAndClick();
+    fireEvent.change(screen.getByRole('combobox'), {
+      target: { value: 'rov' },
+    });
+  };
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('shows climbing results when the geocoder is down', async () => {
+    mockFetchJson.mockImplementation(async (url: string) => {
+      if (isPhoton(url)) throw new Error('Failed to fetch');
+      return [(crag as ClimbingOption).climbing];
+    });
+    search();
+
+    expect(await screen.findByText('searchbox.section.crags')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText('loading')).toBeNull());
+  });
+
+  it('shows climbing results while the geocoder is still loading', async () => {
+    mockFetchJson.mockImplementation((url: string) =>
+      isPhoton(url)
+        ? new Promise(() => {})
+        : Promise.resolve([(crag as ClimbingOption).climbing]),
+    );
+    search();
+
+    expect(await screen.findByText('searchbox.section.crags')).toBeTruthy();
+    expect(screen.getByText('loading')).toBeTruthy();
+  });
+
+  it('shows places when the climbing search is down', async () => {
+    mockFetchJson.mockImplementation(async (url: string) => {
+      if (isPhoton(url)) return { features: [place] };
+      throw new Error('500');
+    });
+    search();
+
+    expect(await screen.findByText('Praha')).toBeTruthy();
+    expect(screen.queryByText('loading')).toBeNull();
   });
 });
