@@ -677,6 +677,7 @@ export default {
   'searchbox.overpass_custom_query': 'zapytanie własne',
   'searchbox.coordinate_subtitle': 'Szerokość, długość geograficzna',
   'searchbox.tile_boundaries': 'granice kafelków z/x/y',
+  'searchbox.section.recent': 'Ostatnio wyszukiwane',
   'searchbox.section.areas': 'Rejony wspinaczkowe',
   'searchbox.section.crags': 'Sektory',
   'searchbox.section.routes': 'Drogi',

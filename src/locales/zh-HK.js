@@ -652,6 +652,7 @@ export default {
   'searchbox.overpass_custom_query': '自訂查詢',
   'searchbox.coordinate_subtitle': '緯度, 經度',
   'searchbox.tile_boundaries': 'z/x/y 圖磚邊界',
+  'searchbox.section.recent': '最近搜尋',
   'searchbox.section.areas': '攀石區域',
   'searchbox.section.crags': '岩場',
   'searchbox.section.routes': '路線',

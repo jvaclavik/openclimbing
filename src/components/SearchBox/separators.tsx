@@ -24,6 +24,7 @@ const CLIMBING_SECTIONS_ORDER = [
 ];
 
 const SECTION_LABELS: Record<string, TranslationId> = {
+  recent: 'searchbox.section.recent',
   'climbing-area': 'searchbox.section.areas',
   'climbing-crag': 'searchbox.section.crags',
   'climbing-route': 'searchbox.section.routes',

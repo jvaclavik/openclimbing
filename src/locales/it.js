@@ -654,6 +654,7 @@ export default {
   'searchbox.overpass_custom_query': 'query personalizzata',
   'searchbox.coordinate_subtitle': 'Latitudine, Longitudine',
   'searchbox.tile_boundaries': 'limiti delle tessere z/x/y',
+  'searchbox.section.recent': 'Ricerche recenti',
   'searchbox.section.areas': 'Aree di arrampicata',
   'searchbox.section.crags': 'Settori',
   'searchbox.section.routes': 'Vie',

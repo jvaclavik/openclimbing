@@ -658,6 +658,7 @@ export default {
   'searchbox.overpass_custom_query': 'Eigene Query',
   'searchbox.coordinate_subtitle': 'Breite, Länge',
   'searchbox.tile_boundaries': 'z/x/y-Kachelgrenzen',
+  'searchbox.section.recent': 'Zuletzt gesucht',
   'searchbox.section.areas': 'Klettergebiete',
   'searchbox.section.crags': 'Sektoren',
   'searchbox.section.routes': 'Routen',

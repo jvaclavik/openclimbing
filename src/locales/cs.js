@@ -649,6 +649,7 @@ export default {
   'searchbox.overpass_error': 'Chyba při načítání výsledků. __message__',
   'searchbox.overpass_custom_query': 'vlastní dotaz',
   'searchbox.tile_boundaries': 'hranice dlaždice z/x/y',
+  'searchbox.section.recent': 'Nedávno hledané',
   'searchbox.section.areas': 'Oblasti',
   'searchbox.section.crags': 'Sektory',
   'searchbox.section.routes': 'Cesty',

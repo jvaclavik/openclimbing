@@ -652,6 +652,7 @@ export default {
   'searchbox.overpass_custom_query': '自定义查询',
   'searchbox.coordinate_subtitle': '纬度, 经度',
   'searchbox.tile_boundaries': 'z/x/y 瓦片边界',
+  'searchbox.section.recent': '最近搜索',
   'searchbox.section.areas': '攀岩区域',
   'searchbox.section.crags': '岩场',
   'searchbox.section.routes': '路线',

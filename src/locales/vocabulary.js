@@ -656,6 +656,7 @@ export default {
   'searchbox.overpass_custom_query': 'custom query',
   'searchbox.coordinate_subtitle': 'Latitude, Longitude',
   'searchbox.tile_boundaries': 'z/x/y tile boundaries',
+  'searchbox.section.recent': 'Recent searches',
   'searchbox.section.areas': 'Climbing areas',
   'searchbox.section.crags': 'Crags',
   'searchbox.section.routes': 'Routes',

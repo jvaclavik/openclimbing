@@ -664,6 +664,7 @@ export default {
   'searchbox.overpass_custom_query': 'requête personnalisée',
   'searchbox.coordinate_subtitle': 'Latitude, Longitude',
   'searchbox.tile_boundaries': 'limites des tuiles z/x/y',
+  'searchbox.section.recent': 'Recherches récentes',
   'searchbox.section.areas': 'Zones d’escalade',
   'searchbox.section.crags': 'Secteurs',
   'searchbox.section.routes': 'Voies',

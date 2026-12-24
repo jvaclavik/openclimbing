@@ -678,6 +678,7 @@ export default {
   'searchbox.overpass_custom_query': 'власний запит',
   'searchbox.coordinate_subtitle': 'Широта, довгота',
   'searchbox.tile_boundaries': 'межі тайлів z/x/y',
+  'searchbox.section.recent': 'Нещодавні пошуки',
   'searchbox.section.areas': 'Райони лазіння',
   'searchbox.section.crags': 'Сектори',
   'searchbox.section.routes': 'Маршрути',

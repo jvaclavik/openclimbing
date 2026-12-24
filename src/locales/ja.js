@@ -542,6 +542,7 @@ export default {
   'searchbox.overpass_custom_query': 'カスタムクエリ',
   'searchbox.coordinate_subtitle': '緯度, 経度',
   'searchbox.tile_boundaries': 'z/x/y タイルの境界',
+  'searchbox.section.recent': '最近の検索',
   'searchbox.section.areas': 'クライミングエリア',
   'searchbox.section.crags': '岩場',
   'searchbox.section.routes': 'ルート',
