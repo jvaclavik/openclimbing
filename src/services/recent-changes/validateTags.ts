@@ -28,18 +28,19 @@ const range = (single: string) => new RegExp(`^${single}(?:/${single})?$`);
 
 const GRADE_PATTERNS: Record<string, RegExp> = {
   'climbing:grade:aid': /^A[0-5]$/,
-  'climbing:grade:dry': range('D(?:1[0-9]|[1-9])[+-]?'),
+  'climbing:grade:dry': range('D(?:1[0-9]|[1-9])[+\\-]?'),
   'climbing:grade:ewbank': range('(?:[1-4][0-9]|[1-9])'),
   'climbing:grade:fb': range(font),
   'climbing:grade:font': range(font),
-  'climbing:grade:hueco': range('(?:VB[|-]?|V0[+-]?|V[1-9]\\d?\\+?)'),
-  'climbing:grade:ice': range('WI[1-7][+-]?'),
-  'climbing:grade:mixed': range('M(?:1[0-9]|[1-9])[+-]?'),
+  'climbing:grade:french': range('(?:[1-3]|[4-9][a-c]\\+?)'),
+  'climbing:grade:hueco': range('(?:VB[\\|\\-]?|V0[+\\-]?|V[1-9]\\d?\\+?)'),
+  'climbing:grade:ice': range('WI[1-7][+\\-]?'),
+  'climbing:grade:mixed': range('M(?:1[0-9]|[1-9])[+\\-]?'),
   'climbing:grade:uiaa': range(
-    '(?:(?:1[0-3]|[1-9]|XI{0,2}|IX|VI{0,3}|IV|I{1,3})[+-]?|\\?)',
+    '(?:(?:1[0-3]|[1-9]|XI{0,2}|IX|VI{0,3}|IV|I{1,3})[+\\-]?|\\?)',
   ),
   'climbing:grade:yds_class':
-    /^(?:[34]|5\.(?:1[0-5][a-d]?[+-]?|[0-9][+-]?))(?:\/(?:1[0-5][a-d]?|[/a-d]))?$/,
+    /^(?:[34]|5\.(?:1[0-5][a-d]?[+\-]?|[0-9][+\-]?))(?:\/(?:1[0-5][a-d]?|[\/a-d]))?$/,
 };
 
 const VALUE_PATTERNS: Record<string, RegExp> = {
@@ -47,7 +48,7 @@ const VALUE_PATTERNS: Record<string, RegExp> = {
   'climbing:bolted': /^(\d+|yes|no|mixed)$/,
   'climbing:pitches': POSITIVE_INT,
   'climbing:routes': POSITIVE_INT,
-  'climbing:start': /^(stand|sit|jump)$/i,
+  'climbing:start': /^(?:[Ss][Tt][Aa][Nn][Dd]|[Ss][Ii][Tt]|[Jj][Uu][Mm][Pp])$/,
   'climbing:quality': /^(solid|fragile|medium|mixed)$/,
   'climbing:length': LENGTH,
   'climbing:length:min': LENGTH,
@@ -75,6 +76,17 @@ const getValuePattern = (key: string): RegExp | undefined => {
   if (isYesNoKey(key)) return YES_NO;
   const gradeKey = key.replace(/:(min|max|mean)$/, '');
   return GRADE_PATTERNS[gradeKey];
+};
+
+/**
+ * The HTML `pattern` attribute source for a known tag value, or undefined when
+ * the tag has no client-side validation rule. HTML patterns match the whole
+ * value, so the anchors of the server-side RegExp are dropped.
+ */
+export const getTagValuePattern = (key: string): string | undefined => {
+  const pattern = getValuePattern(key);
+  if (!pattern) return undefined;
+  return pattern.source.replace(/^\^/, '').replace(/\$$/, '');
 };
 
 const DEPRECATED_KEYS = [

@@ -17,6 +17,7 @@ type TextFieldProps = {
   onChange: React.ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>;
   value?: string;
   placeholder?: string;
+  pattern?: string;
   autoFocus?: boolean;
   error?: boolean;
   helperText?: string;
@@ -37,6 +38,7 @@ export const TextFieldWithCharacterCount = ({
   onChange,
   value,
   placeholder,
+  pattern,
   margin = 'normal',
   multiline: multilineProp,
   size = 'medium',
@@ -94,6 +96,7 @@ export const TextFieldWithCharacterCount = ({
 
           htmlInput: {
             maxLength: MAX_INPUT_LENGTH,
+            ...(pattern ? { pattern } : {}),
             ...(inputType === 'number' ? { min: 0, step: 1 } : {}),
           },
           inputLabel: { shrink: true },

@@ -6,6 +6,7 @@ import { WikimediaCommonsGallery } from './WikimediaCommonsGallery';
 import { DescriptionEditor, NameEditor } from './DescriptionEditor';
 import { FeatureTags } from '../../../../../services/types';
 import { t } from '../../../../../services/intl';
+import { getTagValuePattern } from '../../../../../services/recent-changes/validateTags';
 import { isWikimediaCommonsFileSlotKey } from '../../../Climbing/utils/photo';
 import { mergeActiveMajorKeysAfterRemap } from './wikimediaCommonsGalleryModel';
 
@@ -84,6 +85,7 @@ export const MajorKeysFieldList: React.FC<Props> = ({
       <TextFieldWithCharacterCount
         label={data.names[k]}
         k={k}
+        pattern={getTagValuePattern(k)}
         autoFocus={focusTag === k}
         onChange={(e) => {
           setTag(e.target.name, e.target.value);

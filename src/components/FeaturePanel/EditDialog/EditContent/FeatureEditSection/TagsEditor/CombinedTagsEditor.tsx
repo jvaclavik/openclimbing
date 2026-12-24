@@ -3,6 +3,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { Button, IconButton, Stack } from '@mui/material';
 import React, { useEffect, useState } from 'react';
 import { t } from '../../../../../../services/intl';
+import { getTagValuePattern } from '../../../../../../services/recent-changes/validateTags';
 import { useMultiEdit } from '../../../context/useMultiEdit';
 import { FastInput } from './helpers';
 
@@ -47,6 +48,7 @@ const TagValueInput = ({ tagKey }: { tagKey: string }) => {
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
       <FastInput
         value={isMixed ? '' : (tags[tagKey] ?? '')}
+        pattern={getTagValuePattern(tagKey)}
         placeholder={isMixed ? t('editdialog.multiple_values') : undefined}
         title={
           isMixed && mixedValues.length
@@ -104,6 +106,7 @@ const NewTagRow = ({
       <td>
         <FastInput
           value={value}
+          pattern={getTagValuePattern(key)}
           autoCapitalize="none"
           maxLength={255}
           onChange={(event) => setValue(event.target.value)}
