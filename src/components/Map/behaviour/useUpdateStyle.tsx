@@ -37,6 +37,10 @@ import {
   addWorldOutlines,
   setUpWorldOutlinesVisibility,
 } from '../styles/layers/worldOutlinesLayer';
+import {
+  addLoadingGrid,
+  setUpLoadingGrid,
+} from '../styles/layers/loadingGridLayer';
 import { shouldKeepTerrain3d, TERRAIN_3D } from './useToggleTerrainControl';
 
 const ofrBasicStyle = {
@@ -190,6 +194,7 @@ export const useUpdateStyle = createMapEffectHook(
 
     const style = cloneDeep(getBaseStyle(key, currentTheme));
     addWorldOutlines(style);
+    addLoadingGrid(style);
     addOverlaysToStyle(map, style, overlays, currentTheme);
 
     // `natural=rock` is loaded from Overpass and only shown on the tourist map
@@ -210,6 +215,7 @@ export const useUpdateStyle = createMapEffectHook(
 
     map.setStyle(style, { diff: mapLoaded });
     setUpWorldOutlinesVisibility(map);
+    setUpLoadingGrid(map);
 
     if (keepTerrain) {
       map.setMaxPitch(85);
