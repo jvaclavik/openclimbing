@@ -16,10 +16,12 @@ import { getAnnouncement, roundDistance } from './announcements';
 import { speak, stopSpeaking } from './speech';
 import {
   createTrack,
+  getApproachBearing,
   getPassedViaCount,
   getProgress,
   getTrackBearing,
   isFinish,
+  Maneuver,
   Progress,
   snapToTrack,
   Track,
@@ -275,6 +277,17 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
     [mode, turnTo],
   );
 
+  const previewManeuver = useCallback(
+    (maneuver: Maneuver | null) =>
+      preview(
+        maneuver && {
+          center: maneuver.point,
+          course: getApproachBearing(sessionRef.current.track, maneuver),
+        },
+      ),
+    [preview],
+  );
+
   return {
     sayNext: () => speak(getTextWithDistance(progress, isImperial)),
     end,
@@ -286,7 +299,7 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
     routeLength: sessionRef.current.track.length,
     following,
     recenter,
-    preview,
+    preview: previewManeuver,
     showOverview: () => showOverview(result),
   };
 };

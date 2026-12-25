@@ -7,7 +7,6 @@ import SportsScoreIcon from '@mui/icons-material/SportsScore';
 import SyncIcon from '@mui/icons-material/Sync';
 import { t } from '../../../services/intl';
 import { useUserSettingsContext } from '../../utils/userSettings/UserSettingsContext';
-import { LonLat } from '../../../services/types';
 import { toHumanDistance } from '../helpers';
 import { icon } from '../routing/instructions';
 import { roundDistance } from './announcements';
@@ -19,7 +18,7 @@ const THEN_DISTANCE = 250;
 const MAX_SLIDES = 30;
 const MAX_DOTS = 6;
 /** Waits for the end of the swipe. */
-const PREVIEW_DELAY = 150;
+const PREVIEW_DELAY = 80;
 /** The driver must not be left with a wrong instruction. */
 const RETURN_AFTER = 10_000;
 
@@ -220,20 +219,20 @@ const useSlides = (nextIndex: number) => {
   return { slidesRef, active, onScroll };
 };
 
-type OnPreview = (place: LonLat | null) => void;
+type OnPreview = (maneuver: Maneuver | null) => void;
 
 /** Shows the place of the swiped instruction in the map. */
-const usePreview = (onPreview: OnPreview, place: LonLat | null) => {
+const usePreview = (onPreview: OnPreview, maneuver: Maneuver | null) => {
   const wasShownRef = useRef(false);
 
   useEffect(() => {
-    if (!place && !wasShownRef.current) return undefined;
+    if (!maneuver && !wasShownRef.current) return undefined;
     const timer = window.setTimeout(() => {
-      wasShownRef.current = !!place;
-      onPreview(place);
+      wasShownRef.current = !!maneuver;
+      onPreview(maneuver);
     }, PREVIEW_DELAY);
     return () => window.clearTimeout(timer);
-  }, [onPreview, place]);
+  }, [onPreview, maneuver]);
 
   // eg. the user went off the route
   useEffect(() => () => onPreview(null), [onPreview]);
@@ -259,7 +258,7 @@ const Maneuvers = (props: Omit<Props, 'status'>) => {
   const { slidesRef, active, onScroll } = useSlides(nextIndex);
   usePreview(
     onPreview,
-    active > 0 ? (maneuvers[nextIndex + active]?.point ?? null) : null,
+    active > 0 ? (maneuvers[nextIndex + active] ?? null) : null,
   );
   const slides = maneuvers.slice(nextIndex, nextIndex + MAX_SLIDES);
   const ExpandIcon = isExpanded ? ExpandLessIcon : ExpandMoreIcon;

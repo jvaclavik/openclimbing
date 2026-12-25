@@ -31,9 +31,8 @@ const ARROW = `
 
 const FOLLOW_DURATION = 1000;
 const VIEW_CHANGE_DURATION = 250;
-const RECENTER_DURATION = 500;
-const PREVIEW_DURATION = 600;
-const PREVIEW_ZOOM = 17;
+const RECENTER_DURATION = 350;
+const PREVIEW_DURATION = 350;
 
 const createMarker = () => {
   const element = document.createElement('div');
@@ -56,7 +55,7 @@ const getPitch = ({ is3d }: NavigationView) => (is3d ? 45 : 0);
 const followPlace = (
   mode: Profile,
   view: NavigationView,
-  { center, course, speed }: UserPlace,
+  { center, course, speed }: Omit<UserPlace, 'bearing'>,
   duration = FOLLOW_DURATION,
 ) => {
   const map = getGlobalMap();
@@ -169,10 +168,10 @@ export const useFollowCamera = (mode: Profile, view: NavigationView) => {
     }
   }, [mode]);
 
-  /** Shows a turn ahead, null returns to the user. */
+  /** Shows a turn ahead as when coming to it, null returns to the user. */
   const preview = useCallback(
-    (center: LonLat | null) => {
-      if (!center) {
+    (place: Pick<UserPlace, 'center' | 'course'> | null) => {
+      if (!place) {
         // unless the user has moved the map meanwhile
         if (previewingRef.current) recenter();
         return;
@@ -180,15 +179,14 @@ export const useFollowCamera = (mode: Profile, view: NavigationView) => {
       previewingRef.current = true;
       followingRef.current = false;
       setFollowing(false);
-      getGlobalMap()?.easeTo({
-        center,
-        zoom: PREVIEW_ZOOM,
-        offset: [isMobileModeVanilla() ? 0 : getFeaturePanelWidth() / 2, 0],
-        duration: PREVIEW_DURATION,
-        essential: true,
-      });
+      followPlace(
+        mode,
+        viewRef.current,
+        { ...place, speed: 0 },
+        PREVIEW_DURATION,
+      );
     },
-    [recenter],
+    [mode, recenter],
   );
 
   const showOverview = useCallback((result: RoutingResult) => {

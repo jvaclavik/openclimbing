@@ -194,6 +194,10 @@ export const getTrackBearing = (
   return ((Math.atan2(x, lat2 - lat1) * 180) / Math.PI + 360) % 360;
 };
 
+/** Direction in which the user comes to the maneuver. */
+export const getApproachBearing = (track: Track, { along }: Maneuver) =>
+  getTrackBearing(track, Math.max(0, along - 20));
+
 export type Progress = {
   nextIndex: number;
   next: Maneuver;
