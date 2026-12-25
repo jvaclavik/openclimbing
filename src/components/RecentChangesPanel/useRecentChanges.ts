@@ -124,6 +124,8 @@ export const useRecentChangesFeed = (queryString: string) => {
       keepPreviousData: true,
       staleTime: LIVE_INTERVAL,
       refetchOnWindowFocus: false,
+      // would download all the pages again whenever a flaky connection recovers
+      refetchOnReconnect: false,
     },
   );
 
