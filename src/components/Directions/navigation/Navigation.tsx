@@ -84,6 +84,7 @@ const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
           status={status}
           progress={progress}
           maneuvers={maneuvers}
+          onPreview={navigation.preview}
           isExpanded={showSteps}
           onToggle={() => setShowSteps(!showSteps)}
         />
@@ -171,6 +172,7 @@ const DesktopNavigation = ({ navigation, controls }: LayoutProps) => {
               status={status}
               progress={progress}
               maneuvers={maneuvers}
+              onPreview={navigation.preview}
             />
             <Card $padding="0" style={{ overflow: 'hidden' }}>
               <StatusBar

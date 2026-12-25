@@ -263,7 +263,7 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
     };
   }, [end, showToast]);
 
-  const { following, recenter, turnTo, showOverview } = camera;
+  const { following, recenter, turnTo, preview, showOverview } = camera;
   useEffect(
     () =>
       subscribeCompass((heading) => {
@@ -286,6 +286,7 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
     routeLength: sessionRef.current.track.length,
     following,
     recenter,
+    preview,
     showOverview: () => showOverview(result),
   };
 };

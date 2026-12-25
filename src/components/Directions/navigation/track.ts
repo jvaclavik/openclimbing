@@ -8,6 +8,7 @@ const FINISH_SIGN = 4;
 const VIA_SIGN = 5;
 
 export type Maneuver = {
+  point: LonLat;
   /** meters from the start of the route */
   along: number;
   sign: Sign;
@@ -49,6 +50,7 @@ export const createTrack = ({
     distances,
     length: distances[distances.length - 1],
     maneuvers: instructions.map((instruction) => ({
+      point: coords[instruction.interval[0]],
       along: distances[instruction.interval[0]],
       sign: instruction.sign,
       text: instruction.text,

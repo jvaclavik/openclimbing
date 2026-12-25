@@ -7,6 +7,7 @@ import SportsScoreIcon from '@mui/icons-material/SportsScore';
 import SyncIcon from '@mui/icons-material/Sync';
 import { t } from '../../../services/intl';
 import { useUserSettingsContext } from '../../utils/userSettings/UserSettingsContext';
+import { LonLat } from '../../../services/types';
 import { toHumanDistance } from '../helpers';
 import { icon } from '../routing/instructions';
 import { roundDistance } from './announcements';
@@ -17,6 +18,8 @@ import { NavigationStatus } from './useNavigation';
 const THEN_DISTANCE = 250;
 const MAX_SLIDES = 30;
 const MAX_DOTS = 6;
+/** Waits for the end of the swipe. */
+const PREVIEW_DELAY = 150;
 /** The driver must not be left with a wrong instruction. */
 const RETURN_AFTER = 10_000;
 
@@ -217,7 +220,27 @@ const useSlides = (nextIndex: number) => {
   return { slidesRef, active, onScroll };
 };
 
+type OnPreview = (place: LonLat | null) => void;
+
+/** Shows the place of the swiped instruction in the map. */
+const usePreview = (onPreview: OnPreview, place: LonLat | null) => {
+  const wasShownRef = useRef(false);
+
+  useEffect(() => {
+    if (!place && !wasShownRef.current) return undefined;
+    const timer = window.setTimeout(() => {
+      wasShownRef.current = !!place;
+      onPreview(place);
+    }, PREVIEW_DELAY);
+    return () => window.clearTimeout(timer);
+  }, [onPreview, place]);
+
+  // eg. the user went off the route
+  useEffect(() => () => onPreview(null), [onPreview]);
+};
+
 type Props = {
+  onPreview: OnPreview;
   status: NavigationStatus;
   progress: Progress;
   maneuvers: Maneuver[];
@@ -229,10 +252,15 @@ type Props = {
 };
 
 const Maneuvers = (props: Omit<Props, 'status'>) => {
-  const { progress, maneuvers, isExpanded, onToggle, isCompact } = props;
+  const { progress, maneuvers, isExpanded, onToggle, isCompact, onPreview } =
+    props;
   const { isImperial } = useUserSettingsContext().userSettings;
   const { nextIndex } = progress;
   const { slidesRef, active, onScroll } = useSlides(nextIndex);
+  usePreview(
+    onPreview,
+    active > 0 ? (maneuvers[nextIndex + active]?.point ?? null) : null,
+  );
   const slides = maneuvers.slice(nextIndex, nextIndex + MAX_SLIDES);
   const ExpandIcon = isExpanded ? ExpandLessIcon : ExpandMoreIcon;
 
@@ -304,6 +332,7 @@ export const ManeuverBanner = ({
 }: Props) =>
   status === 'onRoute' ? (
     <Maneuvers
+      onPreview={props.onPreview}
       isCompact={isCompact}
       progress={props.progress}
       maneuvers={props.maneuvers}

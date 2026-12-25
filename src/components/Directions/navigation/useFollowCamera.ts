@@ -32,6 +32,8 @@ const ARROW = `
 const FOLLOW_DURATION = 1000;
 const VIEW_CHANGE_DURATION = 250;
 const RECENTER_DURATION = 500;
+const PREVIEW_DURATION = 600;
+const PREVIEW_ZOOM = 17;
 
 const createMarker = () => {
   const element = document.createElement('div');
@@ -80,6 +82,8 @@ const followPlace = (
 export const useFollowCamera = (mode: Profile, view: NavigationView) => {
   const [following, setFollowing] = useState(true);
   const followingRef = useRef(true);
+  /** a turn ahead is shown, the camera returns when it ends */
+  const previewingRef = useRef(false);
   const placeRef = useRef<UserPlace>();
   const markerRef = useRef<maplibregl.Marker>();
   const viewRef = useRef(view);
@@ -89,7 +93,9 @@ export const useFollowCamera = (mode: Profile, view: NavigationView) => {
     const map = getGlobalMap();
     const onMove = (event: { originalEvent?: unknown }) => {
       // only gestures and map buttons have the original event
-      if (!event.originalEvent || !followingRef.current) return;
+      if (!event.originalEvent) return;
+      previewingRef.current = false;
+      if (!followingRef.current) return;
       followingRef.current = false;
       setFollowing(false);
     };
@@ -97,6 +103,7 @@ export const useFollowCamera = (mode: Profile, view: NavigationView) => {
     map?.on('move', onMove);
     return () => {
       map?.off('move', onMove);
+      previewingRef.current = false;
       markerRef.current?.remove();
       // instantly, a pitched map would turn the 3D terrain on
       map?.jumpTo({ pitch: 0, bearing: 0 });
@@ -154,6 +161,7 @@ export const useFollowCamera = (mode: Profile, view: NavigationView) => {
   }, []);
 
   const recenter = useCallback(() => {
+    previewingRef.current = false;
     followingRef.current = true;
     setFollowing(true);
     if (placeRef.current) {
@@ -161,7 +169,30 @@ export const useFollowCamera = (mode: Profile, view: NavigationView) => {
     }
   }, [mode]);
 
+  /** Shows a turn ahead, null returns to the user. */
+  const preview = useCallback(
+    (center: LonLat | null) => {
+      if (!center) {
+        // unless the user has moved the map meanwhile
+        if (previewingRef.current) recenter();
+        return;
+      }
+      previewingRef.current = true;
+      followingRef.current = false;
+      setFollowing(false);
+      getGlobalMap()?.easeTo({
+        center,
+        zoom: PREVIEW_ZOOM,
+        offset: [isMobileModeVanilla() ? 0 : getFeaturePanelWidth() / 2, 0],
+        duration: PREVIEW_DURATION,
+        essential: true,
+      });
+    },
+    [recenter],
+  );
+
   const showOverview = useCallback((result: RoutingResult) => {
+    previewingRef.current = false;
     followingRef.current = false;
     setFollowing(false);
     const padding = isMobileModeVanilla()
@@ -170,5 +201,5 @@ export const useFollowCamera = (mode: Profile, view: NavigationView) => {
     showWholeRoute(result, { padding, bearing: 0, pitch: 0 });
   }, []);
 
-  return { following, moveTo, turnTo, recenter, showOverview };
+  return { following, moveTo, turnTo, recenter, preview, showOverview };
 };
