@@ -17,6 +17,8 @@ import { NavigationStatus } from './useNavigation';
 const THEN_DISTANCE = 250;
 const MAX_SLIDES = 30;
 const MAX_DOTS = 6;
+/** Waits for the end of the swipe. */
+const PREVIEW_DELAY = 80;
 /** The driver must not be left with a wrong instruction. */
 const RETURN_AFTER = 10_000;
 
@@ -29,7 +31,8 @@ const COLORS: Record<NavigationStatus, string> = {
 };
 
 const Banner = styled.div<{ $status: NavigationStatus }>`
-  border-radius: 20px;
+  position: relative;
+  border-radius: 16px;
   overflow: hidden;
   color: #fff;
   background: ${({ $status }) => COLORS[$status]};
@@ -66,16 +69,16 @@ const Slide = styled.button`
   &:focus-visible {
     outline: 3px solid #7ab0ff;
     outline-offset: -3px;
-    border-radius: 20px;
+    border-radius: 16px;
   }
 `;
 
-const Main = styled.span`
+const Main = styled.span<{ $isCompact: boolean }>`
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 16px;
-  padding: 16px;
+  gap: ${({ $isCompact }) => ($isCompact ? 10 : 16)}px;
+  padding: ${({ $isCompact }) => ($isCompact ? '8px 12px 10px' : '16px')};
 `;
 
 const Texts = styled.span`
@@ -83,20 +86,20 @@ const Texts = styled.span`
   min-width: 0;
 `;
 
-const Distance = styled.span`
+const Distance = styled.span<{ $isCompact: boolean }>`
   display: block;
-  margin-bottom: 4px;
-  font-size: 34px;
+  margin-bottom: ${({ $isCompact }) => ($isCompact ? 2 : 4)}px;
+  font-size: ${({ $isCompact }) => ($isCompact ? 24 : 34)}px;
   line-height: 1;
   font-weight: 800;
 `;
 
-const Street = styled.span`
+const Street = styled.span<{ $isCompact: boolean }>`
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: ${({ $isCompact }) => ($isCompact ? 1 : 2)};
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 19px;
+  font-size: ${({ $isCompact }) => ($isCompact ? 16 : 19)}px;
   line-height: 1.25;
   font-weight: 600;
 `;
@@ -110,6 +113,22 @@ const Then = styled.span`
   font-weight: 600;
 `;
 
+/** Only an icon next to the instruction, to save the height. */
+const CompactThen = styled.span`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  align-self: stretch;
+  justify-content: center;
+  gap: 2px;
+  padding-left: 12px;
+  border-left: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 600;
+`;
+
 const ThenStreet = styled.span`
   min-width: 0;
   overflow: hidden;
@@ -117,11 +136,24 @@ const ThenStreet = styled.span`
   white-space: nowrap;
 `;
 
-const Dots = styled.div`
+const Dots = styled.div<{ $isCompact: boolean }>`
   display: flex;
   justify-content: center;
   gap: 6px;
   padding: 6px 0 8px;
+
+  ${({ $isCompact }) =>
+    $isCompact
+      ? `
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 3px;
+    padding: 0;
+    pointer-events: none;
+    zoom: 0.6;
+  `
+      : ''}
 `;
 
 const Dot = styled.span<{ $isActive: boolean }>`
@@ -142,15 +174,17 @@ const getMessage = (status: Exclude<NavigationStatus, 'onRoute'>) => {
   return messages[status];
 };
 
-const Message = ({ status }: { status: NavigationStatus }) => {
+type MessageProps = { status: NavigationStatus; isCompact: boolean };
+
+const Message = ({ status, isCompact }: MessageProps) => {
   if (status === 'onRoute') return null;
   const [Icon, text] = getMessage(status);
   return (
     <Banner $status={status} role="status">
-      <Main>
-        <Icon sx={{ fontSize: 40 }} />
+      <Main $isCompact={isCompact}>
+        <Icon sx={{ fontSize: isCompact ? 28 : 40 }} />
         <Texts>
-          <Street>{text}</Street>
+          <Street $isCompact={isCompact}>{text}</Street>
         </Texts>
       </Main>
     </Banner>
@@ -185,20 +219,47 @@ const useSlides = (nextIndex: number) => {
   return { slidesRef, active, onScroll };
 };
 
+type OnPreview = (maneuver: Maneuver | null) => void;
+
+/** Shows the place of the swiped instruction in the map. */
+const usePreview = (onPreview: OnPreview, maneuver: Maneuver | null) => {
+  const wasShownRef = useRef(false);
+
+  useEffect(() => {
+    if (!maneuver && !wasShownRef.current) return undefined;
+    const timer = window.setTimeout(() => {
+      wasShownRef.current = !!maneuver;
+      onPreview(maneuver);
+    }, PREVIEW_DELAY);
+    return () => window.clearTimeout(timer);
+  }, [onPreview, maneuver]);
+
+  // eg. the user went off the route
+  useEffect(() => () => onPreview(null), [onPreview]);
+};
+
 type Props = {
+  onPreview: OnPreview;
   status: NavigationStatus;
   progress: Progress;
   maneuvers: Maneuver[];
+  /** for a small screen */
+  isCompact?: boolean;
   isExpanded?: boolean;
   /** without it the banner is not clickable */
   onToggle?: () => void;
 };
 
 const Maneuvers = (props: Omit<Props, 'status'>) => {
-  const { progress, maneuvers, isExpanded, onToggle } = props;
+  const { progress, maneuvers, isExpanded, onToggle, isCompact, onPreview } =
+    props;
   const { isImperial } = useUserSettingsContext().userSettings;
   const { nextIndex } = progress;
   const { slidesRef, active, onScroll } = useSlides(nextIndex);
+  usePreview(
+    onPreview,
+    active > 0 ? (maneuvers[nextIndex + active] ?? null) : null,
+  );
   const slides = maneuvers.slice(nextIndex, nextIndex + MAX_SLIDES);
   const ExpandIcon = isExpanded ? ExpandLessIcon : ExpandMoreIcon;
 
@@ -220,20 +281,28 @@ const Maneuvers = (props: Omit<Props, 'status'>) => {
               aria-expanded={onToggle ? isExpanded : undefined}
               tabIndex={i === active ? 0 : -1}
             >
-              <Main>
-                <Icon sx={{ fontSize: 60, ml: -0.5 }} />
+              <Main $isCompact={isCompact}>
+                <Icon sx={{ fontSize: isCompact ? 42 : 60, ml: -0.5 }} />
                 <Texts>
-                  <Distance>
+                  <Distance $isCompact={isCompact}>
                     {toHumanDistance(
                       isImperial,
                       roundDistance(getDistanceTo(progress, maneuver)),
                     )}
                   </Distance>
-                  <Street>{maneuver.street || maneuver.text}</Street>
+                  <Street $isCompact={isCompact}>
+                    {maneuver.street || maneuver.text}
+                  </Street>
                 </Texts>
+                {showThen && isCompact && (
+                  <CompactThen>
+                    {t('directions.navigation.then')}
+                    <ThenIcon sx={{ fontSize: 24 }} />
+                  </CompactThen>
+                )}
                 {onToggle && <ExpandIcon sx={{ opacity: 0.7 }} />}
               </Main>
-              {showThen && (
+              {showThen && !isCompact && (
                 <Then>
                   {t('directions.navigation.then')}
                   <ThenIcon sx={{ fontSize: 24 }} />
@@ -245,7 +314,7 @@ const Maneuvers = (props: Omit<Props, 'status'>) => {
         })}
       </Slides>
       {slides.length > 1 && (
-        <Dots aria-hidden>
+        <Dots $isCompact={isCompact} aria-hidden>
           {slides.slice(0, MAX_DOTS).map((_, i) => (
             <Dot key={i} $isActive={i === Math.min(active, MAX_DOTS - 1)} />
           ))}
@@ -255,14 +324,20 @@ const Maneuvers = (props: Omit<Props, 'status'>) => {
   );
 };
 
-export const ManeuverBanner = ({ status, ...props }: Props) =>
+export const ManeuverBanner = ({
+  status,
+  isCompact = false,
+  ...props
+}: Props) =>
   status === 'onRoute' ? (
     <Maneuvers
+      onPreview={props.onPreview}
+      isCompact={isCompact}
       progress={props.progress}
       maneuvers={props.maneuvers}
       isExpanded={props.isExpanded}
       onToggle={props.onToggle}
     />
   ) : (
-    <Message status={status} />
+    <Message status={status} isCompact={isCompact} />
   );

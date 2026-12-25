@@ -16,17 +16,19 @@ import { getAnnouncement, roundDistance } from './announcements';
 import { speak, stopSpeaking } from './speech';
 import {
   createTrack,
+  getApproachBearing,
   getPassedViaCount,
   getProgress,
   getTrackBearing,
   isFinish,
+  Maneuver,
   Progress,
   snapToTrack,
   Track,
 } from './track';
 import { useFollowCamera } from './useFollowCamera';
 import { NavigationView } from './useNavigationView';
-import { getUserBearing, isCompassUsed } from './userBearing';
+import { getCourse, getUserBearing, isCompassUsed } from './userBearing';
 
 /** meters from the route, GPS accuracy is added */
 const TOLERANCE: Record<Profile, number> = { car: 40, bike: 35, walk: 30 };
@@ -50,6 +52,7 @@ type Session = {
   wasOnRoute: boolean;
   offRouteFixes: number;
   bearing: number | null;
+  course: number | null;
   speed: number;
   spoken: Set<string>;
   /** set while a new route is being looked for */
@@ -65,6 +68,7 @@ const createSession = (result: RoutingResult): Session => ({
   wasOnRoute: false,
   offRouteFixes: 0,
   bearing: null,
+  course: null,
   speed: 0,
   spoken: new Set(),
   arrived: false,
@@ -161,6 +165,7 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
       sessionRef.current = {
         ...createSession(newResult),
         bearing: session.bearing,
+        course: session.course,
         speed: session.speed,
         lastReroute: session.lastReroute,
       };
@@ -184,18 +189,23 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
     const isOffRoute = snap.offset > tolerance;
     session.speed = speed;
     setSpeed(coords.speed ?? null);
-    session.bearing = getUserBearing({
+    const direction = {
       mode,
       speed,
       gps: coords.heading,
-      compass: getCompassHeading(),
       route: isOffRoute ? null : getTrackBearing(track, snap.along),
+    };
+    session.bearing = getUserBearing({
+      ...direction,
+      compass: getCompassHeading(),
       last: session.bearing,
     });
+    session.course = getCourse({ ...direction, last: session.course });
+    const { bearing, course } = session;
 
     if (isOffRoute) {
       session.offRouteFixes += 1;
-      camera.moveTo({ center: position, bearing: session.bearing, speed });
+      camera.moveTo({ center: position, bearing, course, speed });
       if (session.arrived) return;
       if (!session.wasOnRoute || session.offRouteFixes >= OFF_ROUTE_FIXES) {
         setStatus('offRoute');
@@ -208,7 +218,7 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
     session.along = snap.along;
     session.wasOnRoute = true;
     session.offRouteFixes = 0;
-    camera.moveTo({ center: snap.point, bearing: session.bearing, speed });
+    camera.moveTo({ center: snap.point, bearing, course, speed });
     if (session.arrived) return;
 
     const newProgress = getProgress(track, snap.along);
@@ -255,7 +265,7 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
     };
   }, [end, showToast]);
 
-  const { following, recenter, turnTo, showOverview } = camera;
+  const { following, recenter, turnTo, preview, showOverview } = camera;
   useEffect(
     () =>
       subscribeCompass((heading) => {
@@ -265,6 +275,17 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
         turnTo(heading);
       }),
     [mode, turnTo],
+  );
+
+  const previewManeuver = useCallback(
+    (maneuver: Maneuver | null) =>
+      preview(
+        maneuver && {
+          center: maneuver.point,
+          course: getApproachBearing(sessionRef.current.track, maneuver),
+        },
+      ),
+    [preview],
   );
 
   return {
@@ -278,6 +299,7 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
     routeLength: sessionRef.current.track.length,
     following,
     recenter,
+    preview: previewManeuver,
     showOverview: () => showOverview(result),
   };
 };

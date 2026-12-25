@@ -3,6 +3,7 @@ import { RouterResponse } from '../../routing/types';
 import { getAnnouncement, roundDistance } from '../announcements';
 import {
   createTrack,
+  getApproachBearing,
   getPassedViaCount,
   getProgress,
   getTrackBearing,
@@ -48,6 +49,12 @@ describe('track', () => {
   it('places a new stop between the right points', () => {
     expect(getViaIndexAt(track, 500)).toBe(1); // before the only stop
     expect(getViaIndexAt(track, 1500)).toBe(2);
+  });
+
+  it('knows the direction in which the user comes to a turn', () => {
+    const [start, , turn] = track.maneuvers;
+    expect(getApproachBearing(track, start)).toBeCloseTo(0);
+    expect(getApproachBearing(track, turn)).toBeCloseTo(0); // not yet east
   });
 
   it('snaps a position to the closest place on the route', () => {

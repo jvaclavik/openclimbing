@@ -34,3 +34,11 @@ export const getUserBearing = (sources: Sources): number => {
   if (speed < MIN_SPEED && last !== null) return last;
   return route ?? last ?? 0;
 };
+
+/** Where the user goes, no matter where they look. */
+export const getCourse = (sources: Omit<Sources, 'compass'>): number => {
+  const { mode, speed, route } = sources;
+  // walking is too slow for GPS to know the direction
+  if (mode !== 'car' && speed < MIN_SPEED && route !== null) return route;
+  return getUserBearing({ ...sources, compass: null });
+};

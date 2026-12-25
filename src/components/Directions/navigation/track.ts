@@ -8,6 +8,7 @@ const FINISH_SIGN = 4;
 const VIA_SIGN = 5;
 
 export type Maneuver = {
+  point: LonLat;
   /** meters from the start of the route */
   along: number;
   sign: Sign;
@@ -49,6 +50,7 @@ export const createTrack = ({
     distances,
     length: distances[distances.length - 1],
     maneuvers: instructions.map((instruction) => ({
+      point: coords[instruction.interval[0]],
       along: distances[instruction.interval[0]],
       sign: instruction.sign,
       text: instruction.text,
@@ -191,6 +193,10 @@ export const getTrackBearing = (
   const x = (lon2 - lon1) * Math.cos((lat1 * Math.PI) / 180);
   return ((Math.atan2(x, lat2 - lat1) * 180) / Math.PI + 360) % 360;
 };
+
+/** Direction in which the user comes to the maneuver. */
+export const getApproachBearing = (track: Track, { along }: Maneuver) =>
+  getTrackBearing(track, Math.max(0, along - 20));
 
 export type Progress = {
   nextIndex: number;

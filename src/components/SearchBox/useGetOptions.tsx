@@ -47,7 +47,9 @@ const getMatchedOptions = (inputValue: string) => {
 };
 
 // one failing service (eg. Photon outage) must not hide results of the others
-const emptyOnFailure = async <T,>(promise: Promise<T[]>): Promise<T[]> => {
+export const emptyOnFailure = async <T,>(
+  promise: Promise<T[]>,
+): Promise<T[]> => {
   try {
     return await promise;
   } catch (e) {
