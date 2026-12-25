@@ -4,6 +4,7 @@ import { IconButton, Stack } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { getInputTypeForKey } from '../../helpers';
 import { FastInput } from './helpers';
+import { getTagValuePattern } from '../../../../../../services/recent-changes/validateTags';
 import { useCurrentItem } from '../../../context/EditContext';
 
 const useHidableDeleteButton = () => {
@@ -77,6 +78,7 @@ export const ValueInput = ({ index }: Props) => {
     >
       <FastInput
         type={getInputTypeForKey(currentKey)}
+        pattern={getTagValuePattern(currentKey)}
         value={currentValue}
         onChange={handleChange}
         autoCapitalize="none"
