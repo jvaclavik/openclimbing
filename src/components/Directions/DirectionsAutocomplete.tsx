@@ -11,6 +11,7 @@ import {
 } from '../SearchBox/options/geocoder';
 import styled from '@emotion/styled';
 import { Autocomplete, IconButton, TextField, Tooltip } from '@mui/material';
+import { emptyOnFailure } from '../SearchBox/useGetOptions';
 import { renderOptionFactory } from '../SearchBox/renderOptionFactory';
 import { Option } from '../SearchBox/types';
 import { getOptionLabel } from '../SearchBox/getOptionLabel';
@@ -151,6 +152,7 @@ const DirectionsInput = ({
 const useOptions = (
   inputValue: string,
   valueRef: React.MutableRefObject<string>,
+  selectedValueRef: React.MutableRefObject<string | null>,
 ) => {
   const { view } = useMapStateContext();
   const [options, setOptions] = useState<Option[]>([]);
@@ -160,13 +162,16 @@ const useOptions = (
       try {
         abortFetch(GEOCODER_ABORTABLE_QUEUE);
 
-        if (inputValue === '') {
+        // the label of the selected point was not typed, eg. "My location"
+        if (inputValue === '' || inputValue === selectedValueRef.current) {
           setOptions([]);
           return;
         }
 
         await debounceGeocoderOrReject(400);
-        const geocoderOptions = await fetchGeocoderOptions(inputValue, view);
+        const geocoderOptions = await emptyOnFailure(
+          fetchGeocoderOptions(inputValue, view),
+        );
 
         if (inputValue !== valueRef.current) {
           return; // This blocks rendering of old result, when user already changed input
@@ -200,7 +205,7 @@ export const DirectionsAutocomplete = ({ label, value, pointIndex }: Props) => {
   const selectedOptionInputValue = useRef<string | null>(null);
   const { focusedIndexRef } = useDirectionsContext();
   const { setPoint } = usePointsActions();
-  const options = useOptions(inputValue, valueRef);
+  const options = useOptions(inputValue, valueRef, selectedOptionInputValue);
 
   const onChange = (_: unknown, option: Option) => {
     setInputValue(getOptionLabel(option));
