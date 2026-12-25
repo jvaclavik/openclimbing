@@ -3,6 +3,9 @@ import React from 'react';
 
 const HANDLE_WIDTH = 40;
 const HANDLE_HEIGHT = 4;
+const PADDING_TOP = 6;
+const PADDING_BOTTOM = 2;
+export const PULLER_HEIGHT = PADDING_TOP + HANDLE_HEIGHT + PADDING_BOTTOM;
 
 const Handle = styled.div`
   width: ${HANDLE_WIDTH}px;
@@ -24,7 +27,7 @@ const PullerContainer = styled.button`
   align-items: center;
   width: 100%;
   // tight so the collapsed peek can be title-sized
-  padding: 6px 0 2px;
+  padding: ${PADDING_TOP}px 0 ${PADDING_BOTTOM}px;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 `;

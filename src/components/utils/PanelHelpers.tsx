@@ -1,7 +1,9 @@
 import styled from '@emotion/styled';
 import React, { Ref } from 'react';
 import SplitPane from 'react-split-pane';
+import { isMobileMode } from '../helpers';
 import { SEARCH_BOX_HEIGHT } from '../SearchBox/consts';
+import { PULLER_HEIGHT } from '../FeaturePanel/helpers/Puller';
 import { splitPaneResizerStyles } from '../FeaturePanel/Climbing/splitPaneResizerStyles';
 import {
   FEATURE_PANEL_MIN_WIDTH,
@@ -21,7 +23,7 @@ const PanelMain = styled.main`
 
 // The panel floats over the full-width map (bbox/center maths rely on that), so
 // the split pane is an overlay whose empty second pane lets the map get clicks.
-const SplitOverlay = styled.div`
+const SplitOverlay = styled.div<{ $mobileTopOffset?: number }>`
   position: absolute;
   left: 0;
   right: 0;
@@ -31,6 +33,31 @@ const SplitOverlay = styled.div`
   pointer-events: none;
 
   ${({ theme }) => splitPaneResizerStyles(theme)}
+
+  // The server doesn't know the screen size, so a phone gets this panel until
+  // the drawer replaces it. It must look the same, otherwise the page jumps.
+  @media ${isMobileMode} {
+    .Pane1 {
+      width: 100% !important;
+    }
+    .Resizer {
+      display: none;
+    }
+    ${({ $mobileTopOffset, theme }) =>
+      $mobileTopOffset === undefined
+        ? ''
+        : `
+      top: ${$mobileTopOffset}px;
+      z-index: ${theme.zIndex.drawer};
+
+      .Pane1 > * {
+        box-sizing: border-box;
+        padding-top: ${PULLER_HEIGHT}px;
+        border-radius: 12px 12px 0 0;
+        background: ${theme.palette.background.paper};
+      }
+    `}
+  }
 `;
 
 const Container = styled.div`
@@ -41,14 +68,23 @@ const Container = styled.div`
   overflow: hidden;
 `;
 
+type PanelWrapperProps = {
+  children: React.ReactNode;
+  /** set when a drawer with this offset is used instead on mobile */
+  mobileTopOffset?: number;
+};
+
 const INTERACTIVE = { pointerEvents: 'auto' } as const;
 
-export const PanelWrapper = ({ children }) => {
+export const PanelWrapper = ({
+  children,
+  mobileTopOffset,
+}: PanelWrapperProps) => {
   const width = useFeaturePanelWidth();
   const viewportWidth = useViewportWidth();
 
   return (
-    <SplitOverlay>
+    <SplitOverlay $mobileTopOffset={mobileTopOffset}>
       <SplitPane
         split="vertical"
         size={width}

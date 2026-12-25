@@ -32,6 +32,6 @@ export const MobilePageDrawer = ({
       {children}
     </Drawer>
   ) : (
-    <PanelWrapper>{children}</PanelWrapper>
+    <PanelWrapper mobileTopOffset={topOffset}>{children}</PanelWrapper>
   );
 };
