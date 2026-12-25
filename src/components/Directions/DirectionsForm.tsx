@@ -126,7 +126,7 @@ const PointRow = ({
           {...noSheetDrag}
         >
           <Letter $isLast={index === count - 1}>
-            <PointMarker index={index} isDestination={index === count - 1} />
+            <PointMarker index={index} />
           </Letter>
         </DragHandle>
         <Box sx={{ flex: 1, minWidth: 0, ml: 1.5, mr: 0.5 }}>

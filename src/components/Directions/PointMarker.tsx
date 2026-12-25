@@ -11,57 +11,43 @@ const getLetter = (index: number) =>
 
 type Props = {
   index: number;
-  isDestination: boolean;
-  /** larger, with a shadow, and the destination as a pin */
+  /** a larger pin with a shadow */
   isOnMap?: boolean;
 };
 
-/** Point of the route, the same in the list and in the map. */
-export const PointMarker = ({ index, isDestination, isOnMap }: Props) => {
-  const isPin = isDestination && isOnMap;
-  const width = isPin ? 36 : isOnMap ? 30 : 24;
-  const center = isPin ? 'translate(16 16)' : 'translate(14 14)';
-
-  return (
-    <svg
-      display="block"
-      width={width}
-      viewBox={isPin ? '0 0 32 42' : '0 0 28 28'}
-      style={
-        isOnMap
-          ? { filter: 'drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35))' }
-          : undefined
-      }
+/** Point of the route, all of them look the same. */
+export const PointMarker = ({ index, isOnMap }: Props) => (
+  <svg
+    display="block"
+    width={isOnMap ? 36 : 24}
+    viewBox={isOnMap ? '0 0 32 42' : '0 0 28 28'}
+    style={
+      isOnMap
+        ? { filter: 'drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35))' }
+        : undefined
+    }
+  >
+    {isOnMap ? (
+      <path
+        d="M16 41 C13 34 2 27 2 16 A14 14 0 0 1 30 16 C30 27 19 34 16 41 Z"
+        fill={COLOR}
+        stroke="#fff"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+    ) : (
+      <circle cx="14" cy="14" r="14" fill={COLOR} />
+    )}
+    <text
+      transform={isOnMap ? 'translate(16 16)' : 'translate(14 14)'}
+      y="5"
+      textAnchor="middle"
+      fontFamily={FONT}
+      fontSize="14"
+      fontWeight="800"
+      fill="#fff"
     >
-      {isPin ? (
-        <path
-          d="M16 41 C13 34 2 27 2 16 A14 14 0 0 1 30 16 C30 27 19 34 16 41 Z"
-          fill={COLOR}
-          stroke="#fff"
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-      ) : (
-        <circle
-          cx="14"
-          cy="14"
-          r="12.5"
-          fill={isDestination ? COLOR : '#fff'}
-          stroke={COLOR}
-          strokeWidth="3"
-        />
-      )}
-      <text
-        transform={center}
-        y="5"
-        textAnchor="middle"
-        fontFamily={FONT}
-        fontSize="14"
-        fontWeight="800"
-        fill={isDestination ? '#fff' : COLOR}
-      >
-        {getLetter(index)}
-      </text>
-    </svg>
-  );
-};
+      {getLetter(index)}
+    </text>
+  </svg>
+);
