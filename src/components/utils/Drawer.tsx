@@ -5,7 +5,7 @@ import {
   animateToOffset,
   applyOffset,
   disableTransition,
-  findScroller,
+  findScrollers,
   getSnapOffsets,
   nextSnapOnPullerTap,
   pickSnap,
@@ -110,11 +110,16 @@ const resetScroll = (content: HTMLElement | null) => {
   if (content) content.scrollTop = 0;
 };
 
+const isScrolled = (scrollers: Element[]) =>
+  scrollers.some((el) => el.scrollTop > 0);
+
 type DragState = {
   startX: number;
   startY: number;
   offset: number;
-  scroller: HTMLElement | null;
+  scrollers: Element[];
+  /** Content was scrolled during this touch – it must not collapse the sheet. */
+  scrolled: boolean;
   /** Currently stealing the gesture to resize the sheet. */
   resizing: boolean;
   /** Sheet moved at least once – touchend should snap. */
@@ -128,7 +133,6 @@ type DragState = {
 
 type UseSheetGestureProps = {
   sheetRef: React.RefObject<HTMLDivElement>;
-  contentRef: React.RefObject<HTMLElement>;
   offsetsRef: React.MutableRefObject<SnapOffsets>;
   snapRef: React.MutableRefObject<Snap>;
   settleRef: React.MutableRefObject<(snap: Snap) => void>;
@@ -139,12 +143,11 @@ type UseSheetGestureProps = {
  * Google Maps-style sheet:
  * - on quarter/half, vertical gestures only resize the sheet (no content scroll)
  * - expanding into full continues into content scroll in the same gesture
- * - at full + scrolled to top, pulling down shrinks the sheet again
+ * - at full, a new pull starting at the scroll top shrinks the sheet again
  * Closing is only via the X button – dragging past quarter just snaps back.
  */
 const useSheetGesture = ({
   sheetRef,
-  contentRef,
   offsetsRef,
   snapRef,
   settleRef,
@@ -168,16 +171,14 @@ const useSheetGesture = ({
       }
       const { clientX, clientY } = e.touches[0];
       const offsets = offsetsRef.current;
-      const content = contentRef.current;
-      const scroller =
-        content && content.contains(e.target as Node)
-          ? content
-          : findScroller(e.target, sheet);
+      const offset = offsets[snapRef.current];
+      const scrollers = findScrollers(e.target, sheet);
       drag.current = {
         startX: clientX,
         startY: clientY,
-        offset: offsets[snapRef.current],
-        scroller,
+        offset,
+        scrollers,
+        scrolled: offset === 0 && isScrolled(scrollers),
         resizing: false,
         didResize: false,
         axis: null,
@@ -215,12 +216,14 @@ const useSheetGesture = ({
         state.lastTime = e.timeStamp;
       }
 
-      const scroller = state.scroller;
-      const scrollTop = scroller?.scrollTop ?? 0;
+      if (state.offset === 0 && !state.scrolled) {
+        state.scrolled = isScrolled(state.scrollers);
+      }
 
-      // at half/quarter every vertical pan resizes; at full only when at top
+      // at half/quarter every vertical pan resizes; at full only a pull that
+      // had everything under the finger at the top the whole time
       const shouldResize =
-        state.offset > 0 || state.resizing || (dy > 0 && scrollTop <= 0);
+        state.offset > 0 || state.resizing || (dy > 0 && !state.scrolled);
       if (!shouldResize) return;
 
       if (e.cancelable) e.preventDefault();
@@ -242,9 +245,9 @@ const useSheetGesture = ({
       } else {
         state.offset = Math.min(next, offsets.quarter);
         applyOffset(sheet, state.offset);
-        if (scroller && scroller.scrollTop) {
-          scroller.scrollTop = 0;
-        }
+        state.scrollers.forEach((el) => {
+          if (el.scrollTop) el.scrollTop = 0;
+        });
       }
     };
 
@@ -271,7 +274,7 @@ const useSheetGesture = ({
       sheet.removeEventListener('touchend', onTouchEnd);
       sheet.removeEventListener('touchcancel', onTouchEnd);
     };
-  }, [sheetRef, contentRef, offsetsRef, snapRef, settleRef, draggingRef]);
+  }, [sheetRef, offsetsRef, snapRef, settleRef, draggingRef]);
 };
 
 type Props = {
@@ -348,7 +351,9 @@ export const Drawer = ({
     if (target !== 'full') {
       resetScroll(contentElRef.current);
     }
-    // position is applied by the layout effect when `snap` changes
+    // the layout effect only runs when `snap` changes – a short drag that
+    // returns to the same snap has to be animated back here
+    animateToOffset(sheetRef.current, offsetsRef.current[target]);
     setSnap(target);
   }, []);
 
@@ -357,7 +362,6 @@ export const Drawer = ({
 
   useSheetGesture({
     sheetRef,
-    contentRef: contentElRef,
     offsetsRef,
     snapRef,
     settleRef,

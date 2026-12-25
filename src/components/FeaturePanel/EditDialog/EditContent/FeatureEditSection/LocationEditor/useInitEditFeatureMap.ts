@@ -9,12 +9,9 @@ import { useDraggableFeatureMarker } from './useDraggableMarker';
 import { getGlobalMap } from '../../../../../../services/mapStorage';
 import { usePersistedScaleControl } from '../../../../../Map/behaviour/PersistedScaleControl';
 import { useUpdateCenter } from './useUpdateCenter';
+import { UserLocationControl } from '../../../../../Map/UserLocationControl';
 
-const GEOLOCATION_CONTROL = new maplibregl.GeolocateControl({
-  positionOptions: { enableHighAccuracy: true },
-  fitBoundsOptions: { duration: 4000 },
-  trackUserLocation: true,
-});
+const GEOLOCATION_CONTROL = new UserLocationControl();
 
 const getMapCenter = () => getGlobalMap().getCenter().toArray();
 

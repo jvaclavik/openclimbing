@@ -347,7 +347,7 @@ const collectCoords = (crags: Feature[]): [number, number][] => {
 type Props = {
   /** The exported feature – a `climbing=area` or a single crag. */
   feature: Feature;
-  /** Crags to plot (the area's child crags, or the single crag itself). */
+  /** What to plot – crags (or subareas) of the area, or the single crag. */
   crags: Feature[];
   /** Whether the export is a whole area (show sector names) vs a single crag. */
   isArea: boolean;
@@ -361,7 +361,7 @@ type Props = {
  * have settled, and embeds the snapshot as the final page of the PDF export.
  *
  * For a single crag it plots its routes; for an area it instead plots each
- * child sector as a named marker so the overview stays readable. The camera is
+ * sector (or subarea) as a named marker so the overview stays readable. The camera is
  * fit to the actual points so the zoom matches where the climbing is.
  */
 export const ClimbingPdfExportMap = ({

@@ -18,13 +18,10 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import { t } from '../../services/intl';
 import { ClosePanelButton } from '../utils/ClosePanelButton';
-import {
-  PanelContent,
-  PanelScrollbars,
-  PanelSidePadding,
-} from '../utils/PanelHelpers';
+import { PanelSidePadding } from '../utils/PanelHelpers';
 import { ClientOnly } from '../helpers';
 import { MobilePageDrawer } from '../utils/MobilePageDrawer';
+import { ScrollablePanelContent } from '../utils/ScrollablePanelContent';
 import { useMyListsContext } from '../utils/MyListsContext';
 import { useOsmAuthContext } from '../utils/OsmAuthContext';
 import { getApiId, getUrlOsmId } from '../../services/helpers';
@@ -220,50 +217,48 @@ export const MyListDetailPanel = () => {
   return (
     <ClientOnly>
       <MobilePageDrawer className="my-lists-drawer">
-        <PanelContent>
-          <PanelScrollbars>
-            <ClosePanelButton right onClick={handleClose} />
-            <PanelSidePadding>
-              {!loggedIn ? (
-                <Typography
-                  variant="body1"
-                  sx={{
-                    mt: 4,
-                  }}
-                >
-                  {t('mylists.login_required')}
-                </Typography>
-              ) : lists === null ? null : !list ? (
-                <Typography
-                  variant="body1"
-                  sx={{
-                    mt: 4,
-                  }}
-                >
-                  {t('mylists.not_found')}
-                </Typography>
-              ) : (
-                <>
-                  <ListHeader
-                    list={list}
-                    onRename={() => setEditOpen(true)}
-                    onDelete={handleDelete}
-                    deleting={deleting}
-                  />
-                  <ListBody
-                    list={list}
-                    onRemoveItem={(shortId) => removeFromList(list.id, shortId)}
-                  />
-                  <EditListDialog
-                    open={editOpen}
-                    list={list}
-                    onClose={() => setEditOpen(false)}
-                  />
-                </>
-              )}
-            </PanelSidePadding>
-          </PanelScrollbars>
-        </PanelContent>
+        <ScrollablePanelContent>
+          <ClosePanelButton right onClick={handleClose} />
+          <PanelSidePadding>
+            {!loggedIn ? (
+              <Typography
+                variant="body1"
+                sx={{
+                  mt: 4,
+                }}
+              >
+                {t('mylists.login_required')}
+              </Typography>
+            ) : lists === null ? null : !list ? (
+              <Typography
+                variant="body1"
+                sx={{
+                  mt: 4,
+                }}
+              >
+                {t('mylists.not_found')}
+              </Typography>
+            ) : (
+              <>
+                <ListHeader
+                  list={list}
+                  onRename={() => setEditOpen(true)}
+                  onDelete={handleDelete}
+                  deleting={deleting}
+                />
+                <ListBody
+                  list={list}
+                  onRemoveItem={(shortId) => removeFromList(list.id, shortId)}
+                />
+                <EditListDialog
+                  open={editOpen}
+                  list={list}
+                  onClose={() => setEditOpen(false)}
+                />
+              </>
+            )}
+          </PanelSidePadding>
+        </ScrollablePanelContent>
       </MobilePageDrawer>
     </ClientOnly>
   );
