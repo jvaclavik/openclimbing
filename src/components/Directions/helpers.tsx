@@ -60,6 +60,10 @@ const getHumanImperial = (meters: number) => {
 export const toHumanDistance = (isImperial: boolean, meters: number) =>
   isImperial ? getHumanImperial(meters) : getHumanMetric(meters);
 
+/** Always in the small units, a mountain is not 1.2 km high. */
+export const toHumanElevation = (isImperial: boolean, meters: number) =>
+  isImperial ? `${Math.round(meters / 0.3048)} ft` : `${Math.round(meters)} m`;
+
 export const toHumanTime = (seconds: number) => {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);

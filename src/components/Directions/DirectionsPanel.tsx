@@ -11,6 +11,7 @@ import { Card } from './Card';
 import { EMPTY_PEEK_HEIGHT, RESULT_PEEK_HEIGHT } from './consts';
 import { useDirectionsContext } from './DirectionsContext';
 import { DirectionsForm } from './DirectionsForm';
+import { ElevationCard } from './ElevationCard';
 import { ModeToggler } from './ModeToggler';
 import { RouteActions } from './RouteActions';
 import { StepsCard } from './StepsCard';
@@ -77,6 +78,8 @@ const DirectionsDrawer = () => {
         <Stack sx={{ gap: 1.5, px: 1.5, pt: 1, pb: 4 }}>
           <Header />
           <Summary />
+          {/* visible together with the map in a half-open drawer */}
+          <ElevationCard />
           <Card>
             <DirectionsForm />
           </Card>
@@ -110,6 +113,7 @@ const DirectionsSidePanel = () => {
           <Summary />
           {result && (
             <>
+              <ElevationCard />
               <StepsCard offsetX={getFeaturePanelWidth() / 2} />
               <PoweredBy result={result} />
             </>

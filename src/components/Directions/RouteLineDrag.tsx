@@ -3,6 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import { getGlobalMap } from '../../services/mapStorage';
 import { LonLat } from '../../services/types';
 import { getDirectionsCoordsOption } from '../SearchBox/options/coords';
+import { createRouteDot } from './createRouteDot';
 import { useDirectionsContext } from './DirectionsContext';
 import { createTrack, getViaIndexAt, snapToTrack } from './navigation/track';
 import { isRouteAt } from './routing/routeLayers';
@@ -16,21 +17,6 @@ const MIN_DRAG = 5; // px, less is a click
 type PointerEvent = maplibregl.MapMouseEvent | maplibregl.MapTouchEvent;
 type Drag = { start: maplibregl.Point; index: number; position?: LonLat };
 
-const createHandle = () => {
-  const element = document.createElement('div');
-  Object.assign(element.style, {
-    width: '18px',
-    height: '18px',
-    boxSizing: 'border-box',
-    borderRadius: '50%',
-    background: '#fff',
-    border: '4px solid #ae2f0c',
-    boxShadow: '0 1px 4px rgba(0, 0, 0, 0.4)',
-    pointerEvents: 'none', // the map gets the events
-  });
-  return new maplibregl.Marker({ element });
-};
-
 /** Calls onDrop with the new place and its position among the route points. */
 const setUpLineDrag = (
   map: maplibregl.Map,
@@ -38,7 +24,7 @@ const setUpLineDrag = (
   onDrop: (index: number, position: LonLat) => void,
 ) => {
   const track = createTrack(result);
-  const handle = createHandle();
+  const handle = createRouteDot();
   const canvas = map.getCanvas();
   let drag: Drag | null = null;
   let isHovered = false;
