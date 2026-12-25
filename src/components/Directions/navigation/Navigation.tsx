@@ -32,8 +32,8 @@ const HIDE_MAP_CHROME = (
     styles={{
       '.maplibregl-user-location-dot, .maplibregl-user-location-accuracy-circle, .user-location-heading':
         { display: 'none' },
-      [`.${MAP_BUTTONS_CLASS}, .${MAPTILER_LOGO_CLASS}, .maplibregl-ctrl-scale`]:
-        { display: 'none' },
+      [`.${MAPTILER_LOGO_CLASS} img`]: { width: 40, height: 12 },
+      [`.${MAP_BUTTONS_CLASS}, .maplibregl-ctrl-scale`]: { display: 'none' },
     }}
   />
 );
@@ -43,6 +43,12 @@ const TINY_ATTRIBUTION = (
   <GlobalStyles
     styles={{
       [`.${MAP_LEGEND_CLASS}`]: { display: 'none' },
+      // the buttons may cover it
+      [`.${MAPTILER_LOGO_CLASS}`]: {
+        position: 'absolute',
+        left: STATUS_BAR_MARGIN + 4,
+        bottom: STATUS_BAR_INSET - 4,
+      },
       // doubled to be stronger than its own styles
       [`.${MAP_ATTRIBUTION_CLASS}.${MAP_ATTRIBUTION_CLASS}`]: {
         marginLeft: STATUS_BAR_MARGIN,
