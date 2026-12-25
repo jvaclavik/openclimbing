@@ -11,11 +11,13 @@ import { t } from '../../../../services/intl';
 
 type Method = 'lead' | 'tr' | 'solo';
 type YesNo = 'yes' | 'no';
+/** How the climber got to the top, although not cleanly. */
+type Top = 'free' | 'aid' | 'no';
 
 export type Answers = {
   clean?: YesNo;
   noHandRest?: YesNo;
-  aid?: YesNo;
+  top?: Top;
   allMoves?: YesNo;
   method?: Method;
   firstAttempt?: YesNo;
@@ -23,12 +25,24 @@ export type Answers = {
   prePlaced?: YesNo;
 };
 
+const ANSWERS_ORDER: Array<keyof Answers> = [
+  'clean',
+  'noHandRest',
+  'top',
+  'allMoves',
+  'method',
+  'prePlaced',
+  'firstAttempt',
+  'beta',
+];
+
 export const resolveStyle = (a: Answers): TickStyle | null => {
   if (a.clean === 'no') {
     if (a.noHandRest === 'yes') return 'RK';
     if (a.noHandRest !== 'no') return null;
-    if (a.aid === 'yes') return 'RX';
-    if (a.aid !== 'no') return null;
+    if (a.top === 'free') return 'AF';
+    if (a.top === 'aid') return 'RX';
+    if (a.top !== 'no') return null;
     if (a.allMoves === 'yes') return 'PF';
     if (a.allMoves === 'no') return 'PJ';
     return null;
@@ -55,318 +69,6 @@ const StepBox = styled(Box)(({ theme }: any) => ({
   padding: 12,
   background: alpha(theme.palette.primary.main, 0.04),
 }));
-
-type WizardProps = {
-  onSelect: (style: TickStyle) => void;
-};
-
-export const TickStyleWizard = ({ onSelect }: WizardProps) => {
-  const [open, setOpen] = useState(false);
-  const [answers, setAnswers] = useState<Answers>({});
-
-  const reset = () => setAnswers({});
-
-  const goBack = () => {
-    setAnswers((prev) => {
-      const next = { ...prev };
-      if (next.beta) {
-        delete next.beta;
-        return next;
-      }
-      if (next.firstAttempt) {
-        delete next.firstAttempt;
-        return next;
-      }
-      if (next.prePlaced) {
-        delete next.prePlaced;
-        return next;
-      }
-      if (next.method) {
-        delete next.method;
-        return next;
-      }
-      if (next.allMoves) {
-        delete next.allMoves;
-        return next;
-      }
-      if (next.aid) {
-        delete next.aid;
-        return next;
-      }
-      if (next.noHandRest) {
-        delete next.noHandRest;
-        return next;
-      }
-      if (next.clean) {
-        delete next.clean;
-        return next;
-      }
-      return next;
-    });
-  };
-
-  const finalStyle = resolveStyle(answers);
-  const styleConfig = finalStyle
-    ? tickStyles.find((s) => s.key === finalStyle)
-    : null;
-  const hasAnyAnswer = Object.keys(answers).length > 0;
-
-  const handleApply = () => {
-    if (!finalStyle) return;
-    onSelect(finalStyle);
-    setOpen(false);
-    reset();
-  };
-
-  // Determine which question to render.
-  let questionNode: React.ReactNode = null;
-  if (finalStyle) {
-    questionNode = (
-      <Stack spacing={1}>
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{
-            alignItems: 'center',
-          }}
-        >
-          <CheckCircleIcon fontSize="small" color="success" />
-          <Typography variant="subtitle2">
-            {t('tick.wizard.result_label')}
-          </Typography>
-          <Typography
-            variant="subtitle2"
-            sx={{
-              fontWeight: 700,
-            }}
-          >
-            {styleConfig?.name}
-          </Typography>
-        </Stack>
-        {styleConfig?.description && (
-          <Typography
-            variant="body2"
-            sx={{
-              color: 'text.secondary',
-            }}
-          >
-            {styleConfig.description}
-          </Typography>
-        )}
-        <Stack direction="row" spacing={1} sx={{ pt: 1 }}>
-          <Button
-            variant="contained"
-            size="small"
-            onClick={handleApply}
-            startIcon={<CheckCircleIcon />}
-          >
-            {t('tick.wizard.apply')}
-          </Button>
-          <Button
-            size="small"
-            color="inherit"
-            onClick={goBack}
-            startIcon={<ArrowBackIcon />}
-          >
-            {t('tick.wizard.back')}
-          </Button>
-          <Button
-            size="small"
-            color="inherit"
-            onClick={reset}
-            startIcon={<RestartAltIcon />}
-          >
-            {t('tick.wizard.start_over')}
-          </Button>
-        </Stack>
-      </Stack>
-    );
-  } else if (!answers.clean) {
-    questionNode = (
-      <Question
-        title={t('tick.wizard.q_clean')}
-        helper={t('tick.wizard.q_clean_helper')}
-        options={[
-          {
-            label: t('tick.wizard.a_clean_yes'),
-            onClick: () => setAnswers({ clean: 'yes' }),
-          },
-          {
-            label: t('tick.wizard.a_clean_no'),
-            onClick: () => setAnswers({ clean: 'no' }),
-          },
-        ]}
-      />
-    );
-  } else if (answers.clean === 'no' && !answers.noHandRest) {
-    questionNode = (
-      <Question
-        title={t('tick.wizard.q_nohand')}
-        helper={t('tick.wizard.q_nohand_helper')}
-        options={[
-          {
-            label: t('tick.wizard.a_nohand_yes'),
-            onClick: () => setAnswers({ ...answers, noHandRest: 'yes' }),
-          },
-          {
-            label: t('tick.wizard.a_nohand_no'),
-            onClick: () => setAnswers({ ...answers, noHandRest: 'no' }),
-          },
-        ]}
-      />
-    );
-  } else if (answers.clean === 'no' && !answers.aid) {
-    questionNode = (
-      <Question
-        title={t('tick.wizard.q_aid')}
-        helper={t('tick.wizard.q_aid_helper')}
-        options={[
-          {
-            label: t('tick.wizard.a_aid_yes'),
-            onClick: () => setAnswers({ ...answers, aid: 'yes' }),
-          },
-          {
-            label: t('tick.wizard.a_aid_no'),
-            onClick: () => setAnswers({ ...answers, aid: 'no' }),
-          },
-        ]}
-      />
-    );
-  } else if (answers.clean === 'no' && answers.aid === 'no') {
-    questionNode = (
-      <Question
-        title={t('tick.wizard.q_all_moves')}
-        helper={t('tick.wizard.q_all_moves_helper')}
-        options={[
-          {
-            label: t('tick.wizard.a_all_moves_yes'),
-            onClick: () => setAnswers({ ...answers, allMoves: 'yes' }),
-          },
-          {
-            label: t('tick.wizard.a_all_moves_no'),
-            onClick: () => setAnswers({ ...answers, allMoves: 'no' }),
-          },
-        ]}
-      />
-    );
-  } else if (!answers.method) {
-    questionNode = (
-      <Question
-        title={t('tick.wizard.q_method')}
-        options={[
-          {
-            label: t('tick.wizard.a_method_lead'),
-            onClick: () => setAnswers({ ...answers, method: 'lead' }),
-          },
-          {
-            label: t('tick.wizard.a_method_tr'),
-            onClick: () => setAnswers({ ...answers, method: 'tr' }),
-          },
-          {
-            label: t('tick.wizard.a_method_solo'),
-            onClick: () => setAnswers({ ...answers, method: 'solo' }),
-          },
-        ]}
-      />
-    );
-  } else if (!answers.prePlaced) {
-    questionNode = (
-      <Question
-        title={t('tick.wizard.q_preplaced')}
-        helper={t('tick.wizard.q_preplaced_helper')}
-        options={[
-          {
-            label: t('tick.wizard.a_preplaced_no'),
-            onClick: () => setAnswers({ ...answers, prePlaced: 'no' }),
-          },
-          {
-            label: t('tick.wizard.a_preplaced_yes'),
-            onClick: () => setAnswers({ ...answers, prePlaced: 'yes' }),
-          },
-        ]}
-      />
-    );
-  } else if (!answers.firstAttempt) {
-    questionNode = (
-      <Question
-        title={t('tick.wizard.q_first_attempt')}
-        options={[
-          {
-            label: t('tick.wizard.a_first_attempt_yes'),
-            onClick: () => setAnswers({ ...answers, firstAttempt: 'yes' }),
-          },
-          {
-            label: t('tick.wizard.a_first_attempt_no'),
-            onClick: () => setAnswers({ ...answers, firstAttempt: 'no' }),
-          },
-        ]}
-      />
-    );
-  } else if (answers.firstAttempt === 'yes' && !answers.beta) {
-    questionNode = (
-      <Question
-        title={t('tick.wizard.q_beta')}
-        helper={t('tick.wizard.q_beta_helper')}
-        options={[
-          {
-            label: t('tick.wizard.a_beta_no'),
-            onClick: () => setAnswers({ ...answers, beta: 'no' }),
-          },
-          {
-            label: t('tick.wizard.a_beta_yes'),
-            onClick: () => setAnswers({ ...answers, beta: 'yes' }),
-          },
-        ]}
-      />
-    );
-  }
-
-  return (
-    <Box>
-      <Button
-        variant="text"
-        size="small"
-        color="primary"
-        startIcon={<HelpOutlinedIcon />}
-        onClick={() => {
-          if (open) reset();
-          setOpen((v) => !v);
-        }}
-        sx={{ textTransform: 'none', alignSelf: 'flex-start', px: 0.5 }}
-      >
-        {open ? t('tick.wizard.close') : t('tick.wizard.toggle')}
-      </Button>
-
-      <Collapse in={open} timeout="auto" unmountOnExit>
-        <StepBox sx={{ mt: 1 }}>
-          <Stack spacing={1.5}>
-            {questionNode}
-            {hasAnyAnswer && !finalStyle && (
-              <Stack direction="row" spacing={1}>
-                <Button
-                  size="small"
-                  color="inherit"
-                  onClick={goBack}
-                  startIcon={<ArrowBackIcon />}
-                >
-                  {t('tick.wizard.back')}
-                </Button>
-                <Button
-                  size="small"
-                  color="inherit"
-                  onClick={reset}
-                  startIcon={<RestartAltIcon />}
-                >
-                  {t('tick.wizard.start_over')}
-                </Button>
-              </Stack>
-            )}
-          </Stack>
-        </StepBox>
-      </Collapse>
-    </Box>
-  );
-};
 
 type QuestionProps = {
   title: string;
@@ -406,3 +108,316 @@ const Question = ({ title, helper, options }: QuestionProps) => (
     </Stack>
   </Stack>
 );
+
+type ResultProps = {
+  style: TickStyle;
+  onApply: () => void;
+  onBack: () => void;
+  onReset: () => void;
+};
+
+const Result = ({ style, onApply, onBack, onReset }: ResultProps) => {
+  const styleConfig = tickStyles.find((s) => s.key === style);
+  return (
+    <Stack spacing={1}>
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{
+          alignItems: 'center',
+        }}
+      >
+        <CheckCircleIcon fontSize="small" color="success" />
+        <Typography variant="subtitle2">
+          {t('tick.wizard.result_label')}
+        </Typography>
+        <Typography
+          variant="subtitle2"
+          sx={{
+            fontWeight: 700,
+          }}
+        >
+          {styleConfig?.name}
+        </Typography>
+      </Stack>
+      {styleConfig?.description && (
+        <Typography
+          variant="body2"
+          sx={{
+            color: 'text.secondary',
+          }}
+        >
+          {styleConfig.description}
+        </Typography>
+      )}
+      <Stack direction="row" spacing={1} sx={{ pt: 1 }}>
+        <Button
+          variant="contained"
+          size="small"
+          onClick={onApply}
+          startIcon={<CheckCircleIcon />}
+        >
+          {t('tick.wizard.apply')}
+        </Button>
+        <Button
+          size="small"
+          color="inherit"
+          onClick={onBack}
+          startIcon={<ArrowBackIcon />}
+        >
+          {t('tick.wizard.back')}
+        </Button>
+        <Button
+          size="small"
+          color="inherit"
+          onClick={onReset}
+          startIcon={<RestartAltIcon />}
+        >
+          {t('tick.wizard.start_over')}
+        </Button>
+      </Stack>
+    </Stack>
+  );
+};
+
+type NextQuestionProps = {
+  answers: Answers;
+  setAnswers: (answers: Answers) => void;
+};
+
+const NextQuestion = ({ answers, setAnswers }: NextQuestionProps) => {
+  if (!answers.clean) {
+    return (
+      <Question
+        title={t('tick.wizard.q_clean')}
+        helper={t('tick.wizard.q_clean_helper')}
+        options={[
+          {
+            label: t('tick.wizard.a_clean_yes'),
+            onClick: () => setAnswers({ clean: 'yes' }),
+          },
+          {
+            label: t('tick.wizard.a_clean_no'),
+            onClick: () => setAnswers({ clean: 'no' }),
+          },
+        ]}
+      />
+    );
+  }
+  if (answers.clean === 'no' && !answers.noHandRest) {
+    return (
+      <Question
+        title={t('tick.wizard.q_nohand')}
+        helper={t('tick.wizard.q_nohand_helper')}
+        options={[
+          {
+            label: t('tick.wizard.a_nohand_yes'),
+            onClick: () => setAnswers({ ...answers, noHandRest: 'yes' }),
+          },
+          {
+            label: t('tick.wizard.a_nohand_no'),
+            onClick: () => setAnswers({ ...answers, noHandRest: 'no' }),
+          },
+        ]}
+      />
+    );
+  }
+  if (answers.clean === 'no' && !answers.top) {
+    return (
+      <Question
+        title={t('tick.wizard.q_top')}
+        helper={t('tick.wizard.q_top_helper')}
+        options={[
+          {
+            label: t('tick.wizard.a_top_free'),
+            onClick: () => setAnswers({ ...answers, top: 'free' }),
+          },
+          {
+            label: t('tick.wizard.a_top_aid'),
+            onClick: () => setAnswers({ ...answers, top: 'aid' }),
+          },
+          {
+            label: t('tick.wizard.a_top_no'),
+            onClick: () => setAnswers({ ...answers, top: 'no' }),
+          },
+        ]}
+      />
+    );
+  }
+  if (answers.clean === 'no' && answers.top === 'no') {
+    return (
+      <Question
+        title={t('tick.wizard.q_all_moves')}
+        helper={t('tick.wizard.q_all_moves_helper')}
+        options={[
+          {
+            label: t('tick.wizard.a_all_moves_yes'),
+            onClick: () => setAnswers({ ...answers, allMoves: 'yes' }),
+          },
+          {
+            label: t('tick.wizard.a_all_moves_no'),
+            onClick: () => setAnswers({ ...answers, allMoves: 'no' }),
+          },
+        ]}
+      />
+    );
+  }
+  if (!answers.method) {
+    return (
+      <Question
+        title={t('tick.wizard.q_method')}
+        options={[
+          {
+            label: t('tick.wizard.a_method_lead'),
+            onClick: () => setAnswers({ ...answers, method: 'lead' }),
+          },
+          {
+            label: t('tick.wizard.a_method_tr'),
+            onClick: () => setAnswers({ ...answers, method: 'tr' }),
+          },
+          {
+            label: t('tick.wizard.a_method_solo'),
+            onClick: () => setAnswers({ ...answers, method: 'solo' }),
+          },
+        ]}
+      />
+    );
+  }
+  if (!answers.prePlaced) {
+    return (
+      <Question
+        title={t('tick.wizard.q_preplaced')}
+        helper={t('tick.wizard.q_preplaced_helper')}
+        options={[
+          {
+            label: t('tick.wizard.a_preplaced_no'),
+            onClick: () => setAnswers({ ...answers, prePlaced: 'no' }),
+          },
+          {
+            label: t('tick.wizard.a_preplaced_yes'),
+            onClick: () => setAnswers({ ...answers, prePlaced: 'yes' }),
+          },
+        ]}
+      />
+    );
+  }
+  if (!answers.firstAttempt) {
+    return (
+      <Question
+        title={t('tick.wizard.q_first_attempt')}
+        options={[
+          {
+            label: t('tick.wizard.a_first_attempt_yes'),
+            onClick: () => setAnswers({ ...answers, firstAttempt: 'yes' }),
+          },
+          {
+            label: t('tick.wizard.a_first_attempt_no'),
+            onClick: () => setAnswers({ ...answers, firstAttempt: 'no' }),
+          },
+        ]}
+      />
+    );
+  }
+  if (answers.firstAttempt === 'yes' && !answers.beta) {
+    return (
+      <Question
+        title={t('tick.wizard.q_beta')}
+        helper={t('tick.wizard.q_beta_helper')}
+        options={[
+          {
+            label: t('tick.wizard.a_beta_no'),
+            onClick: () => setAnswers({ ...answers, beta: 'no' }),
+          },
+          {
+            label: t('tick.wizard.a_beta_yes'),
+            onClick: () => setAnswers({ ...answers, beta: 'yes' }),
+          },
+        ]}
+      />
+    );
+  }
+  return null;
+};
+
+type WizardProps = {
+  onSelect: (style: TickStyle) => void;
+};
+
+export const TickStyleWizard = ({ onSelect }: WizardProps) => {
+  const [open, setOpen] = useState(false);
+  const [answers, setAnswers] = useState<Answers>({});
+
+  const reset = () => setAnswers({});
+
+  const goBack = () => {
+    const last = [...ANSWERS_ORDER].reverse().find((key) => answers[key]);
+    if (last) {
+      setAnswers({ ...answers, [last]: undefined });
+    }
+  };
+
+  const finalStyle = resolveStyle(answers);
+  const hasAnyAnswer = Object.values(answers).some(Boolean);
+
+  const handleApply = () => {
+    if (!finalStyle) return;
+    onSelect(finalStyle);
+    setOpen(false);
+    reset();
+  };
+
+  return (
+    <Box>
+      <Button
+        variant="text"
+        size="small"
+        color="primary"
+        startIcon={<HelpOutlinedIcon />}
+        onClick={() => {
+          if (open) reset();
+          setOpen((v) => !v);
+        }}
+        sx={{ textTransform: 'none', alignSelf: 'flex-start', px: 0.5 }}
+      >
+        {open ? t('tick.wizard.close') : t('tick.wizard.toggle')}
+      </Button>
+
+      <Collapse in={open} timeout="auto" unmountOnExit>
+        <StepBox sx={{ mt: 1 }}>
+          <Stack spacing={1.5}>
+            {finalStyle ? (
+              <Result
+                style={finalStyle}
+                onApply={handleApply}
+                onBack={goBack}
+                onReset={reset}
+              />
+            ) : (
+              <NextQuestion answers={answers} setAnswers={setAnswers} />
+            )}
+            {hasAnyAnswer && !finalStyle && (
+              <Stack direction="row" spacing={1}>
+                <Button
+                  size="small"
+                  color="inherit"
+                  onClick={goBack}
+                  startIcon={<ArrowBackIcon />}
+                >
+                  {t('tick.wizard.back')}
+                </Button>
+                <Button
+                  size="small"
+                  color="inherit"
+                  onClick={reset}
+                  startIcon={<RestartAltIcon />}
+                >
+                  {t('tick.wizard.start_over')}
+                </Button>
+              </Stack>
+            )}
+          </Stack>
+        </StepBox>
+      </Collapse>
+    </Box>
+  );
+};

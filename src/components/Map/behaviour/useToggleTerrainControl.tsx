@@ -5,6 +5,8 @@ export const TERRAIN_3D = {
   exaggeration: 1,
 } as const;
 
+/** Without the 3D terrain */
+export const DEFAULT_MAX_PITCH = 60;
 export const PREVIEW_PITCH = 60;
 export const PREVIEW_MIN_ZOOM = 12;
 export const PREVIEW_ZOOM = 13;
@@ -28,7 +30,7 @@ export const turnOffTerrain = (map: Map) => {
   // must precede setTerrain(), which resets the center elevation only if clamped
   map.setCenterClampedToGround(true);
   map.setTerrain(null);
-  map.setMaxPitch(60);
+  map.setMaxPitch(DEFAULT_MAX_PITCH);
 };
 
 export const isTerrain3dSuspended = () => suspended;

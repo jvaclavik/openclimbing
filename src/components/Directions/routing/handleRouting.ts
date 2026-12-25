@@ -8,9 +8,17 @@ import { getFeaturePanelWidth } from '../../utils/featurePanelWidth';
 import { HALF_RATIO } from '../../utils/drawerSnap';
 import { getDrawerSnap } from '../../utils/mapChromeRegistry';
 import { RESULT_PEEK_HEIGHT } from '../consts';
-import { addLayers, hasLayers, removeLayers } from './routeLayers';
+import {
+  addLayers,
+  hasLayers,
+  removeLayers,
+  RouteLook,
+  updateLook,
+} from './routeLayers';
 
 let restoreLayers: (() => void) | undefined;
+let drawnMode: Profile | undefined;
+let look: RouteLook = { isWrongWay: false, slopes: null };
 
 const removeFromMap = (map: maplibregl.Map) => {
   if (restoreLayers) map.off('styledata', restoreLayers);
@@ -24,11 +32,12 @@ const renderOnMap = (
   mode: Profile,
 ) => {
   removeFromMap(map);
+  drawnMode = mode;
   // setStyle() (map start, another basemap or theme) drops the route layers
   restoreLayers = () => {
     if (hasLayers(map)) return;
     try {
-      addLayers(map, result, mode);
+      addLayers(map, result, mode, look);
     } catch {
       // the style is still loading, another styledata event will follow
     }
@@ -38,6 +47,13 @@ const renderOnMap = (
 };
 
 let lastRequestId = 0;
+
+/** Colors of the route line, also of the routes drawn later. */
+export const setRouteLook = (change: Partial<RouteLook>) => {
+  look = { ...look, ...change };
+  const map = getGlobalMap();
+  if (map && drawnMode) updateLook(map, drawnMode, look);
+};
 
 /** Draws a route which has already been found. */
 export const showRoute = (result: RoutingResult) => {

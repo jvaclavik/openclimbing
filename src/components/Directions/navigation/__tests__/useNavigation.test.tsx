@@ -1,6 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
-import { handleRouting, showRoute } from '../../routing/handleRouting';
+import {
+  handleRouting,
+  setRouteLook,
+  showRoute,
+} from '../../routing/handleRouting';
 import { RoutingResult } from '../../routing/types';
 import { playChime } from '../chime';
 import { speak } from '../speech';
@@ -23,6 +27,7 @@ jest.mock('../../../utils/userSettings/UserSettingsContext', () => ({
 jest.mock('../../helpers', () => ({ toHumanDistance: (_, m) => `${m} m` }));
 jest.mock('../../routing/handleRouting', () => ({
   handleRouting: jest.fn(),
+  setRouteLook: jest.fn(),
   showRoute: jest.fn(),
 }));
 jest.mock('../speech', () => ({ speak: jest.fn(), stopSpeaking: jest.fn() }));
@@ -248,6 +253,31 @@ describe('useNavigation', () => {
     renderNavigation('chime');
     await sendPosition(14, 50.0096);
     expect(playChime).not.toHaveBeenCalled();
+  });
+
+  it('warns once after a minute of a wrong way', async () => {
+    let time = 1_000_000;
+    const now = jest.spyOn(Date, 'now').mockImplementation(() => time);
+    jest.mocked(handleRouting).mockRejectedValue(new Error('offline'));
+    renderNavigation('chime');
+    await sendPosition(14, 50.001);
+    expect(setRouteLook).toHaveBeenLastCalledWith({ isWrongWay: false });
+
+    for (let i = 0; i < 12; i++) {
+      time += 5000;
+      await sendPosition(14.05, 50 + i / 1000);
+    }
+    // the first two positions might have been only inaccurate
+    expect(setRouteLook).toHaveBeenLastCalledWith({ isWrongWay: true });
+    expect(playChime).not.toHaveBeenCalled();
+
+    for (let i = 0; i < 6; i++) {
+      time += 5000;
+      await sendPosition(14.05, 50.012 + i / 1000);
+    }
+    expect(playChime).toHaveBeenCalledTimes(1);
+    expect(playChime).toHaveBeenCalledWith(3);
+    now.mockRestore();
   });
 
   it('does not arrive on a parallel road', async () => {

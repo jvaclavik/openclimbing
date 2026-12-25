@@ -46,7 +46,7 @@ export const TickStyleSelect = ({
         <MenuItem key={tickStyle.key} value={tickStyle.key}>
           <Row>
             <div>{tickStyle.name}</div>
-            <Tooltip arrow title={tickStyle.description} placement="right">
+            <Tooltip arrow title={tickStyle.description} placement="top">
               <StyledInfoOutlinedIcon fontSize="small" color="secondary" />
             </Tooltip>
           </Row>

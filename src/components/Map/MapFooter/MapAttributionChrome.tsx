@@ -2,7 +2,7 @@ import styled from '@emotion/styled';
 import React from 'react';
 import { useMobileMode } from '../../helpers';
 import { useFeaturePanelWidth } from '../../utils/featurePanelWidth';
-import { useMapChrome } from '../../utils/mapChromeRegistry';
+import { MAP_CREDITS_CLASS, useMapChrome } from '../../utils/mapChromeRegistry';
 import { usePanelShown } from '../../utils/usePanelShown';
 
 const INSET = 2;
@@ -35,7 +35,7 @@ export const MapAttributionChrome = ({
   const y = drawerPeek ? drawerPeekHeight : 0;
 
   return (
-    <Container $x={x} $y={y}>
+    <Container className={MAP_CREDITS_CLASS} $x={x} $y={y}>
       {children}
     </Container>
   );

@@ -15,9 +15,9 @@ describe('getElevationProfile', () => {
     );
     expect([min, max]).toEqual([0, 300]);
     expect(elevations[0]).toBe(200);
-    expect(elevations[20]).toBe(300); // 100 m
-    expect(elevations[50]).toBe(150); // 250 m
-    expect(elevations[80]).toBe(0);
+    expect(elevations[80]).toBe(300); // 100 m
+    expect(elevations[200]).toBe(150); // 250 m
+    expect(elevations[320]).toBe(0);
   });
 
   it('reads the elevation anywhere', () => {

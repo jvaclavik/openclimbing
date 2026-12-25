@@ -11,6 +11,7 @@ import Router, { useRouter } from 'next/router';
 import Cookies from 'js-cookie';
 import { Feature } from '../../services/types';
 import { useBoolState } from '../helpers';
+import { Preview } from './preview';
 import { publishDbgObject } from '../../utils';
 import { setLastFeature } from '../../services/lastFeatureStorage';
 import { Setter } from '../../types';
@@ -27,8 +28,8 @@ export type FeatureContextType = {
   hideHomepage: () => void;
   persistHideHomepage: () => void;
   persistShowHomepage: () => void;
-  preview: Feature | null;
-  setPreview: Setter<Feature | null>;
+  preview: Preview;
+  setPreview: Setter<Preview>;
   /** Re-fetches the current feature from the OSM API and updates the panel.
    *  Pass `hard: true` to drop the whole fetch cache first (truly fresh data). */
   reloadFeature: (hard?: boolean) => Promise<void>;
@@ -87,7 +88,7 @@ export const FeatureProvider = ({
   featureFromRouter,
   cookies,
 }: Props) => {
-  const [preview, setPreview] = useState<Feature>(null);
+  const [preview, setPreview] = useState<Preview>(null);
   const [feature, setFeature] = useState<Feature>(featureFromRouter);
   const [isReloading, setIsReloading] = useState(false);
   const featureShown = feature != null;

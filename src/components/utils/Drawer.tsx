@@ -1,5 +1,5 @@
 import styled from '@emotion/styled';
-import React, { Ref, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'; // prettier-ignore
+import React, { createContext, Ref, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'; // prettier-ignore
 import { Puller } from '../FeaturePanel/helpers/Puller';
 import {
   animateToOffset,
@@ -17,6 +17,15 @@ import { setDrawerSnap } from './mapChromeRegistry';
 
 /** Attribute for elements inside, which must not drag the sheet. */
 export const NO_SHEET_DRAG = 'data-no-sheet-drag';
+
+type DrawerContextType = {
+  /** Lowers the full sheet to a half and keeps the element in sight. */
+  uncoverMap: (element: HTMLElement) => void;
+};
+export const DrawerContext = createContext<DrawerContextType | null>(null);
+
+/** Sticky title and a bit of what is above the element */
+const UNCOVER_SCROLL_MARGIN = 110;
 
 const DRAG_THRESHOLD = 6;
 /** Toggled via classList (no React render) while the finger tracks the sheet. */
@@ -365,6 +374,7 @@ export const Drawer = ({
   }, [offsets, snap, sheetHeight]);
 
   const settle = useCallback((target: Snap) => {
+    if (contentElRef.current) contentElRef.current.style.paddingBottom = '';
     if (target !== 'full') {
       resetScroll(contentElRef.current);
     }
@@ -373,6 +383,22 @@ export const Drawer = ({
     animateToOffset(sheetRef.current, offsetsRef.current[target]);
     setSnap(target);
   }, []);
+
+  const drawerContext = useMemo<DrawerContextType>(
+    () => ({
+      uncoverMap: (element) => {
+        const content = contentElRef.current;
+        if (!content || snapRef.current !== 'full') return;
+        const { top } = element.getBoundingClientRect();
+        const offset = top - content.getBoundingClientRect().top;
+        // room to scroll the end of the content above the edge of the screen
+        content.style.paddingBottom = `${offsetsRef.current.half}px`;
+        content.scrollTop += offset - UNCOVER_SCROLL_MARGIN;
+        setSnap('half');
+      },
+    }),
+    [],
+  );
 
   const settleRef = useRef(settle);
   settleRef.current = settle;
@@ -403,7 +429,9 @@ export const Drawer = ({
       <Puller onTap={onPullerTap} />
       {overlay != null && <Overlay>{overlay}</Overlay>}
       <Content ref={setContentRef} $lockScroll={snap !== 'full'}>
-        {children}
+        <DrawerContext.Provider value={drawerContext}>
+          {children}
+        </DrawerContext.Provider>
       </Content>
     </Sheet>
   );

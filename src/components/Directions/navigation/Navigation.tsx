@@ -1,20 +1,20 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Box, GlobalStyles, Stack } from '@mui/material';
+import { Drawer } from '../../utils/Drawer';
+import { Snap } from '../../utils/drawerSnap';
 import { FEATURE_PANEL_WIDTH_CSS } from '../../utils/featurePanelWidth';
 import {
   MAP_ATTRIBUTION_CLASS,
   MAP_BUTTONS_CLASS,
+  MAP_CREDITS_CLASS,
   MAP_LEGEND_CLASS,
   MAPTILER_LOGO_CLASS,
+  useMapChrome,
 } from '../../utils/mapChromeRegistry';
 import { PanelScrollbars, PanelWrapper } from '../../utils/PanelHelpers';
 import { Card } from '../Card';
-import {
-  STATUS_BAR_BOTTOM,
-  STATUS_BAR_HEIGHT,
-  STATUS_BAR_INSET,
-  STATUS_BAR_MARGIN,
-} from '../consts';
+import { NAVIGATION_INSET, NAVIGATION_PEEK_HEIGHT } from '../consts';
+import { ElevationCard } from '../ElevationCard';
 import { playChime } from './chime';
 import { ManeuverBanner } from './ManeuverBanner';
 import { NavigationControls, RecenterButton } from './NavigationControls';
@@ -39,26 +39,38 @@ const HIDE_MAP_CHROME = (
   />
 );
 
-/** The licenses require the attribution, so it fits below the status bar. */
+const DRAWER_Z = 1200;
+
+/** The licenses require it, so it is below the times in the collapsed drawer. */
 const TINY_ATTRIBUTION = (
   <GlobalStyles
     styles={{
       [`.${MAP_LEGEND_CLASS}`]: { display: 'none' },
       // the buttons may cover it
-      [`.${MAPTILER_LOGO_CLASS}`]: {
-        position: 'absolute',
-        left: STATUS_BAR_MARGIN + 4,
-        bottom: STATUS_BAR_INSET - 4,
-      },
+      [`.${MAPTILER_LOGO_CLASS}`]: { marginLeft: 10, marginBottom: 2 },
       // doubled to be stronger than its own styles
       [`.${MAP_ATTRIBUTION_CLASS}.${MAP_ATTRIBUTION_CLASS}`]: {
-        marginLeft: STATUS_BAR_MARGIN,
+        position: 'absolute',
+        left: 12,
+        bottom: 2 - NAVIGATION_PEEK_HEIGHT,
         opacity: 0.6,
         '& > *': { fontSize: 8, lineHeight: '8px', whiteSpace: 'nowrap' },
       },
     }}
   />
 );
+
+/** An open drawer covers it, as everywhere else. */
+const ATTRIBUTION_IN_DRAWER = (
+  <GlobalStyles
+    styles={{
+      [`.${MAP_CREDITS_CLASS}.${MAP_CREDITS_CLASS}`]: { zIndex: DRAWER_Z + 1 },
+    }}
+  />
+);
+
+/** The banner stays visible above the fully open drawer. */
+const DRAWER_TOP = 84;
 
 const OVERLAY_Z = 1101; // over the map and its controls
 
@@ -71,14 +83,20 @@ type LayoutProps = {
 const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
   const { status, progress, maneuvers, routeLength, speed, end } = navigation;
   const { following, recenter } = controls;
-  const [showSteps, setShowSteps] = useState(false);
+  const [snapRequest, setSnapRequest] = useState<{ snap: Snap }>();
+  const { drawerSnap } = useMapChrome();
+  const isOpen = drawerSnap === 'half' || drawerSnap === 'full';
+
+  const { refollow, showPlace } = navigation;
+  // the drawer must not cover the user
+  useEffect(() => refollow(), [drawerSnap, refollow]);
 
   return (
     <>
       {TINY_ATTRIBUTION}
-      <Stack
+      {!isOpen && ATTRIBUTION_IN_DRAWER}
+      <Box
         sx={{
-          gap: 1.5,
           position: 'absolute',
           top: 'calc(8px + env(safe-area-inset-top, 0px))',
           left: 8,
@@ -92,42 +110,28 @@ const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
           progress={progress}
           maneuvers={maneuvers}
           onPreview={navigation.preview}
-          isExpanded={showSteps}
-          onToggle={() => setShowSteps(!showSteps)}
+          isExpanded={isOpen}
+          onToggle={() => setSnapRequest({ snap: isOpen ? 'quarter' : 'half' })}
         />
-        {showSteps && (
-          <Card
-            $padding="8px"
-            style={{
-              maxHeight: '50vh',
-              overflow: 'auto',
-              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.25)',
-            }}
-          >
-            <UpcomingSteps maneuvers={maneuvers} progress={progress} />
-          </Card>
-        )}
-      </Stack>
+      </Box>
 
-      {!showSteps && (
-        <Box
-          sx={{
-            position: 'absolute',
-            right: 8,
-            bottom: STATUS_BAR_INSET,
-            zIndex: OVERLAY_Z,
-            pointerEvents: 'none',
-          }}
-        >
-          <NavigationControls {...controls} />
-        </Box>
-      )}
+      <Box
+        sx={{
+          position: 'absolute',
+          right: 8,
+          bottom: NAVIGATION_INSET,
+          zIndex: OVERLAY_Z,
+          pointerEvents: 'none',
+        }}
+      >
+        <NavigationControls {...controls} />
+      </Box>
 
       <Stack
         sx={{
           position: 'absolute',
           left: 8,
-          bottom: STATUS_BAR_INSET,
+          bottom: NAVIGATION_INSET,
           zIndex: OVERLAY_Z,
           pointerEvents: 'none',
           gap: 1.5,
@@ -135,26 +139,18 @@ const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
         }}
       >
         <Speed speed={speed} />
-        {!following && !showSteps && (
+        {!following && (
           <Box sx={{ pointerEvents: 'auto' }}>
             <RecenterButton onClick={recenter} />
           </Box>
         )}
       </Stack>
 
-      <Box
-        sx={{
-          position: 'absolute',
-          left: STATUS_BAR_MARGIN,
-          right: STATUS_BAR_MARGIN,
-          bottom: STATUS_BAR_BOTTOM,
-          height: STATUS_BAR_HEIGHT,
-          zIndex: 1200,
-          borderRadius: '16px',
-          overflow: 'hidden',
-          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.25)',
-          backgroundColor: 'background.paper',
-        }}
+      <Drawer
+        className="navigationDrawer"
+        topOffset={DRAWER_TOP}
+        peekHeight={NAVIGATION_PEEK_HEIGHT}
+        snapRequest={snapRequest}
       >
         <StatusBar
           isCompact
@@ -162,7 +158,19 @@ const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
           routeLength={routeLength}
           onEnd={end}
         />
-      </Box>
+        <Stack sx={{ gap: 1.5, px: 1.5, pt: 2, pb: 4 }}>
+          <UpcomingSteps
+            maneuvers={maneuvers}
+            progress={progress}
+            isOpenByDefault={false}
+            onSelect={(place) => {
+              showPlace(place);
+              setSnapRequest({ snap: 'quarter' });
+            }}
+          />
+          <ElevationCard userAlong={routeLength - progress.remainingDistance} />
+        </Stack>
+      </Drawer>
     </>
   );
 };
@@ -189,9 +197,15 @@ const DesktopNavigation = ({ navigation, controls }: LayoutProps) => {
               />
             </Card>
             <NavigationControls {...controls} isRow />
-            <Card $padding="8px">
-              <UpcomingSteps maneuvers={maneuvers} progress={progress} />
-            </Card>
+            <UpcomingSteps
+              maneuvers={maneuvers}
+              progress={progress}
+              isOpenByDefault
+              onSelect={navigation.showPlace}
+            />
+            <ElevationCard
+              userAlong={routeLength - progress.remainingDistance}
+            />
           </Stack>
         </PanelScrollbars>
       </PanelWrapper>

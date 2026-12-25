@@ -2,7 +2,7 @@ import { Track } from './navigation/track';
 
 /** meters, a flat route must not look like mountains */
 const MIN_RANGE = 40;
-const SAMPLES = 80;
+const SAMPLES = 320;
 
 export type ElevationProfile = {
   /** meters above the sea, evenly along the route */
