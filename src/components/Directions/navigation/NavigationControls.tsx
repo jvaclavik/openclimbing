@@ -56,6 +56,17 @@ const Control = (props: ControlProps) => {
   );
 };
 
+export const RecenterButton = ({ onClick }: { onClick: () => void }) => (
+  <Button
+    variant="contained"
+    startIcon={<MyLocationIcon />}
+    onClick={onClick}
+    sx={{ height: 52, px: 2.5, borderRadius: '16px', boxShadow: 4 }}
+  >
+    {t('directions.navigation.recenter')}
+  </Button>
+);
+
 type Props = {
   view: ReturnType<typeof useNavigationView>;
   muted: boolean;
@@ -88,22 +99,6 @@ export const NavigationControls = (props: Props) => {
         '& > *': { pointerEvents: 'auto' },
       }}
     >
-      {!following && (
-        <Button
-          variant="contained"
-          startIcon={<MyLocationIcon />}
-          onClick={recenter}
-          sx={{
-            order: isRow ? 1 : 0, // next to the others in both layouts
-            height: 52,
-            px: 2.5,
-            borderRadius: '16px',
-            boxShadow: 4,
-          }}
-        >
-          {t('directions.navigation.recenter')}
-        </Button>
-      )}
       <Box direction={direction}>
         <Control
           label={t('directions.navigation.view_3d')}
@@ -138,6 +133,7 @@ export const NavigationControls = (props: Props) => {
           {muted ? <VolumeOffIcon /> : <VolumeUpIcon />}
         </Control>
       </Box>
+      {isRow && !following && <RecenterButton onClick={recenter} />}
     </Stack>
   );
 };

@@ -43,6 +43,7 @@ export const usePointerReorder = (
   return {
     listRef,
     getHandleProps,
+    cancelDrag: () => setDrag(null),
     draggedIndex: drag?.from,
     /** the dragged row would be placed before this one */
     dropIndex: isMoving ? drag.insertAt : undefined,

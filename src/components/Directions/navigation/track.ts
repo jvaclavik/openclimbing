@@ -199,4 +199,11 @@ export const getPassedViaCount = (track: Track, along: number) =>
     (maneuver) => maneuver.sign === VIA_SIGN && maneuver.along <= along + 30,
   ).length;
 
+/** Position among the route points for a new stop at this place of the route. */
+export const getViaIndexAt = (track: Track, along: number) =>
+  1 +
+  track.maneuvers.filter(
+    (maneuver) => maneuver.sign === VIA_SIGN && maneuver.along <= along,
+  ).length;
+
 export const isFinish = (maneuver: Maneuver) => maneuver.sign === FINISH_SIGN;

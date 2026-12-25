@@ -261,6 +261,21 @@ export const addLayers = (
 
 export const hasLayers = (map: maplibregl.Map) => !!map.getSource(SOURCE);
 
+/** Is the route line drawn within the tolerance (in pixels) from the point? */
+export const isRouteAt = (
+  map: maplibregl.Map,
+  { x, y }: maplibregl.Point,
+  tolerance: number,
+) =>
+  !!map.getLayer('routing-line') &&
+  map.queryRenderedFeatures(
+    [
+      [x - tolerance, y - tolerance],
+      [x + tolerance, y + tolerance],
+    ],
+    { layers: ['routing-line'] },
+  ).length > 0;
+
 export const removeLayers = (map: maplibregl.Map) => {
   LAYERS.filter((id) => map.getLayer(id)).forEach((id) => map.removeLayer(id));
   [SOURCE, ARROWS_SOURCE]

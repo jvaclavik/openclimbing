@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import styled from '@emotion/styled';
 import { Box, Button, IconButton, Stack } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
@@ -12,10 +12,12 @@ import { HighlightedDropzoneHorizontal } from '../utils/useDragItems';
 import { CardDivider } from './Card';
 import { DirectionsAutocomplete } from './DirectionsAutocomplete';
 import { useDirectionsContext } from './DirectionsContext';
+import { listenLongPress, ScreenPosition } from './listenLongPress';
 import { getFilledPoints, isRoutable } from './pointsHelpers';
 import { PointMarker } from './PointMarker';
 import { usePointerReorder } from './usePointerReorder';
 import { usePointsActions, useRoute } from './useGetOnSubmit';
+import { usePointMenu } from './usePointMenu';
 
 const ROW_GAP = 12;
 
@@ -76,6 +78,25 @@ type RowProps = {
   handleProps: React.HTMLAttributes<HTMLElement>;
   isDragged: boolean;
   dropIndex: number | undefined;
+  onLongPress: (position: ScreenPosition) => void;
+};
+
+const useLongPress = (
+  isEnabled: boolean,
+  onLongPress: (position: ScreenPosition) => void,
+) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const onLongPressRef = useRef(onLongPress);
+  onLongPressRef.current = onLongPress;
+
+  useEffect(() => {
+    if (!isEnabled) return undefined;
+    return listenLongPress(ref.current, (position) =>
+      onLongPressRef.current(position),
+    );
+  }, [isEnabled]);
+
+  return ref;
 };
 
 const PointRow = ({
@@ -85,9 +106,11 @@ const PointRow = ({
   handleProps,
   isDragged,
   dropIndex,
+  onLongPress,
 }: RowProps) => {
   const { removePoint } = usePointsActions();
   const isRemovable = count > 2 || point != null;
+  const handleRef = useLongPress(isRemovable, onLongPress);
   const noSheetDrag = { [NO_SHEET_DRAG]: true };
 
   return (
@@ -96,7 +119,12 @@ const PointRow = ({
         <HighlightedDropzoneHorizontal style={{ top: -4 }} />
       )}
       <Stack direction="row" sx={{ alignItems: 'center' }}>
-        <DragHandle data-testid="drag-point" {...handleProps} {...noSheetDrag}>
+        <DragHandle
+          ref={handleRef}
+          data-testid="drag-point"
+          {...handleProps}
+          {...noSheetDrag}
+        >
           <Letter $isLast={index === count - 1}>
             <PointMarker index={index} isDestination={index === count - 1} />
           </Letter>
@@ -132,23 +160,31 @@ const PointRow = ({
 const PointsList = () => {
   const { points } = useDirectionsContext();
   const { movePoint } = usePointsActions();
-  const { listRef, getHandleProps, draggedIndex, dropIndex } =
+  const { listRef, getHandleProps, cancelDrag, draggedIndex, dropIndex } =
     usePointerReorder(movePoint);
+  const { openMenu, menu } = usePointMenu();
 
   return (
-    <Stack sx={{ gap: `${ROW_GAP}px` }} ref={listRef}>
-      {points.map((point, index) => (
-        <PointRow
-          key={index}
-          point={point}
-          index={index}
-          count={points.length}
-          handleProps={getHandleProps(index)}
-          isDragged={draggedIndex === index}
-          dropIndex={dropIndex}
-        />
-      ))}
-    </Stack>
+    <>
+      <Stack sx={{ gap: `${ROW_GAP}px` }} ref={listRef}>
+        {points.map((point, index) => (
+          <PointRow
+            key={index}
+            point={point}
+            index={index}
+            count={points.length}
+            handleProps={getHandleProps(index)}
+            isDragged={draggedIndex === index}
+            dropIndex={dropIndex}
+            onLongPress={(position) => {
+              cancelDrag();
+              openMenu(index, position);
+            }}
+          />
+        ))}
+      </Stack>
+      {menu}
+    </>
   );
 };
 

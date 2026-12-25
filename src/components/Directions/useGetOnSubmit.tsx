@@ -160,6 +160,8 @@ export const usePointsActions = () => {
       const index = getViaIndex(filled, getOptionToLonLat(option));
       change(insertPoint(filled, index, option));
     },
+    addStopAt: (index: number, option: Option) =>
+      change(insertPoint(getFilledPoints(points), index, option)),
     changeMode: (newMode: Profile) => {
       setMode(newMode);
       const filled = getFilledPoints(points);

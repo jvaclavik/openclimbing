@@ -15,6 +15,9 @@ export const LAYERS_DRAWER_Z = 1200;
 export const HAMBURGER_DRAWER_Z = 1500;
 export const HAMBURGER_OVERLAY_Z = 1600;
 
+/** Bottom-right buttons: layers and controls of the active overlays */
+export const MAP_BUTTONS_CLASS = 'map-buttons';
+
 type ChromeState = {
   layersOpen: boolean;
   drawerPeek: boolean;

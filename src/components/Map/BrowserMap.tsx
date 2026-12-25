@@ -121,7 +121,7 @@ const BrowserMap = () => {
   useSuppressMapSelection(containerRef);
   useAddTopRightControls(map, mobileMode);
   useOnMapClicked(map, setFeature, mapClickOverrideRef);
-  useOnMapLongPressed(map, setFeature);
+  useOnMapLongPressed(map, setFeature, mapClickOverrideRef);
   useOnMapLoaded(map, setMapLoaded);
   useFeatureMarker(map);
   useSelectedOutline(map);

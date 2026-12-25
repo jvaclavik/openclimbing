@@ -19,6 +19,7 @@ import { DRAWER_MOTION } from '../utils/drawerSnap';
 import {
   BOTTOM_RIGHT_Z_DEFAULT,
   BOTTOM_RIGHT_Z_RAISED,
+  MAP_BUTTONS_CLASS,
   useMapChrome,
 } from '../utils/mapChromeRegistry';
 
@@ -112,6 +113,7 @@ const Map = () => {
           <PrecipAccumProvider>
             <Terrain3dProvider>
               <BottomRight
+                className={MAP_BUTTONS_CLASS}
                 $zIndex={
                   layersOpen ? BOTTOM_RIGHT_Z_RAISED : BOTTOM_RIGHT_Z_DEFAULT
                 }

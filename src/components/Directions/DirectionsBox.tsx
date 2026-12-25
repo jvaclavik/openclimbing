@@ -5,6 +5,7 @@ import { useDirectionsContext } from './DirectionsContext';
 import { DirectionsPanel } from './DirectionsPanel';
 import { MapClickMenu } from './MapClickMenu';
 import { Navigation } from './navigation/Navigation';
+import { RouteLineDrag } from './RouteLineDrag';
 import { RouteMarkers } from './RouteMarkers';
 import { useReactToUrl } from './useGetOnSubmit';
 
@@ -32,6 +33,7 @@ export const DirectionsBox = () => {
         <DirectionsPanel isMobileMode={isMobileMode} />
       )}
       <RouteMarkers />
+      <RouteLineDrag />
       <MapClickMenu />
     </>
   );

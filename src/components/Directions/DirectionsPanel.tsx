@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import Router from 'next/router';
+import React, { useState } from 'react';
+import Router, { useRouter } from 'next/router';
 import { GlobalStyles, LinearProgress, Stack } from '@mui/material';
 import { ClosePanelButton } from '../utils/ClosePanelButton';
 import { Drawer } from '../utils/Drawer';
@@ -12,6 +12,7 @@ import { EMPTY_PEEK_HEIGHT, RESULT_PEEK_HEIGHT } from './consts';
 import { useDirectionsContext } from './DirectionsContext';
 import { DirectionsForm } from './DirectionsForm';
 import { ModeToggler } from './ModeToggler';
+import { RouteActions } from './RouteActions';
 import { StepsCard } from './StepsCard';
 import { PoweredBy, Summary } from './Summary';
 import { usePointsActions } from './useGetOnSubmit';
@@ -60,17 +61,8 @@ const DirectionsDrawer = () => {
   const { result, loading } = useDirectionsContext();
   const [snapRequest, setSnapRequest] = useState<{ snap: Snap }>();
   const hasSummary = !!result || loading;
-
-  // the route is the important thing now, let it be seen
-  useEffect(() => {
-    if (result) setSnapRequest({ snap: 'quarter' });
-  }, [result]);
-
-  const expandForTyping = (event: React.FocusEvent) => {
-    if (event.target instanceof HTMLInputElement) {
-      setSnapRequest({ snap: 'full' });
-    }
-  };
+  // a shared link opens with the route visible, later only the user moves it
+  const isRouteInUrl = useRouter().query.all?.length > 1;
 
   return (
     <>
@@ -78,19 +70,17 @@ const DirectionsDrawer = () => {
       <Drawer
         topOffset={DRAWER_TOP_OFFSET}
         className={DRAWER_CLASS}
-        defaultSnap={hasSummary ? 'quarter' : 'half'}
+        defaultSnap={hasSummary || isRouteInUrl ? 'quarter' : 'half'}
         peekHeight={hasSummary ? RESULT_PEEK_HEIGHT : EMPTY_PEEK_HEIGHT}
         snapRequest={snapRequest}
       >
-        <Stack
-          sx={{ gap: 1.5, px: 1.5, pt: 1, pb: 4 }}
-          onFocus={expandForTyping}
-        >
+        <Stack sx={{ gap: 1.5, px: 1.5, pt: 1, pb: 4 }}>
           <Header />
           <Summary />
           <Card>
             <DirectionsForm />
           </Card>
+          {result && <RouteActions result={result} />}
           {result && (
             <>
               <StepsCard
@@ -116,6 +106,7 @@ const DirectionsSidePanel = () => {
           <Card>
             <DirectionsForm />
           </Card>
+          {result && <RouteActions result={result} />}
           <Summary />
           {result && (
             <>

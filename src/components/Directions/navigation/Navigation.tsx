@@ -1,7 +1,10 @@
 import React, { useLayoutEffect, useState } from 'react';
 import { Box, GlobalStyles, Stack } from '@mui/material';
 import { FEATURE_PANEL_WIDTH_CSS } from '../../utils/featurePanelWidth';
-import { setDrawerSnap } from '../../utils/mapChromeRegistry';
+import {
+  MAP_BUTTONS_CLASS,
+  setDrawerSnap,
+} from '../../utils/mapChromeRegistry';
 import { PanelScrollbars, PanelWrapper } from '../../utils/PanelHelpers';
 import { Card } from '../Card';
 import {
@@ -10,7 +13,7 @@ import {
   STATUS_BAR_MARGIN,
 } from '../consts';
 import { ManeuverBanner } from './ManeuverBanner';
-import { NavigationControls } from './NavigationControls';
+import { NavigationControls, RecenterButton } from './NavigationControls';
 import { Speed } from './Speed';
 import { StatusBar } from './StatusBar';
 import { UpcomingSteps } from './UpcomingSteps';
@@ -19,18 +22,18 @@ import { useNavigationMuted } from './useNavigationMuted';
 import { useNavigationView } from './useNavigationView';
 import { useWakeLock } from './useWakeLock';
 
-/** the arrow of the navigation replaces the location dot */
-const HIDE_LOCATION_DOT = (
+/** The arrow replaces the location dot, and layers only distract the driver. */
+const HIDE_MAP_CHROME = (
   <GlobalStyles
     styles={{
       '.maplibregl-user-location-dot, .maplibregl-user-location-accuracy-circle, .user-location-heading':
         { display: 'none' },
+      [`.${MAP_BUTTONS_CLASS}`]: { display: 'none' },
     }}
   />
 );
 
-const OVERLAY_Z = 1101; // over the LayerSwitcherButton
-const LAYERS_BUTTON_SPACE = 68; // the button in the corner and gaps around it
+const OVERLAY_Z = 1101; // over the map and its controls
 
 type LayoutProps = {
   navigation: ReturnType<typeof useNavigation>;
@@ -48,6 +51,7 @@ const useStatusBarInset = () => {
 
 const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
   const { status, progress, maneuvers, routeLength, speed } = navigation;
+  const { following, recenter } = controls;
   const [showSteps, setShowSteps] = useState(false);
   useStatusBarInset();
 
@@ -89,7 +93,7 @@ const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
           sx={{
             position: 'absolute',
             right: 8,
-            bottom: STATUS_BAR_INSET + LAYERS_BUTTON_SPACE,
+            bottom: STATUS_BAR_INSET + 8,
             zIndex: OVERLAY_Z,
             pointerEvents: 'none',
           }}
@@ -98,17 +102,24 @@ const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
         </Box>
       )}
 
-      <Box
+      <Stack
         sx={{
           position: 'absolute',
           left: 8,
           bottom: STATUS_BAR_INSET + 32,
           zIndex: OVERLAY_Z,
           pointerEvents: 'none',
+          gap: 1.5,
+          alignItems: 'flex-start',
         }}
       >
         <Speed speed={speed} />
-      </Box>
+        {!following && !showSteps && (
+          <Box sx={{ pointerEvents: 'auto' }}>
+            <RecenterButton onClick={recenter} />
+          </Box>
+        )}
+      </Stack>
 
       <Box
         sx={{
@@ -178,7 +189,7 @@ export const Navigation = ({ isMobileMode }: { isMobileMode: boolean }) => {
   const Layout = isMobileMode ? MobileNavigation : DesktopNavigation;
   return (
     <>
-      {HIDE_LOCATION_DOT}
+      {HIDE_MAP_CHROME}
       <Layout
         navigation={navigation}
         controls={{ view, muted, setMuted, showOverview, following, recenter }}

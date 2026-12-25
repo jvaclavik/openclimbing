@@ -6,6 +6,7 @@ import {
   getPassedViaCount,
   getProgress,
   getTrackBearing,
+  getViaIndexAt,
   snapToTrack,
 } from '../track';
 
@@ -44,6 +45,11 @@ const track = createTrack({
 });
 
 describe('track', () => {
+  it('places a new stop between the right points', () => {
+    expect(getViaIndexAt(track, 500)).toBe(1); // before the only stop
+    expect(getViaIndexAt(track, 1500)).toBe(2);
+  });
+
   it('snaps a position to the closest place on the route', () => {
     const snap = snapToTrack(track, [14.0002, 50.005], 0, 40);
     expect(snap.offset).toBeCloseTo(14.3, 0);
