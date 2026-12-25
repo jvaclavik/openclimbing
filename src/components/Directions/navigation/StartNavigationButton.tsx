@@ -3,19 +3,21 @@ import NavigationIcon from '@mui/icons-material/Navigation';
 import { requestCompassPermission } from '../../../services/compass/compass';
 import { t } from '../../../services/intl';
 import { useDirectionsContext } from '../DirectionsContext';
+import { unlockChime } from './chime';
 import { speak } from './speech';
-import { useNavigationMuted } from './useNavigationMuted';
+import { useNavigationSound } from './useNavigationSound';
 
 export const StartNavigationButton = () => {
   const { result, loading, setNavigating } = useDirectionsContext();
-  const [muted] = useNavigationMuted();
+  const [sound] = useNavigationSound();
 
   if (!result?.instructions?.length) return null;
 
   const handleClick = () => {
-    // iOS allows both only when started by a user gesture
+    // iOS allows all of them only when started by a user gesture
     requestCompassPermission();
-    if (!muted) speak(result.instructions[0].text);
+    if (sound === 'voice') speak(result.instructions[0].text);
+    if (sound === 'chime') unlockChime()?.catch(() => {});
     setNavigating(true);
   };
 

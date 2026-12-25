@@ -12,12 +12,14 @@ import { toHumanDistance } from '../helpers';
 import { useDirectionsContext } from '../DirectionsContext';
 import { handleRouting, showRoute } from '../routing/handleRouting';
 import { Profile, RoutingResult } from '../routing/types';
-import { getAnnouncement, roundDistance } from './announcements';
+import { getAnnouncement, roundDistance, shouldChime } from './announcements';
+import { playChime } from './chime';
 import { speak, stopSpeaking } from './speech';
 import {
   createTrack,
   getApproachBearing,
   getPassedViaCount,
+  getPointAt,
   getProgress,
   getTrackBearing,
   isFinish,
@@ -26,7 +28,9 @@ import {
   snapToTrack,
   Track,
 } from './track';
-import { useFollowCamera } from './useFollowCamera';
+import { UserPlace, useFollowCamera } from './useFollowCamera';
+import { getGlideDuration, movePoint } from './glide';
+import { NavigationSound } from './useNavigationSound';
 import { NavigationView } from './useNavigationView';
 import { getCourse, getUserBearing, isCompassUsed } from './userBearing';
 
@@ -54,6 +58,7 @@ type Session = {
   bearing: number | null;
   course: number | null;
   speed: number;
+  lastPositionAt: number | null;
   spoken: Set<string>;
   /** set while a new route is being looked for */
   rerouting?: AbortController;
@@ -70,6 +75,7 @@ const createSession = (result: RoutingResult): Session => ({
   bearing: null,
   course: null,
   speed: 0,
+  lastPositionAt: null,
   spoken: new Set(),
   arrived: false,
 });
@@ -102,6 +108,38 @@ const isArrived = (
   );
 };
 
+/**
+ * Where the user will be when the next position comes. The arrow gets there
+ * just in time, instead of being always one position late.
+ */
+const getPlaceAhead = (
+  { track, bearing, course, speed }: Session,
+  position: LonLat,
+  along: number | null,
+  duration: number,
+): UserPlace => {
+  const meters = (speed * duration) / 1000;
+  if (along === null) {
+    return {
+      center: movePoint(position, course, meters),
+      bearing,
+      course,
+      speed,
+    };
+  }
+  const ahead = Math.min(track.length, along + meters);
+  const route = getTrackBearing(track, along);
+  const routeAhead = getTrackBearing(track, ahead);
+  return {
+    center: getPointAt(track, ahead),
+    route: { track, along: ahead },
+    // turns together with the route
+    bearing: bearing === route ? routeAhead : bearing,
+    course: course === route ? routeAhead : course,
+    speed,
+  };
+};
+
 const getTextWithDistance = (
   { next, distanceToNext }: Progress,
   isImperial: boolean,
@@ -111,14 +149,18 @@ const getTextWithDistance = (
     instruction: next.text,
   });
 
-const useAnnounce = (muted: boolean) => {
+const useAnnounce = (sound: NavigationSound) => {
   const { userSettings } = useUserSettingsContext();
-  const settingsRef = useRef({ muted, isImperial: userSettings.isImperial });
-  settingsRef.current = { muted, isImperial: userSettings.isImperial };
+  const settingsRef = useRef({ sound, isImperial: userSettings.isImperial });
+  settingsRef.current = { sound, isImperial: userSettings.isImperial };
 
   return (mode: Profile, speed: number, progress: Progress, spoken) => {
-    // must not be marked as spoken
-    if (settingsRef.current.muted) return;
+    // a silent turn must not be marked as spoken
+    if (settingsRef.current.sound === 'off') return;
+    if (settingsRef.current.sound === 'chime') {
+      if (shouldChime(mode, speed, progress, spoken)) playChime();
+      return;
+    }
     const kind = getAnnouncement(mode, speed, progress, spoken);
     // the arrival is announced on its own
     if (!kind) return;
@@ -131,7 +173,7 @@ const useAnnounce = (muted: boolean) => {
   };
 };
 
-export const useNavigation = (muted: boolean, view: NavigationView) => {
+export const useNavigation = (sound: NavigationSound, view: NavigationView) => {
   const { result, setResult, setNavigating } = useDirectionsContext();
   const { showToast } = useSnackbar();
   const { isImperial } = useUserSettingsContext().userSettings;
@@ -145,9 +187,9 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
   );
   const [speed, setSpeed] = useState<number | null>(null);
   const camera = useFollowCamera(mode, view);
-  const announce = useAnnounce(muted);
-  const mutedRef = useRef(muted);
-  mutedRef.current = muted;
+  const announce = useAnnounce(sound);
+  const soundRef = useRef(sound);
+  soundRef.current = sound;
 
   const reroute = async (position: LonLat) => {
     const session = sessionRef.current;
@@ -167,6 +209,7 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
         bearing: session.bearing,
         course: session.course,
         speed: session.speed,
+        lastPositionAt: session.lastPositionAt,
         lastReroute: session.lastReroute,
       };
       setResult(newResult);
@@ -201,11 +244,22 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
       last: session.bearing,
     });
     session.course = getCourse({ ...direction, last: session.course });
-    const { bearing, course } = session;
+    const now = Date.now();
+    const { lastPositionAt } = session;
+    const duration = getGlideDuration(lastPositionAt && now - lastPositionAt);
+    session.lastPositionAt = now;
+    camera.moveTo(
+      getPlaceAhead(
+        session,
+        position,
+        isOffRoute ? null : snap.along,
+        duration,
+      ),
+      duration,
+    );
 
     if (isOffRoute) {
       session.offRouteFixes += 1;
-      camera.moveTo({ center: position, bearing, course, speed });
       if (session.arrived) return;
       if (!session.wasOnRoute || session.offRouteFixes >= OFF_ROUTE_FIXES) {
         setStatus('offRoute');
@@ -218,7 +272,6 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
     session.along = snap.along;
     session.wasOnRoute = true;
     session.offRouteFixes = 0;
-    camera.moveTo({ center: snap.point, bearing, course, speed });
     if (session.arrived) return;
 
     const newProgress = getProgress(track, snap.along);
@@ -226,7 +279,8 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
     if (isArrived(session, newProgress, position, coords.accuracy)) {
       session.arrived = true;
       setStatus('arrived');
-      if (!mutedRef.current) speak(t('directions.navigation.arrived'));
+      if (soundRef.current === 'voice')
+        speak(t('directions.navigation.arrived'));
       return;
     }
     setStatus('onRoute');

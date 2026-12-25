@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import { getGlobalMap } from '../../../services/mapStorage';
-import { LonLat } from '../../../services/types';
 import { isMobileModeVanilla } from '../../helpers';
 import { getFeaturePanelWidth } from '../../utils/featurePanelWidth';
 import {
@@ -11,25 +10,23 @@ import {
 import { showWholeRoute } from '../routing/handleRouting';
 import { Profile, RoutingResult } from '../routing/types';
 import { STATUS_BAR_INSET } from '../consts';
+import { getGlidePlace, Glide, GlidePlace } from './glide';
 import { NavigationView } from './useNavigationView';
 
-export type UserPlace = {
-  center: LonLat;
-  /** where the user looks, shown by the arrow */
-  bearing: number;
+/** `bearing` is where the user looks, shown by the arrow */
+export type UserPlace = GlidePlace & {
   /** where the user goes, the map is turned there */
   course: number;
   speed: number;
 };
 
-const ARROW_SIZE = 36;
+const ARROW_SIZE = 44;
 const ARROW = `
   <svg width="${ARROW_SIZE}" height="${ARROW_SIZE}" viewBox="0 0 44 44" style="display:block">
     <circle cx="22" cy="22" r="20" fill="#fff" stroke="rgba(0,0,0,.25)"/>
     <path d="M22 7 L33 33 L22 27 L11 33 Z" fill="#1a73e8"/>
   </svg>`;
 
-const FOLLOW_DURATION = 1000;
 const VIEW_CHANGE_DURATION = 250;
 const RECENTER_DURATION = 350;
 const PREVIEW_DURATION = 350;
@@ -42,6 +39,7 @@ const createMarker = () => {
     element,
     rotationAlignment: 'map',
     pitchAlignment: 'map',
+    subpixelPositioning: true, // whole pixels would shake it
   });
 };
 
@@ -55,8 +53,10 @@ const getPitch = ({ is3d }: NavigationView) => (is3d ? 45 : 0);
 const followPlace = (
   mode: Profile,
   view: NavigationView,
-  { center, course, speed }: Omit<UserPlace, 'bearing'>,
-  duration = FOLLOW_DURATION,
+  { center, course, speed }: Pick<UserPlace, 'center' | 'course' | 'speed'>,
+  duration: number,
+  /** the same speed all the way, as the arrow moves */
+  isLinear = false,
 ) => {
   const map = getGlobalMap();
   map?.easeTo({
@@ -71,10 +71,72 @@ const followPlace = (
       map.getContainer().clientHeight * (view.isNorthUp ? 0.04 : 0.2),
     ],
     duration,
-    // positions come every second, so a linear move is continuous
-    ...(duration === FOLLOW_DURATION ? { easing: (x: number) => x } : {}),
+    ...(isLinear ? { easing: (x: number) => x } : {}),
     essential: true,
   });
+};
+
+/** The arrow, which moves continuously between the positions. */
+const useArrow = () => {
+  const markerRef = useRef<maplibregl.Marker>();
+  const glideRef = useRef<Glide>();
+  const frameRef = useRef<number>();
+
+  const draw = useCallback(() => {
+    const now = performance.now();
+    const { center, bearing } = getGlidePlace(glideRef.current, now);
+    markerRef.current.setLngLat(center).setRotation(bearing);
+    const { start, duration } = glideRef.current;
+    frameRef.current =
+      now < start + duration ? requestAnimationFrame(draw) : undefined;
+  }, []);
+
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frameRef.current);
+      markerRef.current?.remove();
+    },
+    [],
+  );
+
+  const glideTo = useCallback(
+    (map: maplibregl.Map, to: GlidePlace, duration: number) => {
+      const start = performance.now();
+      const from = glideRef.current
+        ? getGlidePlace(glideRef.current, start)
+        : to;
+      glideRef.current = { from, to, start, duration };
+      const isFirst = !markerRef.current;
+      markerRef.current ??= createMarker();
+      cancelAnimationFrame(frameRef.current);
+      draw();
+      if (isFirst) markerRef.current.addTo(map);
+    },
+    [draw],
+  );
+
+  const turnTo = useCallback((bearing: number) => {
+    const glide = glideRef.current;
+    if (!glide) return;
+    glideRef.current = {
+      ...glide,
+      from: { ...glide.from, bearing },
+      to: { ...glide.to, bearing },
+    };
+    markerRef.current.setRotation(bearing);
+  }, []);
+
+  /** Where the arrow is going to be, and how long it will still move then. */
+  const getAhead = useCallback((ms: number) => {
+    const glide = glideRef.current;
+    const time = performance.now() + ms;
+    return {
+      center: getGlidePlace(glide, time).center,
+      rest: glide.start + glide.duration - time,
+    };
+  }, []);
+
+  return { glideTo, turnTo, getAhead };
 };
 
 /** Arrow with the user's place and a camera following it until a map gesture. */
@@ -84,9 +146,27 @@ export const useFollowCamera = (mode: Profile, view: NavigationView) => {
   /** a turn ahead is shown, the camera returns when it ends */
   const previewingRef = useRef(false);
   const placeRef = useRef<UserPlace>();
-  const markerRef = useRef<maplibregl.Marker>();
+  const { glideTo, turnTo, getAhead } = useArrow();
   const viewRef = useRef(view);
-  const viewChangedAtRef = useRef(0);
+  const catchUpTimerRef = useRef<number>();
+  const catchUpEndRef = useRef(0);
+
+  /** Quickly gets above the moving arrow and goes on with it. */
+  const catchUp = useCallback(
+    (duration: number) => {
+      const place = placeRef.current;
+      const { center, rest } = getAhead(duration);
+      followPlace(mode, viewRef.current, { ...place, center }, duration);
+      catchUpEndRef.current = Date.now() + duration;
+      window.clearTimeout(catchUpTimerRef.current);
+      if (rest <= 0) return;
+      catchUpTimerRef.current = window.setTimeout(() => {
+        if (!followingRef.current) return;
+        followPlace(mode, viewRef.current, placeRef.current, rest, true);
+      }, duration);
+    },
+    [getAhead, mode],
+  );
 
   useEffect(() => {
     const map = getGlobalMap();
@@ -103,7 +183,7 @@ export const useFollowCamera = (mode: Profile, view: NavigationView) => {
     return () => {
       map?.off('move', onMove);
       previewingRef.current = false;
-      markerRef.current?.remove();
+      window.clearTimeout(catchUpTimerRef.current);
       // instantly, a pitched map would turn the 3D terrain on
       map?.jumpTo({ pitch: 0, bearing: 0 });
       resumeTerrain3d();
@@ -113,11 +193,10 @@ export const useFollowCamera = (mode: Profile, view: NavigationView) => {
   const { is3d, isNorthUp } = view;
   useEffect(() => {
     viewRef.current = { is3d, isNorthUp };
-    viewChangedAtRef.current = Date.now();
     const place = placeRef.current;
     if (!place) return;
     if (followingRef.current) {
-      followPlace(mode, viewRef.current, place, VIEW_CHANGE_DURATION);
+      catchUp(VIEW_CHANGE_DURATION);
       return;
     }
     getGlobalMap()?.easeTo({
@@ -126,47 +205,29 @@ export const useFollowCamera = (mode: Profile, view: NavigationView) => {
       duration: VIEW_CHANGE_DURATION,
       essential: true,
     });
-  }, [mode, is3d, isNorthUp]);
+  }, [catchUp, is3d, isNorthUp]);
 
   const moveTo = useCallback(
-    (place: UserPlace) => {
+    (place: UserPlace, duration: number) => {
       const map = getGlobalMap();
       if (!map) return;
-      const isFirst = !markerRef.current;
-      markerRef.current ??= createMarker();
-      markerRef.current.setLngLat(place.center).setRotation(place.bearing);
-      if (isFirst) markerRef.current.addTo(map);
-
+      glideTo(map, place, duration);
       placeRef.current = place;
       if (!followingRef.current) return;
       // a new position must not slow down the change of the view
-      const isChangingView =
-        Date.now() - viewChangedAtRef.current < VIEW_CHANGE_DURATION;
-      followPlace(
-        mode,
-        viewRef.current,
-        place,
-        isChangingView ? VIEW_CHANGE_DURATION : FOLLOW_DURATION,
-      );
+      const catchUpRest = catchUpEndRef.current - Date.now();
+      if (catchUpRest > 0) catchUp(catchUpRest);
+      else followPlace(mode, viewRef.current, place, duration, true);
     },
-    [mode],
+    [catchUp, glideTo, mode],
   );
-
-  /** Turns only the arrow by the compass, the map would move all the time. */
-  const turnTo = useCallback((bearing: number) => {
-    if (!placeRef.current) return;
-    markerRef.current?.setRotation(bearing);
-    placeRef.current = { ...placeRef.current, bearing };
-  }, []);
 
   const recenter = useCallback(() => {
     previewingRef.current = false;
     followingRef.current = true;
     setFollowing(true);
-    if (placeRef.current) {
-      followPlace(mode, viewRef.current, placeRef.current, RECENTER_DURATION);
-    }
-  }, [mode]);
+    if (placeRef.current) catchUp(RECENTER_DURATION);
+  }, [catchUp]);
 
   /** Shows a turn ahead as when coming to it, null returns to the user. */
   const preview = useCallback(
@@ -194,10 +255,21 @@ export const useFollowCamera = (mode: Profile, view: NavigationView) => {
     followingRef.current = false;
     setFollowing(false);
     const padding = isMobileModeVanilla()
-      ? { left: 40, right: 70, top: 110, bottom: STATUS_BAR_INSET + 60 }
-      : { left: getFeaturePanelWidth() + 60, right: 60, top: 110, bottom: 60 };
+      ? {
+          left: 40,
+          right: 70,
+          top: 110,
+          bottom: STATUS_BAR_INSET + 60,
+        }
+      : {
+          left: getFeaturePanelWidth() + 60,
+          right: 60,
+          top: 110,
+          bottom: 60,
+        };
     showWholeRoute(result, { padding, bearing: 0, pitch: 0 });
   }, []);
 
+  // the compass turns only the arrow, the map would move all the time
   return { following, moveTo, turnTo, recenter, preview, showOverview };
 };

@@ -4,9 +4,11 @@ import { Button, Stack, ToggleButton } from '@mui/material';
 import CropFreeIcon from '@mui/icons-material/CropFree';
 import ExploreIcon from '@mui/icons-material/Explore';
 import MyLocationIcon from '@mui/icons-material/MyLocation';
+import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
 import VolumeOffIcon from '@mui/icons-material/VolumeOff';
 import VolumeUpIcon from '@mui/icons-material/VolumeUp';
 import { t } from '../../../services/intl';
+import { NavigationSound } from './useNavigationSound';
 import { useNavigationView } from './useNavigationView';
 
 const Box = styled(Stack)`
@@ -66,10 +68,16 @@ export const RecenterButton = ({ onClick }: { onClick: () => void }) => (
   </Button>
 );
 
+const SOUND_ICONS: Record<NavigationSound, typeof VolumeUpIcon> = {
+  voice: VolumeUpIcon,
+  chime: NotificationsNoneIcon,
+  off: VolumeOffIcon,
+};
+
 type Props = {
   view: ReturnType<typeof useNavigationView>;
-  muted: boolean;
-  toggleMuted: () => void;
+  sound: NavigationSound;
+  changeSound: () => void;
   showOverview: () => void;
   following: boolean;
   recenter: () => void;
@@ -77,9 +85,10 @@ type Props = {
 };
 
 export const NavigationControls = (props: Props) => {
-  const { view, muted, toggleMuted, showOverview, isRow } = props;
+  const { view, sound, changeSound, showOverview, isRow } = props;
   const { following, recenter } = props;
   const { is3d, setIs3d, isNorthUp, setIsNorthUp } = view;
+  const SoundIcon = SOUND_ICONS[sound];
   const direction = isRow ? 'row' : 'column';
 
   return (
@@ -117,14 +126,10 @@ export const NavigationControls = (props: Props) => {
           <CropFreeIcon />
         </Control>
         <Control
-          label={
-            muted
-              ? t('directions.navigation.unmute')
-              : t('directions.navigation.mute')
-          }
-          onClick={toggleMuted}
+          label={t(`directions.navigation.sound_${sound}`)}
+          onClick={changeSound}
         >
-          {muted ? <VolumeOffIcon /> : <VolumeUpIcon />}
+          <SoundIcon />
         </Control>
       </Box>
       {isRow && !following && <RecenterButton onClick={recenter} />}
