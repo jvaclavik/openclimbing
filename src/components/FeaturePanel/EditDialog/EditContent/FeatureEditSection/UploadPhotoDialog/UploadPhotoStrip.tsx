@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import {
   Box,
+  Button,
   ButtonBase,
   CircularProgress,
+  Collapse,
   IconButton,
   Stack,
   Tooltip,
@@ -12,6 +14,7 @@ import AddPhotoAlternateOutlined from '@mui/icons-material/AddPhotoAlternateOutl
 import CheckCircle from '@mui/icons-material/CheckCircle';
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
 import ChevronRight from '@mui/icons-material/ChevronRight';
+import ExpandMore from '@mui/icons-material/ExpandMore';
 import { t } from '../../../../../../services/intl';
 import { markEditDialogForResume } from '../../../../../../services/wikimedia/auth/oauthFlow';
 import type { ReviewPhoto } from './useUploadDialogState';
@@ -102,40 +105,32 @@ const MoveButton: React.FC<{
   </Tooltip>
 );
 
-const AddPhotosTile: React.FC<{
+const AddPhotosButton: React.FC<{
   isAdding: boolean;
   onAddFiles: (files: File[]) => void;
 }> = ({ isAdding, onAddFiles }) => (
-  <Tooltip title={t('uploaddialog.add_photos')}>
-    <ButtonBase
-      component="label"
-      onClick={() => markEditDialogForResume()}
-      aria-label={t('uploaddialog.add_photos')}
-      sx={{
-        ...thumbSx,
-        color: 'text.secondary',
-        border: '1px dashed',
-        borderColor: 'divider',
+  <Button
+    component="label"
+    size="small"
+    onClick={() => markEditDialogForResume()}
+    startIcon={
+      isAdding ? <CircularProgress size={16} /> : <AddPhotoAlternateOutlined />
+    }
+    sx={{ ml: 'auto' }}
+  >
+    {t('uploaddialog.add_photos')}
+    <input
+      type="file"
+      hidden
+      multiple
+      accept="image/*,.heic,.heif"
+      onChange={(e) => {
+        const files = Array.from(e.target.files ?? []);
+        e.target.value = '';
+        if (files.length) onAddFiles(files);
       }}
-    >
-      {isAdding ? (
-        <CircularProgress size={24} />
-      ) : (
-        <AddPhotoAlternateOutlined />
-      )}
-      <input
-        type="file"
-        hidden
-        multiple
-        accept="image/*,.heic,.heif"
-        onChange={(e) => {
-          const files = Array.from(e.target.files ?? []);
-          e.target.value = '';
-          if (files.length) onAddFiles(files);
-        }}
-      />
-    </ButtonBase>
-  </Tooltip>
+    />
+  </Button>
 );
 
 type ThumbProps = {
@@ -235,7 +230,10 @@ type Props = {
   onAddFiles: (files: File[]) => void;
 };
 
-/** Photos in the upload order – click to edit, drag to reorder. */
+/**
+ * Collapsed by default. Shows photos in the upload order – click to edit, drag
+ * to reorder.
+ */
 export const UploadPhotoStrip: React.FC<Props> = ({
   photos,
   currentIndex,
@@ -246,6 +244,7 @@ export const UploadPhotoStrip: React.FC<Props> = ({
   onMove,
   onAddFiles,
 }) => {
+  const [expanded, setExpanded] = useState(false);
   const [draggedId, setDraggedId] = useState<number | null>(null);
 
   // the dragged photo moves right away, so the result is visible before drop
@@ -255,42 +254,66 @@ export const UploadPhotoStrip: React.FC<Props> = ({
   };
 
   return (
-    <Stack spacing={1}>
-      <Box
-        onDragOver={(e) => {
-          if (draggedId !== null) e.preventDefault();
-        }}
-        onDrop={(e) => {
-          if (draggedId !== null) e.preventDefault();
-        }}
-        sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}
-      >
-        {photos.map((photo, index) => (
-          <PhotoThumb
-            key={photo.id}
-            photo={photo}
-            index={index}
-            total={photos.length}
-            selected={index === currentIndex}
-            uploaded={index < uploadedCount}
-            disabled={disabled}
-            canMoveEarlier={index > uploadedCount}
-            dragged={photo.id === draggedId}
-            onSelect={onSelect}
-            onMove={onMove}
-            setDraggedId={setDraggedId}
-            onDraggedOver={() => moveDraggedTo(index)}
-          />
-        ))}
+    <div>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap' }}>
+        {photos.length > 1 && (
+          <Button
+            size="small"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((prev) => !prev)}
+            startIcon={
+              <ExpandMore
+                sx={{
+                  transform: expanded ? 'none' : 'rotate(-90deg)',
+                  transition: 'transform 0.2s',
+                }}
+              />
+            }
+          >
+            {t('uploaddialog.photo_order')}
+          </Button>
+        )}
         {!disabled && (
-          <AddPhotosTile isAdding={isAdding} onAddFiles={onAddFiles} />
+          <AddPhotosButton isAdding={isAdding} onAddFiles={onAddFiles} />
         )}
       </Box>
-      {photos.length > 1 && !disabled && (
-        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-          {t('uploaddialog.reorder_hint')}
-        </Typography>
-      )}
-    </Stack>
+      <Collapse in={expanded && photos.length > 1} unmountOnExit>
+        {/* padding, so that Collapse doesn't cut the outline of a thumb */}
+        <Stack spacing={1} sx={{ p: 0.5, pt: 1 }}>
+          <Box
+            onDragOver={(e) => {
+              if (draggedId !== null) e.preventDefault();
+            }}
+            onDrop={(e) => {
+              if (draggedId !== null) e.preventDefault();
+            }}
+            sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}
+          >
+            {photos.map((photo, index) => (
+              <PhotoThumb
+                key={photo.id}
+                photo={photo}
+                index={index}
+                total={photos.length}
+                selected={index === currentIndex}
+                uploaded={index < uploadedCount}
+                disabled={disabled}
+                canMoveEarlier={index > uploadedCount}
+                dragged={photo.id === draggedId}
+                onSelect={onSelect}
+                onMove={onMove}
+                setDraggedId={setDraggedId}
+                onDraggedOver={() => moveDraggedTo(index)}
+              />
+            ))}
+          </Box>
+          {!disabled && (
+            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+              {t('uploaddialog.reorder_hint')}
+            </Typography>
+          )}
+        </Stack>
+      </Collapse>
+    </div>
   );
 };

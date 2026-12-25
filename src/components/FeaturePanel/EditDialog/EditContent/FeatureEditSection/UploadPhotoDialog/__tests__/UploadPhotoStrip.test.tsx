@@ -18,7 +18,7 @@ const photos = [1, 2, 3].map((id) => ({
   prepared: { file: new File(['x'], `${id}.jpg`) },
 })) as ReviewPhoto[];
 
-const setup = (uploadedCount = 0, currentIndex = 1) => {
+const setup = (uploadedCount = 0, expand = true) => {
   const props = {
     onSelect: jest.fn(),
     onMove: jest.fn(),
@@ -27,13 +27,16 @@ const setup = (uploadedCount = 0, currentIndex = 1) => {
   render(
     <UploadPhotoStrip
       photos={photos}
-      currentIndex={currentIndex}
+      currentIndex={1}
       uploadedCount={uploadedCount}
       disabled={false}
       isAdding={false}
       {...props}
     />,
   );
+  if (expand) {
+    fireEvent.click(screen.getByText('uploaddialog.photo_order'));
+  }
   return props;
 };
 
@@ -41,6 +44,12 @@ const thumb = (position: number) =>
   screen.getByLabelText(`uploaddialog.photo_progress ${position}`);
 
 describe('UploadPhotoStrip', () => {
+  it('is collapsed by default, but photos can still be added', () => {
+    setup(0, false);
+    expect(screen.queryByLabelText(/photo_progress/)).toBeNull();
+    expect(screen.getByText('uploaddialog.add_photos')).toBeTruthy();
+  });
+
   it('moves the dragged photo over another one', () => {
     const { onMove } = setup();
     const dataTransfer = { setData: jest.fn() };

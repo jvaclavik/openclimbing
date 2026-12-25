@@ -823,6 +823,7 @@ export default {
   'uploaddialog.previous_photo': '前へ',
   'uploaddialog.next_photo': '次へ',
   'uploaddialog.add_photos': '写真を追加',
+  'uploaddialog.photo_order': '写真の順序',
   'uploaddialog.reorder_hint': 'ドラッグしてアップロード順を変更できます。',
   'uploaddialog.move_earlier': '前へ移動',
   'uploaddialog.move_later': '後ろへ移動',

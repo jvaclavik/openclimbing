@@ -923,6 +923,7 @@ export default {
   'uploaddialog.previous_photo': '上一張',
   'uploaddialog.next_photo': '下一張',
   'uploaddialog.add_photos': '新增更多照片',
+  'uploaddialog.photo_order': '照片順序',
   'uploaddialog.reorder_hint': '拖曳照片可變更上傳順序。',
   'uploaddialog.move_earlier': '前移',
   'uploaddialog.move_later': '後移',

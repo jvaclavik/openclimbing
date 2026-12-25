@@ -950,6 +950,7 @@ export default {
   'uploaddialog.previous_photo': 'Попереднє',
   'uploaddialog.next_photo': 'Наступне',
   'uploaddialog.add_photos': 'Додати ще фото',
+  'uploaddialog.photo_order': 'Порядок фото',
   'uploaddialog.reorder_hint': 'Перетягніть фото, щоб змінити порядок завантаження.',
   'uploaddialog.move_earlier': 'Перемістити раніше',
   'uploaddialog.move_later': 'Перемістити пізніше',

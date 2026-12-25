@@ -882,6 +882,7 @@ export default {
   'uploaddialog.previous_photo': 'Předchozí',
   'uploaddialog.next_photo': 'Další',
   'uploaddialog.add_photos': 'Přidat další fotky',
+  'uploaddialog.photo_order': 'Pořadí fotek',
   'uploaddialog.reorder_hint': 'Přetažením změníš pořadí nahrávání.',
   'uploaddialog.move_earlier': 'Posunout dopředu',
   'uploaddialog.move_later': 'Posunout dozadu',

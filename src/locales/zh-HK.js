@@ -924,6 +924,7 @@ export default {
   'uploaddialog.previous_photo': '上一張',
   'uploaddialog.next_photo': '下一張',
   'uploaddialog.add_photos': '新增更多相片',
+  'uploaddialog.photo_order': '相片次序',
   'uploaddialog.reorder_hint': '拖曳相片可更改上載次序。',
   'uploaddialog.move_earlier': '前移',
   'uploaddialog.move_later': '後移',

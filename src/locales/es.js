@@ -943,6 +943,7 @@ export default {
   'uploaddialog.previous_photo': 'Anterior',
   'uploaddialog.next_photo': 'Siguiente',
   'uploaddialog.add_photos': 'Añadir más fotos',
+  'uploaddialog.photo_order': 'Orden de las fotos',
   'uploaddialog.reorder_hint': 'Arrastra las fotos para cambiar el orden de subida.',
   'uploaddialog.move_earlier': 'Mover antes',
   'uploaddialog.move_later': 'Mover después',
