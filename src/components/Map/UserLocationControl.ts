@@ -8,9 +8,10 @@ import {
   requestCompassPermission,
   subscribeCompass,
 } from '../../services/compass/compass';
-import { createHeadingBeam } from './createHeadingBeam';
+import { createHeadingArrow } from './createHeadingArrow';
 
 const BUTTON_CLASS = 'maplibregl-ctrl-geolocate';
+const DOT_RADIUS = 9;
 const MIN_SPEED = 1.5; // m/s, the direction from GPS is random when standing
 
 /**
@@ -21,11 +22,11 @@ const MIN_SPEED = 1.5; // m/s, the direction from GPS is random when standing
  * flight to the location is one. As the GPS sends a more accurate position
  * every second or so, the map kept jumping back.
  *
- * The dot has a beam in the direction from the compass, or from the movement
+ * The dot has an arrow in the direction from the compass, or from the movement
  * on devices without it.
  */
 export class UserLocationControl extends maplibregl.GeolocateControl {
-  private beam?: maplibregl.Marker;
+  private arrow?: maplibregl.Marker;
   private hasCompass = false;
   private unsubscribeCompass?: () => void;
 
@@ -36,8 +37,8 @@ export class UserLocationControl extends maplibregl.GeolocateControl {
       trackUserLocation: true,
     });
     this.on('geolocate', this.handlePosition);
-    this.on('trackuserlocationend', this.hideBeamWhenOff);
-    this.on('error', this.hideBeamWhenOff);
+    this.on('trackuserlocationend', this.hideArrowWhenOff);
+    this.on('error', this.hideArrowWhenOff);
   }
 
   onAdd(map: MaplibreMap) {
@@ -51,7 +52,7 @@ export class UserLocationControl extends maplibregl.GeolocateControl {
   }
 
   onRemove() {
-    this.hideBeam();
+    this.hideArrow();
     this._map?.off('move', this.handleMove);
     super.onRemove();
   }
@@ -68,40 +69,40 @@ export class UserLocationControl extends maplibregl.GeolocateControl {
 
   private handlePosition = ({ coords }: GeolocatePositionEvent) => {
     if (!this._map || this._watchState === 'OFF') return;
-    this.beam ??= new maplibregl.Marker({
-      element: createHeadingBeam('user-location-heading'),
+    this.arrow ??= new maplibregl.Marker({
+      element: createHeadingArrow('user-location-heading', DOT_RADIUS + 3),
       rotationAlignment: 'map',
       pitchAlignment: 'map',
     });
-    this.beam.setLngLat([coords.longitude, coords.latitude]);
+    this.arrow.setLngLat([coords.longitude, coords.latitude]);
     this.unsubscribeCompass ??= subscribeCompass((heading) => {
       this.hasCompass = true;
-      this.showBeam(heading);
+      this.showArrow(heading);
     });
     if (this.hasCompass) return;
 
     const isMoving = coords.speed >= MIN_SPEED;
     // when the user stops, the last direction stays
     if (isMoving && Number.isFinite(coords.heading)) {
-      this.showBeam(coords.heading);
+      this.showArrow(coords.heading);
     }
   };
 
-  private showBeam(heading: number) {
-    this.beam.setRotation(heading);
-    if (!this.beam.getElement().isConnected) this.beam.addTo(this._map);
+  private showArrow(heading: number) {
+    this.arrow.setRotation(heading);
+    if (!this.arrow.getElement().isConnected) this.arrow.addTo(this._map);
   }
 
-  private hideBeamWhenOff = () => {
+  private hideArrowWhenOff = () => {
     // it "ends" also when the camera is released, but the dot stays
-    if (this._watchState === 'OFF') this.hideBeam();
+    if (this._watchState === 'OFF') this.hideArrow();
   };
 
-  private hideBeam() {
+  private hideArrow() {
     this.unsubscribeCompass?.();
     this.unsubscribeCompass = undefined;
     this.hasCompass = false;
-    this.beam?.remove();
+    this.arrow?.remove();
   }
 
   private releaseCamera() {

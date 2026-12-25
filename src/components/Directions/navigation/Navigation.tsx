@@ -69,6 +69,7 @@ const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
         }}
       >
         <ManeuverBanner
+          isCompact
           status={status}
           progress={progress}
           maneuvers={maneuvers}
@@ -130,13 +131,18 @@ const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
           bottom: STATUS_BAR_MARGIN,
           height: STATUS_BAR_HEIGHT,
           zIndex: 1200,
-          borderRadius: '20px',
+          borderRadius: '16px',
           overflow: 'hidden',
           boxShadow: '0 4px 16px rgba(0, 0, 0, 0.25)',
           backgroundColor: 'background.paper',
         }}
       >
-        <StatusBar progress={progress} routeLength={routeLength} onEnd={end} />
+        <StatusBar
+          isCompact
+          progress={progress}
+          routeLength={routeLength}
+          onEnd={end}
+        />
       </Box>
     </>
   );

@@ -6,9 +6,19 @@ import { getArrivalTime, toHumanDistance, toHumanTime } from '../helpers';
 import { Stats } from '../Stats';
 import { Progress } from './track';
 
-type Props = { progress: Progress; routeLength: number; onEnd: () => void };
+type Props = {
+  isCompact?: boolean;
+  progress: Progress;
+  routeLength: number;
+  onEnd: () => void;
+};
 
-export const StatusBar = ({ progress, routeLength, onEnd }: Props) => {
+export const StatusBar = ({
+  progress,
+  routeLength,
+  onEnd,
+  isCompact,
+}: Props) => {
   const { isImperial } = useUserSettingsContext().userSettings;
   const { remainingTime, remainingDistance } = progress;
   const done = routeLength ? 1 - remainingDistance / routeLength : 0;
@@ -19,16 +29,21 @@ export const StatusBar = ({ progress, routeLength, onEnd }: Props) => {
         variant="determinate"
         value={done * 100}
         aria-hidden
-        sx={{ height: 4 }}
+        sx={{ height: isCompact ? 3 : 4 }}
       />
       <Stack
         direction="row"
         spacing={2}
-        sx={{ px: 2, height: 84, alignItems: 'center' }}
+        sx={{
+          pl: isCompact ? 1.5 : 2,
+          pr: isCompact ? 1 : 2,
+          height: isCompact ? 55 : 84,
+          alignItems: 'center',
+        }}
       >
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Stats
-            isLarge
+            isLarge={!isCompact}
             stats={[
               [t('directions.result.arrival'), getArrivalTime(remainingTime)],
               [t('directions.result.time'), toHumanTime(remainingTime)],
@@ -43,7 +58,12 @@ export const StatusBar = ({ progress, routeLength, onEnd }: Props) => {
           variant="contained"
           color="error"
           onClick={onEnd}
-          sx={{ borderRadius: '14px', px: 2.25, height: 52, flexShrink: 0 }}
+          sx={{
+            borderRadius: isCompact ? '12px' : '14px',
+            px: 2,
+            height: isCompact ? 40 : 52,
+            flexShrink: 0,
+          }}
         >
           {t('directions.navigation.end')}
         </Button>

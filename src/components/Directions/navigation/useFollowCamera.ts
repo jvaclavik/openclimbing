@@ -3,7 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import { getGlobalMap } from '../../../services/mapStorage';
 import { getTurn } from '../../../services/compass/angles';
 import { subscribeCompass } from '../../../services/compass/compass';
-import { createHeadingBeam } from '../../Map/createHeadingBeam';
+import { createHeadingArrow } from '../../Map/createHeadingArrow';
 import { LonLat } from '../../../services/types';
 import { isMobileModeVanilla } from '../../helpers';
 import { getFeaturePanelWidth } from '../../utils/featurePanelWidth';
@@ -18,8 +18,9 @@ import { NavigationView } from './useNavigationView';
 
 export type UserPlace = { center: LonLat; bearing: number; speed: number };
 
+const ARROW_SIZE = 36;
 const ARROW = `
-  <svg width="44" height="44" viewBox="0 0 44 44" style="display:block">
+  <svg width="${ARROW_SIZE}" height="${ARROW_SIZE}" viewBox="0 0 44 44" style="display:block">
     <circle cx="22" cy="22" r="20" fill="#fff" stroke="rgba(0,0,0,.25)"/>
     <path d="M22 7 L33 33 L22 27 L11 33 Z" fill="#1a73e8"/>
   </svg>`;
@@ -43,10 +44,7 @@ const createMarker = () => {
 /** Where the user looks, it may differ from the direction of travel. */
 const createLookMarker = () =>
   new maplibregl.Marker({
-    element: createHeadingBeam('navigation-heading', {
-      scale: 1.6,
-      hasArrow: false,
-    }),
+    element: createHeadingArrow('navigation-heading', ARROW_SIZE / 2 + 1),
     rotationAlignment: 'map',
     pitchAlignment: 'map',
   });
@@ -123,7 +121,7 @@ export const useFollowCamera = (mode: Profile, view: NavigationView) => {
       lookMarkerRef.current.setRotation(heading).setLngLat(place.center);
       if (!isFirst) return;
       lookMarkerRef.current.addTo(map);
-      markerRef.current?.addTo(map); // keep the arrow above the beam
+      markerRef.current?.addTo(map); // keep the user's place on the top
     });
     return () => {
       unsubscribe();
@@ -202,7 +200,7 @@ export const useFollowCamera = (mode: Profile, view: NavigationView) => {
     followingRef.current = false;
     setFollowing(false);
     const padding = isMobileModeVanilla()
-      ? { left: 40, right: 70, top: 170, bottom: STATUS_BAR_INSET + 60 }
+      ? { left: 40, right: 70, top: 110, bottom: STATUS_BAR_INSET + 60 }
       : { left: getFeaturePanelWidth() + 60, right: 60, top: 110, bottom: 60 };
     showWholeRoute(result, { padding, bearing: 0, pitch: 0 });
   }, []);

@@ -60,7 +60,7 @@ export const RecenterButton = ({ onClick }: { onClick: () => void }) => (
     variant="contained"
     startIcon={<MyLocationIcon />}
     onClick={onClick}
-    sx={{ height: 52, px: 2.5, borderRadius: '16px', boxShadow: 4 }}
+    sx={{ height: 48, px: 2, borderRadius: '16px', boxShadow: 4 }}
   >
     {t('directions.navigation.recenter')}
   </Button>
