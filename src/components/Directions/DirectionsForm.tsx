@@ -1,243 +1,179 @@
-import { Option } from '../SearchBox/types';
-import { RoutingResult } from './routing/types';
-import { CloseButton } from './helpers';
-import React, { useEffect, useMemo, useState } from 'react';
-import { StyledPaper } from './Result';
-import { Box, Button, Stack } from '@mui/material';
-import { ModeToggler } from './ModeToggler';
-import { DirectionsAutocomplete } from './DirectionsAutocomplete';
-import { t } from '../../services/intl';
-import SearchIcon from '@mui/icons-material/Search';
-import { getDirectionsCoordsOption } from '../SearchBox/options/coords';
-import { useMapStateContext } from '../utils/MapStateContext';
-import { useDirectionsContext } from './DirectionsContext';
+import React from 'react';
+import styled from '@emotion/styled';
+import { Box, Button, IconButton, LinearProgress, Stack } from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
 import ControlPointIcon from '@mui/icons-material/ControlPoint';
-import {
-  useGetOnSubmitFactory,
-  useReactToUrl,
-  useUpdatePoint,
-} from './useGetOnSubmit';
-import {
-  moveElementToIndex,
-  toInsertIndexAfterRemove,
-} from '../FeaturePanel/Climbing/utils/array';
-import { useDragItems } from '../utils/useDragItems';
-import { DragHandler } from '../utils/DragHandler';
+import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
+import SearchIcon from '@mui/icons-material/Search';
+import SwapVertIcon from '@mui/icons-material/SwapVert';
+import { t } from '../../services/intl';
+import { Option } from '../SearchBox/types';
+import { HighlightedDropzoneHorizontal } from '../utils/useDragItems';
+import { DirectionsAutocomplete } from './DirectionsAutocomplete';
+import { useDirectionsContext } from './DirectionsContext';
+import { CloseButton } from './helpers';
+import { ModeToggler } from './ModeToggler';
+import { getFilledPoints, isRoutable } from './pointsHelpers';
+import { StyledPaper } from './Result';
+import { RoutingResult } from './routing/types';
+import { usePointerReorder } from './usePointerReorder';
+import { usePointsActions, useReactToUrl, useRoute } from './useGetOnSubmit';
+
+const DragHandle = styled.div`
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  width: 28px;
+  flex-shrink: 0;
+  color: ${({ theme }) => theme.palette.text.secondary};
+  cursor: grab;
+  touch-action: none;
+`;
+
+const getLabel = (index: number, count: number) => {
+  if (index === 0) return t('directions.form.start_or_click');
+  if (index === count - 1) return t('directions.form.destination');
+  return t('directions.form.stop');
+};
+
+type RowProps = {
+  point: Option | null;
+  index: number;
+  count: number;
+  handleProps: React.HTMLAttributes<HTMLElement>;
+  isDragged: boolean;
+  dropIndex: number | undefined;
+};
+
+const PointRow = ({
+  point,
+  index,
+  count,
+  handleProps,
+  isDragged,
+  dropIndex,
+}: RowProps) => {
+  const { removePoint } = usePointsActions();
+  const isRemovable = count > 2 || point != null;
+
+  return (
+    <Box sx={{ position: 'relative', opacity: isDragged ? 0.5 : 1 }}>
+      {dropIndex === index && (
+        <HighlightedDropzoneHorizontal style={{ top: -4 }} />
+      )}
+      <Stack direction="row" sx={{ alignItems: 'center' }}>
+        <DragHandle {...handleProps}>
+          <DragIndicatorIcon />
+        </DragHandle>
+        <DirectionsAutocomplete
+          value={point}
+          label={getLabel(index, count)}
+          pointIndex={index}
+        />
+        <IconButton
+          size="small"
+          aria-label={t('directions.remove_point')}
+          title={t('directions.remove_point')}
+          onClick={() => removePoint(index)}
+          sx={{ visibility: isRemovable ? 'visible' : 'hidden' }}
+        >
+          <CloseIcon fontSize="small" />
+        </IconButton>
+      </Stack>
+      {index === count - 1 && dropIndex === count && (
+        <HighlightedDropzoneHorizontal style={{ bottom: -4 }} />
+      )}
+    </Box>
+  );
+};
+
+const PointsList = () => {
+  const { points } = useDirectionsContext();
+  const { movePoint } = usePointsActions();
+  const { listRef, getHandleProps, draggedIndex, dropIndex } =
+    usePointerReorder(movePoint);
+
+  return (
+    <Stack spacing={1} ref={listRef}>
+      {points.map((point, index) => (
+        <PointRow
+          key={index}
+          point={point}
+          index={index}
+          count={points.length}
+          handleProps={getHandleProps(index)}
+          isDragged={draggedIndex === index}
+          dropIndex={dropIndex}
+        />
+      ))}
+    </Stack>
+  );
+};
 
 type Props = {
-  setResult: (result: RoutingResult) => void;
+  setResult: (result: RoutingResult | null) => void;
   hideForm: boolean;
 };
 
-const useGlobalMapClickOverride = (
-  points: Array<Option>,
-  inputs: Array<InputItem>,
-) => {
-  const { setResult, setLoading, mode } = useDirectionsContext();
-  const submitFactory = useGetOnSubmitFactory(setResult, setLoading);
-  const updatePoint = useUpdatePoint();
-
-  const { mapClickOverrideRef } = useMapStateContext();
-  useEffect(() => {
-    mapClickOverrideRef.current = (coords, label) => {
-      if (points) {
-        const coordinates = getDirectionsCoordsOption(coords, label);
-        if (!points[0]) {
-          const newPoints = updatePoint(0, coordinates);
-          submitFactory(newPoints, mode);
-        } else {
-          const newPoints = updatePoint(inputs.length - 1, coordinates);
-          submitFactory(newPoints, mode);
-        }
-      }
-    };
-
-    return () => {
-      mapClickOverrideRef.current = undefined;
-    };
-  }, [inputs, mapClickOverrideRef, mode, points, submitFactory, updatePoint]);
-};
-
-type InputItem = {
-  value: Option;
-  pointIndex: number;
-  label: string;
-};
-
-// TODO refactor this - extract member functions
-// eslint-disable-next-line max-lines-per-function
 export const DirectionsForm = ({ setResult, hideForm }: Props) => {
-  const defaultFrom = {
-    value: null,
-    pointIndex: 0,
-    label: t('directions.form.start_or_click'),
-  };
-
-  const defaultTo = useMemo(
-    () => ({
-      value: null,
-      pointIndex: 1,
-      label: t('directions.form.destination'),
-    }),
-    [],
-  );
-
-  const { loading, setLoading, mode, setMode, points, setPoints } =
-    useDirectionsContext();
-
-  const [inputs, setInputs] = useState<Array<InputItem>>([
-    defaultFrom,
-    defaultTo,
-  ]);
-
-  const {
-    handleDragStart,
-    handleDragOver,
-    handleDragEnd,
-    HighlightedDropzone,
-    draggedItem,
-    draggedOverIndex,
-  } = useDragItems<InputItem>({
-    initialItems: inputs,
-    moveItems: () => {},
-    direction: 'horizontal',
-  });
-
-  useEffect(() => {
-    const newPoints =
-      points?.map((point, index) => ({
-        value: point,
-        pointIndex: index,
-        label: t(
-          index === 0
-            ? 'directions.form.start_or_click'
-            : 'directions.form.destination',
-        ),
-      })) ?? [];
-
-    if (points?.length === 1) {
-      setInputs([...newPoints, defaultTo]);
-    }
-    if (points?.length >= 2) {
-      setInputs(newPoints);
-    }
-  }, [defaultTo, points]);
-
-  useGlobalMapClickOverride(points, inputs);
-  useReactToUrl(setMode, setPoints, setResult);
-
-  const onSubmitFactory = useGetOnSubmitFactory(setResult, setLoading);
-
-  const handleAddDestination = () => {
-    const newInputs = [...inputs, { ...defaultTo }];
-    setInputs(newInputs);
-  };
+  const { loading, mode, points, result } = useDirectionsContext();
+  const { reverse, addEmpty, changeMode } = usePointsActions();
+  const route = useRoute(setResult);
+  useReactToUrl(setResult);
 
   if (hideForm) {
     return null;
   }
+
+  // the route is found automatically, this is only for a repeated try
+  const showRetry = !loading && !result && isRoutable(points);
 
   return (
     <StyledPaper elevation={3}>
       <Stack
         direction="row"
         spacing={1}
-        sx={{
-          mb: 2,
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
+        sx={{ mb: 2, alignItems: 'center', justifyContent: 'space-between' }}
       >
-        <ModeToggler
-          value={mode}
-          setMode={setMode}
-          onChange={(newMode) => onSubmitFactory(points, newMode)}
-        />
+        <ModeToggler value={mode} onChange={changeMode} />
         <CloseButton />
       </Stack>
 
-      <Stack
-        spacing={1}
-        sx={{
-          mb: 3,
-        }}
-      >
-        {inputs.map((item, index) => {
-          const { value, label, pointIndex } = item;
-          return (
-            <Box sx={{ position: 'relative' }} key={`input-${pointIndex}`}>
-              {draggedItem != null && draggedItem.id > index && (
-                <HighlightedDropzone index={index} />
-              )}
-              <Stack
-                direction="row"
-                onDragOver={(e) => handleDragOver(e, index)}
-                sx={{
-                  alignItems: 'center',
-                }}
-              >
-                <DragHandler
-                  onDragStart={(e) => {
-                    handleDragStart(e, {
-                      id: index,
-                      content: item,
-                    });
-                  }}
-                  onDragOver={(e) => {
-                    handleDragOver(e, index);
-                  }}
-                  onDragEnd={(e) => {
-                    handleDragEnd(e);
+      <PointsList />
 
-                    const newArray = moveElementToIndex(
-                      inputs,
-                      draggedItem.id,
-                      toInsertIndexAfterRemove(
-                        draggedItem.id,
-                        draggedOverIndex,
-                      ),
-                    );
-
-                    const newPoints = newArray.map((item) => item.value);
-                    setInputs(newArray);
-                    setPoints(newPoints);
-                    onSubmitFactory(newPoints, mode);
-                  }}
-                />
-                <DirectionsAutocomplete
-                  value={value}
-                  label={label}
-                  pointIndex={index}
-                />
-              </Stack>
-              {draggedItem != null && draggedItem.id <= index && (
-                <HighlightedDropzone index={index} activeAt={index + 1} />
-              )}
-            </Box>
-          );
-        })}
-        <div>
-          <Button
-            variant="text"
-            startIcon={<ControlPointIcon />}
-            onClick={handleAddDestination}
-            size="small"
-          >
-            {t('directions.add_destination')}
-          </Button>
-        </div>
+      <Stack direction="row" sx={{ mt: 1, justifyContent: 'space-between' }}>
+        <Button
+          variant="text"
+          startIcon={<ControlPointIcon />}
+          onClick={addEmpty}
+          disabled={!isRoutable(points)}
+          size="small"
+        >
+          {t('directions.add_destination')}
+        </Button>
+        <Button
+          variant="text"
+          startIcon={<SwapVertIcon />}
+          onClick={reverse}
+          disabled={getFilledPoints(points).length === 0}
+          size="small"
+        >
+          {t('directions.reverse')}
+        </Button>
       </Stack>
 
-      <Button
-        loading={loading}
-        loadingPosition="start"
-        variant="contained"
-        fullWidth
-        startIcon={<SearchIcon />}
-        onClick={() => onSubmitFactory(points, mode)}
-      >
-        {t('directions.get_directions')}
-      </Button>
+      <Box sx={{ height: 4, mt: 1 }}>{loading && <LinearProgress />}</Box>
+
+      {showRetry && (
+        <Button
+          variant="contained"
+          fullWidth
+          startIcon={<SearchIcon />}
+          onClick={() => route(mode, getFilledPoints(points))}
+        >
+          {t('directions.get_directions')}
+        </Button>
+      )}
     </StyledPaper>
   );
 };

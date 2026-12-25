@@ -65,3 +65,10 @@ const getHumanImperial = (meters: number) => {
 
 export const toHumanDistance = (isImperial: boolean, meters: number) =>
   isImperial ? getHumanImperial(meters) : getHumanMetric(meters);
+
+export const toHumanTime = (seconds: number) => {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const minutesStr = minutes < 10 ? `0${minutes}` : minutes;
+  return hours > 0 ? `${hours}:${minutesStr} h` : `${minutes} min`;
+};

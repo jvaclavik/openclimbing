@@ -1,8 +1,9 @@
+import { useCallback, useEffect, useRef } from 'react';
+import Router, { useRouter } from 'next/router';
+import * as Sentry from '@sentry/nextjs';
 import { Option } from '../SearchBox/types';
 import { PointsTooFarError, Profile, RoutingResult } from './routing/types';
 import { type ShowToast, useSnackbar } from '../utils/SnackbarContext';
-import { useEffect, useRef } from 'react';
-import Router, { useRouter } from 'next/router';
 import { buildUrl, parseUrlParts } from './helpers';
 import {
   destroyRouting,
@@ -15,102 +16,154 @@ import { getDirectionsCoordsOption } from '../SearchBox/options/coords';
 import { getLabel } from '../../helpers/featureLabel';
 import { t } from '../../services/intl';
 import { FetchError } from '../../services/helpers';
-import * as Sentry from '@sentry/nextjs';
+import { LonLat } from '../../services/types';
+import { mapCreatedPromise } from '../../services/mapStorage';
 import { useDirectionsContext } from './DirectionsContext';
-import { updateElementOnIndex } from '../FeaturePanel/Climbing/utils/array';
-import { Setter } from '../../types';
+import {
+  EMPTY_POINTS,
+  getFilledPoints,
+  getViaIndex,
+  insertPoint,
+  isRoutable,
+  movePoint,
+  Points,
+  removePoint,
+  setPointAt,
+} from './pointsHelpers';
+import { getGrantedLocation } from './geolocation';
 
-const getRoutingFailed = (showToast: ShowToast) => {
-  return (error: unknown) => {
-    if (error instanceof PointsTooFarError) {
-      showToast(t('directions.error.too_far'), 'warning');
-    } else if (error instanceof FetchError) {
-      Sentry.captureException(error);
-      showToast(`${t('error')} code ${error.code}`, 'error');
-    } else {
-      Sentry.captureException(error);
-      showToast(`${t('error')} – ${error}`, 'error');
-      throw error;
-    }
-  };
+const showRoutingError = (showToast: ShowToast, error: unknown) => {
+  if (error instanceof PointsTooFarError) {
+    showToast(t('directions.error.too_far'), 'warning');
+    return;
+  }
+  Sentry.captureException(error);
+  const detail =
+    error instanceof FetchError ? `code ${error.code}` : `– ${error}`;
+  showToast(`${t('error')} ${detail}`, 'error');
 };
 
-export const useReactToUrl = (
-  setMode: Setter<Profile>,
-  setPoints: Setter<Option[]>,
-  setResult: Setter<RoutingResult>,
-) => {
+type SetResult = (result: RoutingResult | null) => void;
+
+export const useRoute = (setResult: SetResult) => {
+  const { setLoading } = useDirectionsContext();
   const { showToast } = useSnackbar();
-  const initialModeWasSet = useRef(false);
+
+  return useCallback(
+    async (mode: Profile, points: Option[]) => {
+      setLoading(true);
+      try {
+        const result = await handleRouting(mode, points.map(getOptionToLonLat));
+        if (!result) return; // a newer request is running
+        setResult(result);
+      } catch (error) {
+        setResult(null);
+        showRoutingError(showToast, error);
+      }
+      setLoading(false);
+    },
+    [setLoading, setResult, showToast],
+  );
+};
+
+export const getMyLocationOption = (lonLat: LonLat) =>
+  getDirectionsCoordsOption(lonLat, t('directions.my_location'));
+
+/** The route is always given by the URL, so it can be shared and reloaded. */
+export const useReactToUrl = (setResult: SetResult) => {
+  const { points, setMode, setPoints, setLoading } = useDirectionsContext();
+  const pointsRef = useRef(points);
+  pointsRef.current = points;
+  const route = useRoute(setResult);
   const router = useRouter();
   const urlParts = router.query.all;
 
   useEffect(() => {
+    let cancelled = false;
     const urlPartsArray = Array.isArray(urlParts) ? urlParts : [];
-    const [mode, ...points] = urlPartsArray as [Profile, ...string[]];
-    const options = parseUrlParts(points.flatMap((str) => str.split('/')));
+    const [mode, ...rest] = urlPartsArray as [Profile, ...string[]];
 
-    if (mode && options.length >= 2) {
+    const loadFromUrl = async () => {
+      await mapCreatedPromise; // labels are rounded by the map zoom
+      if (cancelled) return;
+      const options = parseUrlParts(rest.flatMap((str) => str.split('/')));
       setMode(mode);
       setPoints(options);
-      handleRouting(mode, options.map(getOptionToLonLat))
-        .then(setResult)
-        .catch(getRoutingFailed(showToast));
-    } else {
-      if (initialModeWasSet.current === false && getLastMode()) {
-        setMode(getLastMode());
-        initialModeWasSet.current = true;
-      }
+      route(mode, options);
+    };
 
+    const startNew = async () => {
+      setResult(null);
+      setMode((prev) => getLastMode() || prev);
       const lastFeature = getLastFeature();
-      if (lastFeature) {
-        const newPoint = getDirectionsCoordsOption(
-          lastFeature.center,
-          getLabel(lastFeature),
-        );
-        if (points?.length <= 2) {
-          setPoints([null, newPoint]);
-        } else {
-          setPoints([...options.slice(0, options.length - 1), newPoint]);
-        }
+      if (!lastFeature) {
+        setPoints(EMPTY_POINTS);
+        return;
       }
+      const destination = getDirectionsCoordsOption(
+        lastFeature.center,
+        getLabel(lastFeature),
+      );
+      setPoints([null, destination]);
+
+      const location = await getGrantedLocation();
+      const [start, ...others] = pointsRef.current;
+      const isUntouched = !start && others.length === 1 && others[0];
+      if (cancelled || !location || !isUntouched) return;
+      // replace, otherwise browser back would only return here again
+      Router.replace(
+        buildUrl(getLastMode() || 'car', [
+          getMyLocationOption(location),
+          destination,
+        ]),
+      );
+    };
+
+    if (mode && rest.flatMap((str) => str.split('/')).length >= 2) {
+      loadFromUrl();
+    } else {
+      startNew();
     }
 
     return () => {
+      cancelled = true;
+      setLoading(false);
       destroyRouting();
     };
-  }, [urlParts, setMode, setPoints, setResult, showToast]);
+  }, [urlParts, route, setLoading, setMode, setPoints, setResult]);
 };
 
-export const useGetOnSubmitFactory = (
-  setResult: (result: RoutingResult) => void,
-  setLoading: Setter<boolean>,
-) => {
-  const { showToast } = useSnackbar();
-  return (points: Array<Option>, mode: Profile) => {
-    if (!points || points.length === 0) {
-      return;
-    }
-    const url = buildUrl(mode, points);
+/** All changes of the route points. Complete points are routed right away. */
+export const usePointsActions = () => {
+  const { points, setPoints, mode, setMode } = useDirectionsContext();
 
-    if (url === Router.asPath) {
-      setLoading(true);
-      handleRouting(mode, points.map(getOptionToLonLat))
-        .then(setResult)
-        .catch(getRoutingFailed(showToast))
-        .finally(() => setLoading(false));
-    } else {
-      Router.push(url);
-    }
+  const submit = (newPoints: Option[], newMode: Profile) => {
+    const url = buildUrl(newMode, newPoints);
+    if (url !== Router.asPath.split('#')[0]) Router.push(url);
   };
-};
 
-export const useUpdatePoint = () => {
-  const { points, setPoints } = useDirectionsContext();
-
-  return (pointIndex: number, option: Option) => {
-    const newPoints = updateElementOnIndex(points, pointIndex, () => option);
+  const change = (newPoints: Points) => {
     setPoints(newPoints);
-    return newPoints;
+    if (isRoutable(newPoints)) submit(newPoints, mode);
+  };
+
+  return {
+    setPoint: (index: number, option: Option | null) =>
+      change(setPointAt(points, index, option)),
+    removePoint: (index: number) => change(removePoint(points, index)),
+    movePoint: (from: number, to: number) =>
+      change(movePoint(points, from, to)),
+    reverse: () => change([...points].reverse()),
+    addEmpty: () => setPoints([...points, null]),
+    addVia: (option: Option) => {
+      const filled = getFilledPoints(points);
+      const index = getViaIndex(filled, getOptionToLonLat(option));
+      change(insertPoint(filled, index, option));
+    },
+    changeMode: (newMode: Profile) => {
+      setMode(newMode);
+      const filled = getFilledPoints(points);
+      if (filled.length >= 2) submit(filled, newMode);
+    },
   };
 };

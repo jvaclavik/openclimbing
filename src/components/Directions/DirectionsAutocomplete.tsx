@@ -1,5 +1,5 @@
-import { MapClickOverride, useMapStateContext } from '../utils/MapStateContext';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useMapStateContext } from '../utils/MapStateContext';
+import React, { useEffect, useRef, useState } from 'react';
 import { abortFetch } from '../../services/fetch';
 import {
   debounceGeocoderOrReject,
@@ -12,28 +12,22 @@ import {
 import styled from '@emotion/styled';
 import {
   Autocomplete,
+  IconButton,
   InputAdornment,
   TextField,
   Tooltip,
-  useTheme,
 } from '@mui/material';
 import { renderOptionFactory } from '../SearchBox/renderOptionFactory';
 import { Option } from '../SearchBox/types';
 import { getOptionLabel } from '../SearchBox/getOptionLabel';
-import { getDirectionsCoordsOption } from '../SearchBox/options/coords';
-import { LonLat } from '../../services/types';
-import { mapIdlePromise } from '../../services/mapStorage';
-import * as maplibregl from 'maplibre-gl';
-import type { LngLatLike, PointLike } from 'maplibre-gl';
-import ReactDOMServer from 'react-dom/server';
 import { AlphabeticalMarker } from './TextMarker';
 import { t } from '../../services/intl';
 import MyLocationIcon from '@mui/icons-material/MyLocation';
 import { DotLoader, useIsClient } from '../helpers';
 import { useSnackbar } from '../utils/SnackbarContext';
-import { useGetOnSubmitFactory, useUpdatePoint } from './useGetOnSubmit';
+import { getMyLocationOption, usePointsActions } from './useGetOnSubmit';
+import { getMyLocation } from './geolocation';
 import { useDirectionsContext } from './DirectionsContext';
-import { removeElementOnIndex } from '../FeaturePanel/Climbing/utils/array';
 
 const DotLoaderContainer = styled.div`
   font-size: 16px;
@@ -57,13 +51,13 @@ const DirectionsInput = ({
   onBlur,
   pointIndex,
   onOptionChange,
+  hasValue,
 }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const { slotProps, ...restParams } = params;
   const isClient = useIsClient();
   const { showToast } = useSnackbar();
-  const theme = useTheme();
 
   useEffect(() => {
     const ref = slotProps.input.ref;
@@ -85,30 +79,18 @@ const DirectionsInput = ({
     setIsFocused(false);
   };
 
-  function handleSuccess(position) {
-    const latitude = position.coords.latitude;
-    const longitude = position.coords.longitude;
-
-    onOptionChange(
-      null,
-      getDirectionsCoordsOption(
-        [longitude, latitude],
-        t('directions.my_location'),
-      ),
-    );
-    setIsLoading(false);
-  }
-  const handleError = (_error) => {
-    setIsLoading(false);
-    showToast(t('directions.geolocation_error'), 'error');
-  };
-
-  const handleGetMyPosition = () => {
+  const handleGetMyPosition = async () => {
     setIsLoading(true);
-    navigator.geolocation.getCurrentPosition(handleSuccess, handleError, {
-      timeout: 10000,
-    });
+    try {
+      onOptionChange(null, getMyLocationOption(await getMyLocation()));
+    } catch {
+      showToast(t('directions.geolocation_error'), 'error');
+    } finally {
+      setIsLoading(false);
+    }
   };
+
+  const showMyLocation = isClient && (isFocused || !hasValue || isLoading);
 
   return (
     <StyledTextField
@@ -132,22 +114,25 @@ const DirectionsInput = ({
               />
             </InputAdornment>
           ),
-          endAdornment:
-            isClient && isFocused && navigator?.geolocation ? (
-              isLoading ? (
-                <DotLoaderContainer>
-                  <DotLoader />
-                </DotLoaderContainer>
-              ) : (
-                <Tooltip title={t('directions.get_my_location')}>
-                  <MyLocationIcon
-                    color="secondary"
-                    sx={{ cursor: 'pointer' }}
-                    onClick={handleGetMyPosition}
-                  />
-                </Tooltip>
-              )
-            ) : undefined,
+          endAdornment: showMyLocation ? (
+            isLoading ? (
+              <DotLoaderContainer>
+                <DotLoader />
+              </DotLoaderContainer>
+            ) : (
+              <Tooltip title={t('directions.get_my_location')}>
+                <IconButton
+                  size="small"
+                  color="secondary"
+                  aria-label={t('directions.get_my_location')}
+                  onMouseDown={(e) => e.preventDefault()} // keep the focus
+                  onClick={handleGetMyPosition}
+                >
+                  <MyLocationIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )
+          ) : undefined,
           sx: { pr: 1.5 },
         },
       }}
@@ -200,134 +185,55 @@ const Row = styled.div`
   width: 100%;
 `;
 
-const useInputMapClickOverride = (
-  pointIndex: number,
-  setInputValue: (value: string) => void,
-  selectedOptionInputValue: React.MutableRefObject<string | null>,
-) => {
-  const { mapClickOverrideRef } = useMapStateContext();
-  const previousBehaviourRef = useRef<MapClickOverride>();
-  const updatePoint = useUpdatePoint();
-
-  const mapClickCallback = (coords: LonLat, label: string) => {
-    updatePoint(pointIndex, getDirectionsCoordsOption(coords, label));
-    setInputValue(label);
-    selectedOptionInputValue.current = label;
-
-    mapClickOverrideRef.current = previousBehaviourRef.current;
-  };
-
-  const onInputFocus = () => {
-    previousBehaviourRef.current = mapClickOverrideRef.current;
-    mapClickOverrideRef.current = mapClickCallback;
-  };
-
-  const onInputBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-    if ((e.relatedTarget as any)?.className !== 'maplibregl-canvas') {
-      mapClickOverrideRef.current = previousBehaviourRef.current;
-    }
-  };
-
-  return { onInputFocus, onInputBlur };
-};
-
 type Props = {
   label: string;
   value: Option;
   pointIndex: number;
 };
 
-// TODO refactor this - extract member functions
-// eslint-disable-next-line max-lines-per-function
 export const DirectionsAutocomplete = ({ label, value, pointIndex }: Props) => {
   const autocompleteRef = useRef();
   const { inputValue, valueRef, setInputValue } = useInputValueState();
   const selectedOptionInputValue = useRef<string | null>(null);
-  const updatePoint = useUpdatePoint();
-
-  const ALPHABETICAL_MARKER = useMemo(() => {
-    let svgElement;
-    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-      svgElement = document.createElement('div');
-      svgElement.innerHTML = ReactDOMServer.renderToStaticMarkup(
-        <AlphabeticalMarker index={pointIndex} hasShadow width={27} />,
-      );
-    } else svgElement = undefined;
-
-    return {
-      color: 'salmon',
-      draggable: true,
-      element: svgElement,
-      offset: [0, -10] as PointLike,
-    };
-  }, [pointIndex]);
-
-  const markerRef = useRef<maplibregl.Marker>();
-  const { points, mode, setResult, setLoading, setPoints } =
-    useDirectionsContext();
-  const submitFactory = useGetOnSubmitFactory(setResult, setLoading);
-
-  useEffect(() => {
-    if (value?.type === 'coords') {
-      // in SSR could be executed before map is loaded
-      mapIdlePromise.then((map) => {
-        markerRef.current = new maplibregl.Marker(ALPHABETICAL_MARKER)
-          .setLngLat(value.coords.center as LngLatLike)
-          .addTo(map);
-      });
-    }
-    return () => {
-      markerRef.current?.remove();
-    };
-  }, [ALPHABETICAL_MARKER, value]);
-
-  const handleUpdate = (coordsOption: Option) => {
-    const newPoints = updatePoint(pointIndex, coordsOption);
-    submitFactory(newPoints, mode);
-  };
-
-  const onDragEnd = () => {
-    const lngLat = markerRef.current?.getLngLat();
-    if (lngLat) {
-      const coordsOption = getDirectionsCoordsOption([lngLat.lng, lngLat.lat]);
-      handleUpdate(coordsOption);
-    }
-  };
-
-  markerRef.current?.on('dragend', onDragEnd);
-
+  const { focusedIndexRef } = useDirectionsContext();
+  const { setPoint } = usePointsActions();
   const options = useOptions(inputValue, valueRef);
 
   const onChange = (_: unknown, option: Option) => {
-    console.log('selected', option); // eslint-disable-line no-console
     setInputValue(getOptionLabel(option));
     selectedOptionInputValue.current = getOptionLabel(option);
-    handleUpdate(option);
+    focusedIndexRef.current = null;
+    setPoint(pointIndex, option);
   };
 
-  const { onInputFocus, onInputBlur } = useInputMapClickOverride(
-    pointIndex,
-    setInputValue,
-    selectedOptionInputValue,
-  );
+  const handleFocus = () => {
+    focusedIndexRef.current = pointIndex;
+  };
 
   const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-    onInputBlur(e);
+    const target = e.relatedTarget as Element | null;
+    if (target?.classList.contains('maplibregl-canvas')) {
+      return; // the user is going to pick this point in the map
+    }
+    focusedIndexRef.current = null;
 
-    if (selectedOptionInputValue.current !== inputValue) {
-      if (options.length > 0 && inputValue) {
-        onChange(null, options[0]);
-      } else if (points) {
-        setPoints(removeElementOnIndex(points, pointIndex));
-      }
+    if ((selectedOptionInputValue.current ?? '') === inputValue) return;
+    if (inputValue && options.length > 0) {
+      onChange(null, options[0]);
+    } else if (inputValue) {
+      setInputValue(selectedOptionInputValue.current ?? '');
+    } else {
+      selectedOptionInputValue.current = '';
+      setPoint(pointIndex, null);
     }
   };
 
   // react to external value changes
   useEffect(() => {
-    if (getOptionLabel(value) !== selectedOptionInputValue.current) {
-      setInputValue(getOptionLabel(value));
-      selectedOptionInputValue.current = getOptionLabel(value);
+    const newLabel = value ? getOptionLabel(value) : '';
+    if (newLabel !== selectedOptionInputValue.current) {
+      setInputValue(newLabel);
+      selectedOptionInputValue.current = newLabel;
     }
   }, [setInputValue, value]);
 
@@ -353,10 +259,11 @@ export const DirectionsAutocomplete = ({ label, value, pointIndex }: Props) => {
             setInputValue={setInputValue}
             autocompleteRef={autocompleteRef}
             label={label}
-            onFocus={onInputFocus}
+            onFocus={handleFocus}
             onBlur={handleBlur}
             pointIndex={pointIndex}
             onOptionChange={onChange}
+            hasValue={value != null}
           />
         )}
         renderOption={renderOptionFactory(inputValue)}

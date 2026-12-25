@@ -1,0 +1,181 @@
+import { LonLat } from '../../../services/types';
+import { getDistance } from '../../../helpers/getDistance';
+import { Sign } from '../routing/instructions';
+import { RouterResponse } from '../routing/types';
+
+const METERS_PER_DEGREE = 111_320;
+const FINISH_SIGN = 4;
+const VIA_SIGN = 5;
+
+export type Maneuver = {
+  /** meters from the start of the route */
+  along: number;
+  sign: Sign;
+  text: string;
+  street: string;
+  /** seconds from this maneuver to the next one */
+  time: number;
+};
+
+/** The route measured in meters from its start. */
+export type Track = {
+  coords: LonLat[];
+  distances: number[];
+  length: number;
+  maneuvers: Maneuver[];
+};
+
+export type Snap = {
+  /** meters from the start of the route */
+  along: number;
+  /** meters from the route */
+  offset: number;
+  point: LonLat;
+};
+
+export const createTrack = ({
+  geojson,
+  instructions,
+}: Pick<RouterResponse, 'geojson' | 'instructions'>): Track => {
+  const coords = (geojson as GeoJSON.LineString).coordinates.map(
+    ([lon, lat]) => [lon, lat] as LonLat,
+  );
+  const distances = [0];
+  for (let i = 1; i < coords.length; i++) {
+    distances.push(distances[i - 1] + getDistance(coords[i - 1], coords[i]));
+  }
+  return {
+    coords,
+    distances,
+    length: distances[distances.length - 1],
+    maneuvers: instructions.map((instruction) => ({
+      along: distances[instruction.interval[0]],
+      sign: instruction.sign,
+      text: instruction.text,
+      street: instruction.street_name,
+      time: instruction.time / 1000,
+    })),
+  };
+};
+
+const snapToRange = (
+  { coords, distances }: Track,
+  [lon, lat]: LonLat,
+  from: number,
+  to: number,
+): Snap | undefined => {
+  const lonScale = METERS_PER_DEGREE * Math.cos((lat * Math.PI) / 180);
+  const toMeters = (point: LonLat) => [
+    (point[0] - lon) * lonScale,
+    (point[1] - lat) * METERS_PER_DEGREE,
+  ];
+
+  let best: Snap | undefined;
+  for (let i = 0; i < coords.length - 1; i++) {
+    if (distances[i + 1] < from || distances[i] > to) continue;
+    const [ax, ay] = toMeters(coords[i]);
+    const [bx, by] = toMeters(coords[i + 1]);
+    const [dx, dy] = [bx - ax, by - ay];
+    const lengthSquared = dx * dx + dy * dy;
+    const ratio =
+      lengthSquared === 0
+        ? 0
+        : Math.min(1, Math.max(0, -(ax * dx + ay * dy) / lengthSquared));
+    const offset = Math.hypot(ax + ratio * dx, ay + ratio * dy);
+    if (!best || offset < best.offset) {
+      best = {
+        along: distances[i] + ratio * (distances[i + 1] - distances[i]),
+        offset,
+        point: [
+          coords[i][0] + ratio * (coords[i + 1][0] - coords[i][0]),
+          coords[i][1] + ratio * (coords[i + 1][1] - coords[i][1]),
+        ],
+      };
+    }
+  }
+  return best;
+};
+
+/**
+ * Finds the closest place on the route. Prefers the part around the last known
+ * place – a route may lead there and back by the same road.
+ */
+export const snapToTrack = (
+  track: Track,
+  position: LonLat,
+  lastAlong: number,
+  tolerance: number,
+): Snap => {
+  const nearby = snapToRange(
+    track,
+    position,
+    lastAlong - 100,
+    lastAlong + 1000,
+  );
+  if (nearby && nearby.offset <= tolerance) return nearby;
+  return snapToRange(track, position, 0, track.length);
+};
+
+const getPointAt = (
+  { coords, distances, length }: Track,
+  along: number,
+): LonLat => {
+  if (along >= length) return coords[coords.length - 1];
+  const i = Math.max(
+    1,
+    distances.findIndex((distance) => distance > along),
+  );
+  const ratio = (along - distances[i - 1]) / (distances[i] - distances[i - 1]);
+  const [a, b] = [coords[i - 1], coords[i]];
+  return [a[0] + ratio * (b[0] - a[0]), a[1] + ratio * (b[1] - a[1])];
+};
+
+/** Direction of the route in degrees, smoothed over the next few meters. */
+export const getTrackBearing = (track: Track, along: number): number => {
+  const from = Math.min(along, Math.max(0, track.length - 15));
+  const [lon1, lat1] = getPointAt(track, from);
+  const [lon2, lat2] = getPointAt(track, from + 15);
+  const x = (lon2 - lon1) * Math.cos((lat1 * Math.PI) / 180);
+  return ((Math.atan2(x, lat2 - lat1) * 180) / Math.PI + 360) % 360;
+};
+
+export type Progress = {
+  nextIndex: number;
+  next: Maneuver;
+  /** meters */
+  distanceToNext: number;
+  /** meters */
+  remainingDistance: number;
+  /** seconds */
+  remainingTime: number;
+};
+
+export const getProgress = (track: Track, along: number): Progress => {
+  const { maneuvers, length } = track;
+  const upcoming = maneuvers.findIndex((maneuver) => maneuver.along > along);
+  const nextIndex = upcoming === -1 ? maneuvers.length - 1 : upcoming;
+  const next = maneuvers[nextIndex];
+  const current = maneuvers[nextIndex - 1];
+  const distanceToNext = Math.max(0, next.along - along);
+  const stepLength = current ? next.along - current.along : 0;
+  const currentTime =
+    stepLength > 0 ? (current.time * distanceToNext) / stepLength : 0;
+
+  return {
+    nextIndex,
+    next,
+    distanceToNext,
+    remainingDistance: Math.max(0, length - along),
+    remainingTime: maneuvers
+      .slice(nextIndex)
+      .reduce((sum, { time }) => sum + time, currentTime),
+  };
+};
+
+/** Stops already visited, those must not be a part of a new route. */
+export const getPassedViaCount = (track: Track, along: number) =>
+  track.maneuvers.filter(
+    (maneuver) => maneuver.sign === VIA_SIGN && maneuver.along <= along + 30,
+  ).length;
+
+export const isFinish = (maneuver: Maneuver) => maneuver.sign === FINISH_SIGN;

@@ -6,6 +6,9 @@ import { RoutingResult } from './routing/types';
 import { isTabletResolution, useBoolState, useMobileMode } from '../helpers';
 import { DirectionsForm } from './DirectionsForm';
 import { useDirectionsContext } from './DirectionsContext';
+import { Navigation } from './navigation/Navigation';
+import { RouteMarkers } from './RouteMarkers';
+import { MapClickMenu } from './MapClickMenu';
 import { SEARCH_BOX_HEIGHT } from '../SearchBox/consts';
 
 const Wrapper = styled(Stack, {
@@ -18,7 +21,6 @@ const Wrapper = styled(Stack, {
   right: 8px;
   z-index: 1101; // over the LayerSwitcherButton and FeaturePanel
   max-height: calc(100vh - ${SEARCH_BOX_HEIGHT + 16}px);
-  box-shadow: 0 10px 20px 0 rgba(0, 0, 0, 0.12);
 
   @media ${isTabletResolution} {
     max-width: 394px;
@@ -27,15 +29,15 @@ const Wrapper = styled(Stack, {
 
 export const DirectionsBox = () => {
   const isMobileMode = useMobileMode();
-  const { setResult, result } = useDirectionsContext();
+  const { setResult, result, navigating } = useDirectionsContext();
 
   const [revealed, revealForm, hide] = useBoolState(true); // mobile only
-  const hideForm = isMobileMode && result && !revealed;
+  const hideForm = navigating || (isMobileMode && result && !revealed);
 
   const setResultAndHide = useCallback(
-    (result: RoutingResult) => {
+    (result: RoutingResult | null) => {
       setResult(result);
-      hide();
+      if (result) hide();
     },
     [hide, setResult],
   );
@@ -43,7 +45,13 @@ export const DirectionsBox = () => {
   return (
     <Wrapper spacing={1} $isMobileMode={isMobileMode}>
       <DirectionsForm setResult={setResultAndHide} hideForm={hideForm} />
-      {result && <Result revealForm={!revealed && revealForm} />}
+      {navigating ? (
+        <Navigation />
+      ) : (
+        result && <Result revealForm={!revealed && revealForm} />
+      )}
+      <RouteMarkers />
+      <MapClickMenu />
     </Wrapper>
   );
 };

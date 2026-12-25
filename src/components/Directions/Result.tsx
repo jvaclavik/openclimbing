@@ -7,7 +7,8 @@ import { convertHexToRgba } from '../utils/colorUtils';
 import { TooltipButton } from '../utils/TooltipButton';
 import { RoutingResult } from './routing/types';
 import { t, Translation } from '../../services/intl';
-import { CloseButton, toHumanDistance } from './helpers';
+import { CloseButton, toHumanDistance, toHumanTime } from './helpers';
+import { StartNavigationButton } from './navigation/StartNavigationButton';
 import { useUserSettingsContext } from '../utils/userSettings/UserSettingsContext';
 import { Instructions } from './Instructions';
 import { useDirectionsContext } from './DirectionsContext';
@@ -44,13 +45,6 @@ const CloseContainer = styled.div`
   right: 0;
 `;
 
-const toHumanTime = (seconds: number) => {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  const minutesStr = minutes < 10 ? `0${minutes}` : minutes;
-  return hours > 0 ? `${hours}:${minutesStr} h` : `${minutes} min`;
-};
-
 const PoweredBy = ({ result }: { result: RoutingResult }) => (
   <Typography variant="caption" component="div">
     <Translation
@@ -85,6 +79,7 @@ const MobileResult = ({
           sx={{ color: 'secondary', fontSize: '16px' }}
         />
       </div>
+      <StartNavigationButton />
       <Stack
         direction="row"
         sx={{
@@ -187,6 +182,7 @@ export const Result = ({ revealForm }: Props) => {
           </Typography>
         </div>
       </Stack>
+      <StartNavigationButton />
       <Divider sx={{ mt: 2, mb: 3 }} />
       {result.instructions && (
         <Instructions instructions={result.instructions} />

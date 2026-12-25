@@ -5,7 +5,6 @@ import DirectionsWalkIcon from '@mui/icons-material/DirectionsWalk';
 import React from 'react';
 import styled from '@emotion/styled';
 import { Profile } from './routing/types';
-import { Setter } from '../../types';
 
 const StyledToggleButton = styled(ToggleButton)`
   padding: 8px;
@@ -24,14 +23,12 @@ const icons = [
 
 type Props = {
   value: Profile;
-  setMode: Setter<Profile>;
   onChange: (value: Profile) => void;
 };
 
-export const ModeToggler = ({ value, setMode, onChange }: Props) => {
+export const ModeToggler = ({ value, onChange }: Props) => {
   const handleChange = (_: unknown, newMode: Profile | null) => {
     if (newMode !== null) {
-      setMode(newMode);
       onChange(newMode);
     }
   };

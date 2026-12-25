@@ -2,7 +2,7 @@ import { getDistance } from '../../SearchBox/utils';
 import { getGlobalMap, mapIdlePromise } from '../../../services/mapStorage';
 import * as maplibregl from 'maplibre-gl';
 import { LonLat } from '../../../services/types';
-import { Profile, RoutingResult } from './types';
+import { Profile, RouterResponse, RoutingResult } from './types';
 import { getGraphhopperResults } from './getGraphhopperResults';
 import { LineLayerSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { isMobileModeVanilla } from '../../helpers';
@@ -69,7 +69,7 @@ const computeSlopeGradient = (geojson) => {
 
 const getPaint = (
   mode: Profile,
-  result: RoutingResult,
+  result: RouterResponse,
 ): LineLayerSpecification['paint'] => {
   if (mode === 'walk') {
     return {
@@ -113,13 +113,11 @@ const ROUND_LINE = {
 
 const SOURCE = 'routing';
 
-const renderOnMap = (
+const addLayers = (
   map: maplibregl.Map,
-  result: RoutingResult,
+  result: RouterResponse,
   mode: Profile,
 ) => {
-  destroyRouting();
-
   map.addSource(SOURCE, {
     type: 'geojson',
     data: result.geojson,
@@ -146,53 +144,97 @@ const renderOnMap = (
   });
 };
 
-export const destroyRouting = () => {
-  const map = getGlobalMap();
+const removeLayers = (map: maplibregl.Map) => {
   if (map.getLayer(`${SOURCE}-line`)) {
     map.removeLayer(`${SOURCE}-line`);
   }
   if (map.getLayer(`${SOURCE}-line-casing`)) {
     map.removeLayer(`${SOURCE}-line-casing`);
   }
-  if (map?.getSource(SOURCE)) {
+  if (map.getSource(SOURCE)) {
     map.removeSource(SOURCE);
   }
+};
+
+let restoreLayers: (() => void) | undefined;
+
+const removeFromMap = (map: maplibregl.Map) => {
+  if (restoreLayers) map.off('styledata', restoreLayers);
+  restoreLayers = undefined;
+  removeLayers(map);
+};
+
+const renderOnMap = (
+  map: maplibregl.Map,
+  result: RouterResponse,
+  mode: Profile,
+) => {
+  removeFromMap(map);
+  // setStyle() (map start, another basemap or theme) drops the route layers
+  restoreLayers = () => {
+    if (map.getSource(SOURCE)) return;
+    try {
+      addLayers(map, result, mode);
+    } catch {
+      // the style is still loading, another styledata event will follow
+    }
+  };
+  restoreLayers();
+  map.on('styledata', restoreLayers);
+};
+
+let lastRequestId = 0;
+
+/** Removes the route and ignores the pending request, if any. */
+export const destroyRouting = () => {
+  lastRequestId += 1;
+  const map = getGlobalMap();
+  if (map) removeFromMap(map);
 };
 
 const LAST_MODE_STORAGE_KEY = 'last-directions-mode';
 export const getLastMode = () =>
   window.localStorage?.getItem(LAST_MODE_STORAGE_KEY) as Profile;
 
-export const handleRouting = async (
-  mode: Profile,
-  points: LonLat[],
-): Promise<RoutingResult> => {
-  if (!mode || !points || points.length < 2) {
-    return;
-  }
-  window.localStorage?.setItem(LAST_MODE_STORAGE_KEY, mode);
-
-  const result = await getGraphhopperResults(mode, points);
-  if (result == null) {
-    return null;
-  }
-
-  const map = await mapIdlePromise;
-  renderOnMap(map, result, mode);
-
-  const { w, s, e, n } = result.bbox;
-  const bbox = new maplibregl.LngLatBounds([w, s], [e, n]);
+const fitToResult = (map: maplibregl.Map, { bbox }: RouterResponse) => {
+  const { w, s, e, n } = bbox;
+  const bounds = new maplibregl.LngLatBounds([w, s], [e, n]);
   const padding = isMobileModeVanilla()
-    ? { left: 30, right: 30, bottom: 30, top: 120 }
-    : { left: 390, right: 50, top: 50, bottom: 50 };
+    ? { left: 30, right: 30, bottom: 30, top: 180 }
+    : { left: 430, right: 50, top: 80, bottom: 50 };
 
   const currentBounds = map.getBounds();
   if (
-    !currentBounds.contains(bbox.getSouthWest()) ||
-    !currentBounds.contains(bbox.getNorthEast())
+    !currentBounds.contains(bounds.getSouthWest()) ||
+    !currentBounds.contains(bounds.getNorthEast())
   ) {
-    map.fitBounds(bbox, { padding });
+    map.fitBounds(bounds, { padding });
   }
+};
 
-  return result;
+/** Returns undefined when a newer request (or destroyRouting) took over. */
+export const handleRouting = async (
+  mode: Profile,
+  points: LonLat[],
+  { fitMap = true } = {},
+): Promise<RoutingResult | undefined> => {
+  if (!mode || !points || points.length < 2) {
+    return undefined;
+  }
+  window.localStorage?.setItem(LAST_MODE_STORAGE_KEY, mode);
+
+  lastRequestId += 1;
+  const requestId = lastRequestId;
+  try {
+    const response = await getGraphhopperResults(mode, points);
+    const map = await mapIdlePromise;
+    if (requestId !== lastRequestId) return undefined;
+
+    renderOnMap(map, response, mode);
+    if (fitMap) fitToResult(map, response);
+    return { ...response, mode, points };
+  } catch (error) {
+    if (requestId !== lastRequestId) return undefined;
+    throw error;
+  }
 };
