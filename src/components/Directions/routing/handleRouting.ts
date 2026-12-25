@@ -5,6 +5,8 @@ import { Profile, RouterResponse, RoutingResult } from './types';
 import { getGraphhopperResults } from './getGraphhopperResults';
 import { isMobileModeVanilla } from '../../helpers';
 import { getFeaturePanelWidth } from '../../utils/featurePanelWidth';
+import { HALF_RATIO } from '../../utils/drawerSnap';
+import { getDrawerSnap } from '../../utils/mapChromeRegistry';
 import { RESULT_PEEK_HEIGHT } from '../consts';
 import { addLayers, hasLayers, removeLayers } from './routeLayers';
 
@@ -54,9 +56,17 @@ const LAST_MODE_STORAGE_KEY = 'last-directions-mode';
 export const getLastMode = () =>
   window.localStorage?.getItem(LAST_MODE_STORAGE_KEY) as Profile;
 
+/** A fully opened drawer hides the map, so expect it to be lowered to a half. */
+const getDrawerHeight = () => {
+  const snap = getDrawerSnap();
+  return snap === 'half' || snap === 'full'
+    ? window.innerHeight * HALF_RATIO
+    : RESULT_PEEK_HEIGHT;
+};
+
 const getPlanningPadding = () =>
   isMobileModeVanilla()
-    ? { left: 40, right: 40, top: 50, bottom: RESULT_PEEK_HEIGHT + 30 }
+    ? { left: 40, right: 40, top: 50, bottom: getDrawerHeight() + 30 }
     : { left: getFeaturePanelWidth() + 50, right: 60, top: 110, bottom: 50 };
 
 export const showWholeRoute = (

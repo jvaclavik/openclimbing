@@ -3,6 +3,7 @@ import { Box, GlobalStyles, Stack } from '@mui/material';
 import { FEATURE_PANEL_WIDTH_CSS } from '../../utils/featurePanelWidth';
 import {
   MAP_BUTTONS_CLASS,
+  MAPTILER_LOGO_CLASS,
   setDrawerSnap,
 } from '../../utils/mapChromeRegistry';
 import { PanelScrollbars, PanelWrapper } from '../../utils/PanelHelpers';
@@ -23,13 +24,14 @@ import { useNavigationMuted } from './useNavigationMuted';
 import { useNavigationView } from './useNavigationView';
 import { useWakeLock } from './useWakeLock';
 
-/** The arrow replaces the location dot, and layers only distract the driver. */
+/** The arrow replaces the location dot, and the rest only distracts the driver. */
 const HIDE_MAP_CHROME = (
   <GlobalStyles
     styles={{
       '.maplibregl-user-location-dot, .maplibregl-user-location-accuracy-circle, .user-location-heading':
         { display: 'none' },
-      [`.${MAP_BUTTONS_CLASS}`]: { display: 'none' },
+      [`.${MAP_BUTTONS_CLASS}, .${MAPTILER_LOGO_CLASS}, .maplibregl-ctrl-scale`]:
+        { display: 'none' },
     }}
   />
 );

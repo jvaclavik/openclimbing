@@ -17,6 +17,7 @@ export const HAMBURGER_OVERLAY_Z = 1600;
 
 /** Bottom-right buttons: layers and controls of the active overlays */
 export const MAP_BUTTONS_CLASS = 'map-buttons';
+export const MAPTILER_LOGO_CLASS = 'maptiler-logo';
 
 type ChromeState = {
   layersOpen: boolean;
@@ -60,6 +61,9 @@ export const setDrawerSnap = (
   state.drawerPeekHeight = peekHeight;
   emit();
 };
+
+/** For code outside of React, eg. moving the map. */
+export const getDrawerSnap = () => state.drawerSnap;
 
 export const useMapChrome = () => {
   const [chrome, setChrome] = useState<ChromeState>(state);

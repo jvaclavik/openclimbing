@@ -4,7 +4,7 @@ export type SnapOffsets = Record<Snap, number>;
 
 const SNAPS: Snap[] = ['full', 'half', 'quarter'];
 
-const HALF_RATIO = 0.5;
+export const HALF_RATIO = 0.5;
 /** Collapsed peek: puller + feature title row (not a % of the sheet). */
 export const QUARTER_PEEK_PX = 62;
 
