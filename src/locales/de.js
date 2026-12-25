@@ -1102,8 +1102,6 @@ export default {
   'layerswitcher.explaination': 'Bitte fügen Sie {z}, {x}, {y} oder {bbox-epsg-3857} ein',
   'layers.basic': 'Standard',
   'layers.makina_africa': 'OpenPlaceGuide Afrika',
-  'layers.outdoor': 'Outdoor',
-  'layers.outdoor_faded': 'Outdoor gedämpft',
   'layers.tourist': 'Touristisch',
   'layers.mtb': 'MTB',
   'layers.snow': 'Schnee',

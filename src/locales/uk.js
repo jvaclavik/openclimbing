@@ -1117,8 +1117,6 @@ export default {
   'layerswitcher.explaination': 'Будь ласка, вставте токени {z},{x},{y} або {bbox-epsg-3857}',
   'layers.basic': 'Базовий',
   'layers.makina_africa': 'OpenPlaceGuide Африка',
-  'layers.outdoor': 'Outdoor',
-  'layers.outdoor_faded': 'Outdoor приглушений',
   'layers.tourist': 'Туристичний',
   'layers.mtb': 'MTB',
   'layers.snow': 'Сніг',

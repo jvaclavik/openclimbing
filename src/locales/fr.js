@@ -1106,8 +1106,6 @@ export default {
   'layerswitcher.explaination': 'Veuillez insérer les jetons {z},{x},{y} ou {bbox-epsg-3857}',
   'layers.basic': 'Basique',
   'layers.makina_africa': 'OpenPlaceGuide Afrique',
-  'layers.outdoor': 'Plein Air',
-  'layers.outdoor_faded': 'Plein Air atténué',
   'layers.tourist': 'Touristique',
   'layers.mtb': 'VTT',
   'layers.snow': 'Neige',

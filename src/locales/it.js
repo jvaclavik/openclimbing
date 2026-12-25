@@ -1094,8 +1094,6 @@ export default {
   'layerswitcher.explaination': 'Inserisci i token {z},{x},{y} oppure {bbox-epsg-3857}',
   'layers.basic': 'Base',
   'layers.makina_africa': 'OpenPlaceGuide Africa',
-  'layers.outdoor': 'Esterno',
-  'layers.outdoor_faded': 'Esterno attenuato',
   'layers.tourist': 'Turistico',
   'layers.mtb': 'MTB',
   'layers.snow': 'Neve',

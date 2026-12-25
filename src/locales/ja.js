@@ -1000,8 +1000,6 @@ OsmAPP マップおよびその他のアプリケーションは、月に 1 回�
 
   'layers.basic': 'ベーシック',
   'layers.makina_africa': 'OpenPlaceGuide アフリカ',
-  'layers.outdoor': 'アウトドア',
-  'layers.outdoor_faded': 'アウトドア（薄色）',
   'layers.tourist': '観光',
   'layers.mtb': 'MTB',
   'layers.snow': '雪',
