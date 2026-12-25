@@ -32,7 +32,7 @@ const HIDE_MAP_CHROME = (
     styles={{
       '.maplibregl-user-location-dot, .maplibregl-user-location-accuracy-circle, .user-location-heading':
         { display: 'none' },
-      [`.${MAPTILER_LOGO_CLASS} img`]: { width: 40, height: 12 },
+      [`.${MAPTILER_LOGO_CLASS} img`]: { width: 54, height: 16 },
       [`.${MAP_BUTTONS_CLASS}, .maplibregl-ctrl-scale`]: { display: 'none' },
     }}
   />
