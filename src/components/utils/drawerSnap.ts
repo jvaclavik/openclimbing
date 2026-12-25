@@ -71,18 +71,28 @@ export const animateToOffset = (sheet: HTMLElement | null, offset: number) => {
   applyOffset(sheet, offset);
 };
 
-/** The scrollable element under the finger, if any. */
-export const findScroller = (target: EventTarget | null, root: HTMLElement) => {
-  let element = target instanceof HTMLElement ? target : null;
+/**
+ * All vertically scrollable elements under the finger, innermost first. Every
+ * one matters – any of them may be what the native scroll is moving.
+ */
+export const findScrollers = (
+  target: EventTarget | null,
+  root: HTMLElement,
+): Element[] => {
+  const scrollers: Element[] = [];
+  // Element, not HTMLElement – the finger may land on an SVG icon or chart
+  let element = target instanceof Element ? target : null;
 
-  while (element && element !== root.parentElement) {
-    const { overflowY } = getComputedStyle(element);
-    const scrollable = overflowY === 'auto' || overflowY === 'scroll';
-    if (scrollable && element.scrollHeight > element.clientHeight) {
-      return element;
+  while (element && root.contains(element)) {
+    // cheap size check first, getComputedStyle only for real candidates
+    if (element.scrollHeight > element.clientHeight) {
+      const { overflowY } = getComputedStyle(element);
+      if (overflowY === 'auto' || overflowY === 'scroll') {
+        scrollers.push(element);
+      }
     }
     element = element.parentElement;
   }
 
-  return null;
+  return scrollers;
 };

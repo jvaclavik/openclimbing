@@ -8,9 +8,9 @@ import {
   selectValueToClimbingStatsDateRange,
 } from '../../services/my-ticks/climbingStatsDateRange';
 import { ClosePanelButton } from '../utils/ClosePanelButton';
-import { PanelContent, PanelScrollbars } from '../utils/PanelHelpers';
 import { ClientOnly } from '../helpers';
 import { MobilePageDrawer } from '../utils/MobilePageDrawer';
+import { ScrollablePanelContent } from '../utils/ScrollablePanelContent';
 import {
   ClimbingLeaderboardView,
   LeaderboardUiState,
@@ -64,17 +64,15 @@ export const ClimbingLeaderboardPanel = () => {
   return (
     <ClientOnly>
       <MobilePageDrawer className="my-ticks-drawer">
-        <PanelContent>
-          <PanelScrollbars>
-            <ClosePanelButton right onClick={handleClose} />
-            <ClimbingLeaderboardView
-              state={state}
-              rangeSelectValue={rangeValue}
-              onRangeChange={onRangeChange}
-              availableYears={availableYears}
-            />
-          </PanelScrollbars>
-        </PanelContent>
+        <ScrollablePanelContent>
+          <ClosePanelButton right onClick={handleClose} />
+          <ClimbingLeaderboardView
+            state={state}
+            rangeSelectValue={rangeValue}
+            onRangeChange={onRangeChange}
+            availableYears={availableYears}
+          />
+        </ScrollablePanelContent>
       </MobilePageDrawer>
     </ClientOnly>
   );
