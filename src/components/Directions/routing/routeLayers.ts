@@ -3,75 +3,16 @@ import type {
   ExpressionSpecification,
   LineLayerSpecification,
 } from '@maplibre/maplibre-gl-style-spec';
-import { getDistance } from '../../../helpers/getDistance';
+import { SlopeStop } from '../slopes';
 import { getTurnArrows } from './turnArrows';
 import { Profile, RouterResponse } from './types';
-
-// taken from or inspired by cartes.app, LGPL
-
-const slopeColor = (slope) => {
-  if (slope < 0) return '#8f53c1'; // give another color for negative slopes ?
-  if (slope < 3) return '#8f53c1';
-  // if (slope < 5) return 'yellow';
-  if (slope < 7.5) return 'orange';
-  if (slope < 12) return 'OrangeRed';
-  return 'crimson';
-};
-
-const computeSlopeGradient = (geojson) => {
-  const coordinates = geojson.features[0].geometry.coordinates;
-  const distanceColors = coordinates
-    .slice(0, -1)
-    .map(([lon, lat, meters], i) => {
-      const distance = getDistance([lon, lat], coordinates[i + 1]);
-      const elevationDifference = coordinates[i + 1][2] - meters;
-
-      const slope = 100 * (elevationDifference / distance);
-
-      return [distance, elevationDifference];
-    });
-
-  // Slopes are quite erratic. We're getting e.g. 16 % for 1.5m at 0.25 of diff,
-  // then 0 % for 20 m
-  // hence the need to average
-  // We can do it every 10 meters
-  // Algo : we're splitting to 1m bits, disregarding the possibility that some
-  // semgents are < 1m
-  // Then averaging them to 10 m segments
-  // It's not very efficient but we don't care for this kind of load, feel free :)
-
-  const totalDistance = distanceColors.reduce(
-    (memo, next) => memo + next[0],
-    0,
-  );
-
-  const littles = distanceColors
-    .map(([distance, elevationDifference]) =>
-      [...new Array(Math.round(distance))].map(
-        (el) => (elevationDifference * 100) / Math.round(distance),
-      ),
-    )
-    .flat();
-
-  const chunkSize = 30;
-  const averaged = [];
-  for (let i = 0; i < littles.length; i += chunkSize) {
-    const chunk = littles.slice(i, i + chunkSize);
-    const sum = chunk.reduce((memo, next) => memo + next, 0);
-
-    averaged.push(sum / chunkSize);
-  }
-
-  return averaged
-    .map((slope, i) => [(i * chunkSize) / totalDistance, slopeColor(slope)])
-    .flat();
-};
 
 const ROUTE_COLOR: Record<Profile, string> = {
   car: '#0f5bff',
   bike: '#0077c8',
   walk: '#7a22e6',
 };
+const WRONG_WAY_COLOR = '#d0021b';
 const ARROW_OUTLINE = '#1c2541';
 
 /** Width in pixels growing with the zoom, as the roads do. */
@@ -89,23 +30,35 @@ const getWidth = (scale: number, extra = 0): ExpressionSpecification => [
   14 * scale + extra,
 ];
 
-const getPaint = (
+export type RouteLook = {
+  /** the user does not follow the route */
+  isWrongWay: boolean;
+  /** climbs and descents to be highlighted */
+  slopes: SlopeStop[] | null;
+};
+
+const getGradient = ({ isWrongWay, slopes }: RouteLook) =>
+  slopes && !isWrongWay
+    ? ([
+        'interpolate',
+        ['linear'],
+        ['line-progress'],
+        ...slopes.flatMap(({ ratio, color }) => [ratio, color]),
+      ] as unknown as ExpressionSpecification)
+    : undefined;
+
+const getColor = (mode: Profile, { isWrongWay }: RouteLook) =>
+  isWrongWay ? WRONG_WAY_COLOR : ROUTE_COLOR[mode];
+
+export const updateLook = (
+  map: maplibregl.Map,
   mode: Profile,
-  result: RouterResponse,
-): LineLayerSpecification['paint'] => ({
-  'line-color': ROUTE_COLOR[mode],
-  'line-width': getWidth(1),
-  ...(mode === 'bike' && result.router.startsWith('BRouter')
-    ? {
-        'line-gradient': [
-          'interpolate',
-          ['linear'],
-          ['line-progress'],
-          ...computeSlopeGradient(result.geojson),
-        ] as unknown as ExpressionSpecification,
-      }
-    : {}),
-});
+  look: RouteLook,
+) => {
+  if (!map.getLayer('routing-line')) return;
+  map.setPaintProperty('routing-line', 'line-color', getColor(mode, look));
+  map.setPaintProperty('routing-line', 'line-gradient', getGradient(look));
+};
 
 const ROUND_LINE = {
   'line-join': 'round',
@@ -229,8 +182,10 @@ export const addLayers = (
   map: maplibregl.Map,
   result: RouterResponse,
   mode: Profile,
+  look: RouteLook,
 ) => {
   const beforeId = getLayerAbove(map);
+  const gradient = getGradient(look);
   map.addSource(SOURCE, {
     type: 'geojson',
     data: result.geojson,
@@ -252,7 +207,11 @@ export const addLayers = (
       type: 'line',
       source: SOURCE,
       layout: ROUND_LINE,
-      paint: getPaint(mode, result),
+      paint: {
+        'line-color': getColor(mode, look),
+        'line-width': getWidth(1),
+        ...(gradient ? { 'line-gradient': gradient } : {}),
+      },
     },
     beforeId,
   );

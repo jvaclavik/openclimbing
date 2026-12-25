@@ -2,6 +2,8 @@ const FREQUENCY = 784; // G5
 const VOLUME = 0.2;
 const ATTACK = 0.02;
 const DURATION = 0.6;
+/** seconds between the beginnings of repeated beeps */
+const INTERVAL = 0.45;
 
 let context: AudioContext | undefined;
 
@@ -14,7 +16,21 @@ export const unlockChime = () => {
 };
 
 /** One soft beep, which fades out. */
-export const playChime = async () => {
+const beep = (audio: AudioContext, start: number) => {
+  const gain = audio.createGain();
+  gain.gain.setValueAtTime(0, start);
+  gain.gain.linearRampToValueAtTime(VOLUME, start + ATTACK);
+  gain.gain.exponentialRampToValueAtTime(0.001, start + DURATION);
+  gain.connect(audio.destination);
+
+  const oscillator = audio.createOscillator();
+  oscillator.frequency.value = FREQUENCY;
+  oscillator.connect(gain);
+  oscillator.start(start);
+  oscillator.stop(start + DURATION);
+};
+
+export const playChime = async (count = 1) => {
   try {
     await unlockChime();
   } catch {
@@ -23,15 +39,5 @@ export const playChime = async () => {
   if (!context) return;
 
   const start = context.currentTime;
-  const gain = context.createGain();
-  gain.gain.setValueAtTime(0, start);
-  gain.gain.linearRampToValueAtTime(VOLUME, start + ATTACK);
-  gain.gain.exponentialRampToValueAtTime(0.001, start + DURATION);
-  gain.connect(context.destination);
-
-  const oscillator = context.createOscillator();
-  oscillator.frequency.value = FREQUENCY;
-  oscillator.connect(gain);
-  oscillator.start(start);
-  oscillator.stop(start + DURATION);
+  for (let i = 0; i < count; i++) beep(context, start + i * INTERVAL);
 };

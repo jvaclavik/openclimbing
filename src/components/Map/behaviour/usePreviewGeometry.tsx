@@ -6,6 +6,7 @@ import {
   WayGeometry,
 } from '../../../services/osm/fetchWayGeometry';
 import { useFeatureContext } from '../../utils/FeatureContext';
+import { getPreviewFeatures } from '../../utils/preview';
 import { PREVIEW_MARKER } from './usePreviewMarker';
 
 const SOURCE_ID = 'preview-geometry';
@@ -40,11 +41,18 @@ const removeGeometry = (map: Map) => {
   }
 };
 
-const showGeometry = (map: Map, geometry: WayGeometry) => {
+const showGeometries = (map: Map, geometries: WayGeometry[]) => {
   removeGeometry(map);
   map.addSource(SOURCE_ID, {
     type: 'geojson',
-    data: { type: 'Feature', geometry, properties: {} },
+    data: {
+      type: 'FeatureCollection',
+      features: geometries.map((geometry) => ({
+        type: 'Feature',
+        geometry,
+        properties: {},
+      })),
+    },
   });
   map.addLayer({
     id: FILL_LAYER_ID,
@@ -80,10 +88,11 @@ export const usePreviewGeometry = (map: Map) => {
     }
 
     let cancelled = false;
-    getGeometry(preview).then((geometry) => {
-      if (cancelled || !geometry) return;
+    Promise.all(getPreviewFeatures(preview).map(getGeometry)).then((all) => {
+      const geometries = all.filter(Boolean);
+      if (cancelled || !geometries.length) return;
       try {
-        showGeometry(map, geometry);
+        showGeometries(map, geometries);
       } catch {
         // style not loaded yet – the pin is still shown
       }

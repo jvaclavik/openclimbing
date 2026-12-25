@@ -10,9 +10,14 @@ import { useSnackbar } from '../../utils/SnackbarContext';
 import { useUserSettingsContext } from '../../utils/userSettings/UserSettingsContext';
 import { toHumanDistance } from '../helpers';
 import { useDirectionsContext } from '../DirectionsContext';
-import { handleRouting, showRoute } from '../routing/handleRouting';
+import {
+  handleRouting,
+  setRouteLook,
+  showRoute,
+} from '../routing/handleRouting';
 import { Profile, RoutingResult } from '../routing/types';
 import { getAnnouncement, roundDistance, shouldChime } from './announcements';
+import { Astray, updateAstray } from './astray';
 import { playChime } from './chime';
 import { speak, stopSpeaking } from './speech';
 import {
@@ -44,6 +49,7 @@ const ARRIVAL_DISTANCE: Record<Profile, number> = {
 /** Inaccurate GPS must not prevent the arrival. */
 const MAX_ARRIVAL_ACCURACY = 30;
 const OFF_ROUTE_FIXES = 3;
+const WRONG_WAY_CHIMES = 3;
 const REROUTE_INTERVAL = 15_000;
 const REROUTE_MIN_MOVE = 40;
 
@@ -59,6 +65,7 @@ type Session = {
   course: number | null;
   speed: number;
   lastPositionAt: number | null;
+  astray: Astray | null;
   spoken: Set<string>;
   /** set while a new route is being looked for */
   rerouting?: AbortController;
@@ -76,6 +83,7 @@ const createSession = (result: RoutingResult): Session => ({
   course: null,
   speed: 0,
   lastPositionAt: null,
+  astray: null,
   spoken: new Set(),
   arrived: false,
 });
@@ -186,6 +194,7 @@ export const useNavigation = (sound: NavigationSound, view: NavigationView) => {
     getProgress(sessionRef.current.track, 0),
   );
   const [speed, setSpeed] = useState<number | null>(null);
+  const [isAstray, setIsAstray] = useState(false);
   const camera = useFollowCamera(mode, view);
   const announce = useAnnounce(sound);
   const soundRef = useRef(sound);
@@ -210,6 +219,7 @@ export const useNavigation = (sound: NavigationSound, view: NavigationView) => {
         course: session.course,
         speed: session.speed,
         lastPositionAt: session.lastPositionAt,
+        astray: session.astray,
         lastReroute: session.lastReroute,
       };
       setResult(newResult);
@@ -219,6 +229,18 @@ export const useNavigation = (sound: NavigationSound, view: NavigationView) => {
       session.lastReroute.hasFailed = true;
     } finally {
       session.rerouting = undefined;
+    }
+  };
+
+  const checkAstray = (speed: number | null, along: number | null) => {
+    const session = sessionRef.current;
+    const wasWarned = !!session.astray?.isWarned;
+    const now = Date.now();
+    session.astray = updateAstray(session.astray, { mode, now, speed, along });
+    const isWarned = !!session.astray?.isWarned;
+    setIsAstray(isWarned);
+    if (isWarned && !wasWarned && soundRef.current === 'chime') {
+      playChime(WRONG_WAY_CHIMES);
     }
   };
 
@@ -263,6 +285,7 @@ export const useNavigation = (sound: NavigationSound, view: NavigationView) => {
       if (session.arrived) return;
       if (!session.wasOnRoute || session.offRouteFixes >= OFF_ROUTE_FIXES) {
         setStatus('offRoute');
+        checkAstray(coords.speed, null);
       }
       if (shouldReroute(session, position)) reroute(position);
       return;
@@ -284,10 +307,18 @@ export const useNavigation = (sound: NavigationSound, view: NavigationView) => {
       return;
     }
     setStatus('onRoute');
+    checkAstray(coords.speed, snap.along);
     announce(mode, speed, newProgress, session.spoken);
   };
   const onPositionRef = useRef(onPosition);
   onPositionRef.current = onPosition;
+
+  const isWrongWay =
+    status === 'offRoute' || (isAstray && status !== 'arrived');
+  useEffect(() => {
+    setRouteLook({ isWrongWay });
+    return () => setRouteLook({ isWrongWay: false });
+  }, [isWrongWay]);
 
   /** The planner shows the planned points again, so show their route as well. */
   const end = useCallback(() => {
@@ -353,6 +384,8 @@ export const useNavigation = (sound: NavigationSound, view: NavigationView) => {
     routeLength: sessionRef.current.track.length,
     following,
     recenter,
+    refollow: camera.refollow,
+    showPlace: camera.showPlace,
     preview: previewManeuver,
     showOverview: () => showOverview(result),
   };

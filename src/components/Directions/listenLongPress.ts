@@ -9,10 +9,12 @@ export type ScreenPosition = { left: number; top: number };
 export const listenLongPress = (
   element: HTMLElement,
   onLongPress: (position: ScreenPosition) => void,
+  { isTouchOnly = false } = {},
 ) => {
   let timeout: ReturnType<typeof setTimeout>;
   let start: ScreenPosition | null = null;
   let isPressed = false;
+  let isMouse = false;
 
   const cancel = () => {
     clearTimeout(timeout);
@@ -22,8 +24,9 @@ export const listenLongPress = (
   const onPointerDown = (event: PointerEvent) => {
     cancel();
     isPressed = false;
+    isMouse = event.pointerType === 'mouse';
     // a held mouse button is the beginning of a drag
-    if (event.pointerType === 'mouse' || !event.isPrimary) return;
+    if (isMouse || !event.isPrimary) return;
     const position = { left: event.clientX, top: event.clientY };
     start = position;
     timeout = setTimeout(() => {
@@ -43,6 +46,7 @@ export const listenLongPress = (
   };
 
   const onContextMenu = (event: MouseEvent) => {
+    if (isTouchOnly && isMouse) return;
     event.preventDefault();
     cancel();
     if (isPressed) return; // Android sends it for a long press as well

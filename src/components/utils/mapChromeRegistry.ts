@@ -17,6 +17,8 @@ export const HAMBURGER_OVERLAY_Z = 1600;
 
 /** Bottom-right buttons: layers and controls of the active overlays */
 export const MAP_BUTTONS_CLASS = 'map-buttons';
+/** Logo, legend and attribution */
+export const MAP_CREDITS_CLASS = 'map-credits';
 export const MAPTILER_LOGO_CLASS = 'maptiler-logo';
 export const MAP_ATTRIBUTION_CLASS = 'map-attribution';
 export const MAP_LEGEND_CLASS = 'map-legend';

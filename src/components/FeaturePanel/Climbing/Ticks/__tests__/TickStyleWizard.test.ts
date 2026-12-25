@@ -5,8 +5,14 @@ describe('resolveStyle', () => {
     expect(resolveStyle({ clean: 'no', noHandRest: 'yes' })).toBe('RK');
   });
 
+  it('returns AF when all was climbed free, only with rests on the rope', () => {
+    expect(resolveStyle({ clean: 'no', noHandRest: 'no', top: 'free' })).toBe(
+      'AF',
+    );
+  });
+
   it('returns RX when the top was reached with help from the gear', () => {
-    expect(resolveStyle({ clean: 'no', noHandRest: 'no', aid: 'yes' })).toBe(
+    expect(resolveStyle({ clean: 'no', noHandRest: 'no', top: 'aid' })).toBe(
       'RX',
     );
   });
@@ -16,7 +22,7 @@ describe('resolveStyle', () => {
       resolveStyle({
         clean: 'no',
         noHandRest: 'no',
-        aid: 'no',
+        top: 'no',
         allMoves: 'yes',
       }),
     ).toBe('PF');
@@ -27,7 +33,7 @@ describe('resolveStyle', () => {
       resolveStyle({
         clean: 'no',
         noHandRest: 'no',
-        aid: 'no',
+        top: 'no',
         allMoves: 'no',
       }),
     ).toBe('PJ');
@@ -36,7 +42,7 @@ describe('resolveStyle', () => {
   it('waits for the follow-up answers before suggesting a style', () => {
     expect(resolveStyle({ clean: 'no' })).toBe(null);
     expect(resolveStyle({ clean: 'no', noHandRest: 'no' })).toBe(null);
-    expect(resolveStyle({ clean: 'no', noHandRest: 'no', aid: 'no' })).toBe(
+    expect(resolveStyle({ clean: 'no', noHandRest: 'no', top: 'no' })).toBe(
       null,
     );
   });

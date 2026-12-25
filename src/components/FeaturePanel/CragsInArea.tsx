@@ -1,5 +1,4 @@
 import styled from '@emotion/styled';
-import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import { Box, Chip, Stack, Typography } from '@mui/material';
 import Router from 'next/router';
 import React, { useMemo, useState } from 'react';
@@ -12,6 +11,7 @@ import { isClimbingCragLike, isClimbingRelatedPlace } from '../../utils';
 import { ClientOnly, isModifiedClick, useMobileMode } from '../helpers';
 import { useFeatureContext } from '../utils/FeatureContext';
 import { PANEL_GAP, PanelSidePadding } from '../utils/PanelHelpers';
+import { PoiIcon } from '../utils/icons/PoiIcon';
 import { tint } from '../utils/panelUi';
 
 import Link from 'next/link';
@@ -24,6 +24,7 @@ import {
   useGetFilteredCrags,
   useGetMemberCrags,
 } from './Climbing/Filter/utils/useGetFilteredCrags';
+import { Chevron, IconTile } from './Climbing/IconTile';
 import { PanelLabel } from './Climbing/PanelLabel';
 import { PhotoCoverageRing } from './Climbing/PhotoCoverageRing';
 import { RouteDistribution } from './Climbing/RouteDistribution';
@@ -56,30 +57,17 @@ type ListItem =
   | { kind: 'crag'; feature: Feature }
   | { kind: 'other'; feature: Feature };
 
-const ArrowIcon = styled(ArrowForwardIosIcon)`
-  align-self: center;
-  font-size: 11px;
-  opacity: 0.35;
-  transition:
-    opacity 0.15s ease,
-    transform 0.15s ease;
-`;
-
 const CARD_GAP = '12px';
 
 // Each crag is a surface of its own – with a dozen of them in an area, plain
 // stacked blocks read as one long wall of text.
-const Container = styled.div<{ $isArea?: boolean }>`
+const Container = styled.div`
   --content-gap: ${CARD_GAP};
   padding: ${CARD_GAP} 0;
   border-radius: 12px;
   overflow: hidden;
   background-color: ${({ theme }) => tint(theme, 0.035)};
   transition: background-color 0.15s ease;
-
-  // sub-areas are signposts, not destinations – the accent sets them apart
-  ${({ $isArea, theme }) =>
-    $isArea && `border-left: 3px solid ${theme.palette.primary.main};`}
 
   @media (hover: hover) {
     &:hover {
@@ -96,9 +84,9 @@ const InnerContainer = styled.div`
   justify-content: space-between;
   cursor: pointer;
   &:hover {
-    ${ArrowIcon} {
-      opacity: 1;
+    ${Chevron} {
       transform: translateX(2px);
+      color: ${({ theme }) => theme.palette.text.primary};
     }
   }
 `;
@@ -151,12 +139,10 @@ const Header = ({
   label,
   chipContent,
   typeLabel,
-  withArrow,
 }: {
   label: string;
   chipContent?: React.ReactNode;
   typeLabel?: string;
-  withArrow?: boolean;
 }) => (
   <PanelSidePadding>
     <CragName>
@@ -181,10 +167,71 @@ const Header = ({
           {label}
         </Typography>
         {typeLabel && <TypeLabel>{typeLabel}</TypeLabel>}
-        {withArrow && <ArrowIcon color="secondary" />}
       </Box>
       {chipContent}
     </CragName>
+  </PanelSidePadding>
+);
+
+const AreaHeaderRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+`;
+
+// PoiIcon has a margin for a text next to it
+const AreaIconTile = styled(IconTile)`
+  & > * {
+    margin-right: 0;
+  }
+`;
+
+const AreaTexts = styled.div`
+  flex: 1;
+  min-width: 0;
+`;
+
+const AreaName = styled(Typography)`
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+` as typeof Typography;
+
+const AreaMeta = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  margin-top: 4px;
+  color: ${({ theme }) => theme.palette.text.secondary};
+  font-size: 12px;
+  line-height: 1.4;
+`;
+
+// The name has the whole width for itself, the numbers are below it.
+const AreaHeader = ({
+  feature,
+  children,
+}: {
+  feature: Feature;
+  children: React.ReactNode;
+}) => (
+  <PanelSidePadding>
+    <AreaHeaderRow>
+      <AreaIconTile>
+        <PoiIcon tags={feature.tags} size={18} middle />
+      </AreaIconTile>
+      <AreaTexts>
+        <AreaName variant="h4" component="h3" color="primary">
+          {getLabel(feature)}
+        </AreaName>
+        <AreaMeta>{children}</AreaMeta>
+      </AreaTexts>
+      <Chevron />
+    </AreaHeaderRow>
   </PanelSidePadding>
 );
 
@@ -503,21 +550,6 @@ const AreaItem = ({
 
   const routeCount = countRoutesInArea(feature);
   const hasAnyCount = subAreaCount > 0 || cragCount > 0 || routeCount > 0;
-  const chipContent = hasAnyCount ? (
-    <ChipContent>
-      <CountSummary
-        areas={subAreaCount}
-        crags={cragCount}
-        routes={routeCount}
-      />
-      {routeCount > 0 && (
-        <PhotoCoverageRing
-          total={routeCount}
-          withPhoto={countRoutesWithPhotoInArea(feature)}
-        />
-      )}
-    </ChipContent>
-  ) : undefined;
 
   const getOnClickWithHash = (e) => {
     if (isModifiedClick(e)) return;
@@ -530,7 +562,7 @@ const AreaItem = ({
   };
 
   return (
-    <Container $isArea>
+    <Container>
       <StyledLink
         href={`/${getUrlOsmId(feature.osmMeta)}`}
         locale={intl.lang}
@@ -540,12 +572,24 @@ const AreaItem = ({
         title={`${t('featurepanel.area')} ${getLabel(feature)}`}
       >
         <InnerContainer>
-          <Header
-            label={getLabel(feature)}
-            chipContent={chipContent}
-            typeLabel={t('featurepanel.type_area')}
-            withArrow
-          />
+          <AreaHeader feature={feature}>
+            <span>
+              {t('featurepanel.type_area')}
+              {hasAnyCount && ' · '}
+              <CountSummary
+                areas={subAreaCount}
+                crags={cragCount}
+                routes={routeCount}
+                separator=" · "
+              />
+            </span>
+            {routeCount > 0 && (
+              <PhotoCoverageRing
+                total={routeCount}
+                withPhoto={countRoutesWithPhotoInArea(feature)}
+              />
+            )}
+          </AreaHeader>
           {images.length ? (
             <Gallery
               feature={feature}
@@ -632,11 +676,17 @@ const CragList = ({
   );
 };
 
+const NoWrap = styled.span`
+  white-space: nowrap;
+`;
+
 const CountSummary = (props: {
   crags: number;
   areas: number;
   routes: number;
+  separator?: string;
 }) => {
+  const { separator = ', ' } = props;
   const parts: React.ReactNode[] = [];
   if (props.areas > 0) {
     parts.push(
@@ -666,8 +716,8 @@ const CountSummary = (props: {
     <>
       {parts.map((part, i) => (
         <React.Fragment key={i}>
-          {i > 0 && ', '}
-          {part}
+          {i > 0 && separator}
+          <NoWrap>{part}</NoWrap>
         </React.Fragment>
       ))}
     </>
