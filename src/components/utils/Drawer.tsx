@@ -1,5 +1,5 @@
 import styled from '@emotion/styled';
-import React, { Ref, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'; // prettier-ignore
+import React, { Ref, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'; // prettier-ignore
 import { Puller } from '../FeaturePanel/helpers/Puller';
 import {
   animateToOffset,
@@ -9,10 +9,14 @@ import {
   getSnapOffsets,
   nextSnapOnPullerTap,
   pickSnap,
+  QUARTER_PEEK_PX,
   Snap,
   SnapOffsets,
 } from './drawerSnap';
 import { setDrawerSnap } from './mapChromeRegistry';
+
+/** Attribute for elements inside, which must not drag the sheet. */
+export const NO_SHEET_DRAG = 'data-no-sheet-drag';
 
 const DRAG_THRESHOLD = 6;
 /** Toggled via classList (no React render) while the finger tracks the sheet. */
@@ -169,6 +173,10 @@ const useSheetGesture = ({
         drag.current = null;
         return;
       }
+      if ((e.target as Element).closest?.(`[${NO_SHEET_DRAG}]`)) {
+        drag.current = null; // it has its own dragging, eg. sorting of a list
+        return;
+      }
       const { clientX, clientY } = e.touches[0];
       const offsets = offsetsRef.current;
       const offset = offsets[snapRef.current];
@@ -285,6 +293,10 @@ type Props = {
   children: React.ReactNode;
   topOffset: number;
   className: string;
+  /** Visible height of the collapsed (quarter) sheet. */
+  peekHeight?: number;
+  /** Every new object moves the sheet there; the user can still drag it. */
+  snapRequest?: { snap: Snap };
   /** Initial snap – feature peek uses quarter; page panels use full. */
   defaultSnap?: Snap;
   scrollRef?: Ref<HTMLDivElement>;
@@ -300,12 +312,17 @@ export const Drawer = ({
   defaultSnap = 'quarter',
   scrollRef,
   overlay,
+  peekHeight = QUARTER_PEEK_PX,
+  snapRequest,
 }: Props) => {
   const sheetRef = useRef<HTMLDivElement>(null);
   const contentElRef = useRef<HTMLElement | null>(null);
   const draggingRef = useRef(false);
   const sheetHeight = useSheetHeight(sheetRef, draggingRef);
-  const offsets = useMemo(() => getSnapOffsets(sheetHeight), [sheetHeight]);
+  const offsets = useMemo(
+    () => getSnapOffsets(sheetHeight, peekHeight),
+    [sheetHeight, peekHeight],
+  );
 
   const [snap, setSnap] = useState<Snap>(defaultSnap);
   const settled = useRef(false);
@@ -316,9 +333,9 @@ export const Drawer = ({
   offsetsRef.current = offsets;
 
   useLayoutEffect(() => {
-    setDrawerSnap(snap);
+    setDrawerSnap(snap, peekHeight);
     return () => setDrawerSnap(null);
-  }, [snap]);
+  }, [snap, peekHeight]);
 
   const setContentRef = useCallback(
     (node: HTMLDivElement | null) => {
@@ -359,6 +376,10 @@ export const Drawer = ({
 
   const settleRef = useRef(settle);
   settleRef.current = settle;
+
+  useEffect(() => {
+    if (snapRequest) settleRef.current(snapRequest.snap);
+  }, [snapRequest]);
 
   useSheetGesture({
     sheetRef,

@@ -9,6 +9,7 @@ import {
   EditDialogContent,
   EditDialogLoadingSkeleton,
 } from './EditDialogContent';
+import { useEditLoginDraft } from './useEditLoginDraft';
 import { EditDialogUploadProvider } from './EditDialogUploadContext';
 import { EditDialogDropZone } from './EditDialogDropZone';
 
@@ -51,6 +52,7 @@ const CustomizedDialog: React.FC = ({ children }) => {
 const EditDialogFetcher = () => {
   const { feature } = useEditDialogFeature();
   const { current, addItem, setCurrent } = useEditContext();
+  const restoreLoginDraft = useEditLoginDraft();
 
   useEffect(() => {
     if (current) {
@@ -58,6 +60,7 @@ const EditDialogFetcher = () => {
     }
 
     (async () => {
+      if (await restoreLoginDraft()) return;
       if (feature.osmMeta.id < 0) {
         const newItem = getNewNodeItem(feature.center, feature.tags);
         addItem(newItem);
@@ -68,7 +71,7 @@ const EditDialogFetcher = () => {
         setCurrent(newItem.shortId);
       }
     })();
-  }, [addItem, current, feature, setCurrent]);
+  }, [addItem, current, feature, restoreLoginDraft, setCurrent]);
 
   if (!current) {
     return <EditDialogLoadingSkeleton />;

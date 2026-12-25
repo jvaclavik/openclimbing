@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ClimbingRoute, PathPoints } from '../types';
 import { Setter } from '../../../../types';
+import { useClimbingLoginDraft } from './useClimbingLoginDraft';
 
 type EditableState = {
   routes: Array<ClimbingRoute>;
@@ -92,6 +93,14 @@ export const useEditUndoHistory = ({
     setCanUndo(true);
     setCanRedo(false);
   }, [routes, protectionPointsByPhoto, isEditMode, isCoalescing]);
+
+  useClimbingLoginDraft({
+    isEditMode,
+    routes,
+    protectionPointsByPhoto,
+    setRoutes,
+    setProtectionPointsByPhoto,
+  });
 
   const restore = useCallback(
     (state: EditableState) => {

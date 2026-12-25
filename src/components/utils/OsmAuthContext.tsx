@@ -1,9 +1,13 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   loginAndfetchOsmUser,
   osmLogout,
   OsmUser,
+  resumeOsmLogin,
 } from '../../services/osm/auth/user';
+import { clearLoginDrafts } from '../../services/osm/auth/loginDrafts';
+import { isOsmLoginPending } from '../../services/osm/auth/loginRedirect';
+import { getErrorMessage } from '../../utils';
 import { useSnackbar } from './SnackbarContext';
 import { OSM_USER_COOKIE } from '../../services/osm/consts';
 import { t } from '../../services/intl';
@@ -37,6 +41,37 @@ export const OsmAuthProvider = ({ children, cookies }) => {
     setLoading(false);
   };
 
+  const showLoginError = (err: unknown) => {
+    showToast(
+      t('osm_auth.login_failed', { error: getErrorMessage(err) }),
+      'error',
+    );
+  };
+
+  // Finish the login after coming back from the OSM website
+  useEffect(() => {
+    if (!isOsmLoginPending()) return;
+    setLoading(true);
+    resumeOsmLogin()
+      .then((user) => {
+        if (user) successfulLogin(user);
+      })
+      .catch(showLoginError)
+      .finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Browser back from the OSM website may revive this page as it was left
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setLoading(false);
+      clearLoginDrafts();
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
+
   const handleLoginAsync = async () => {
     setLoading(true);
     try {
@@ -49,7 +84,7 @@ export const OsmAuthProvider = ({ children, cookies }) => {
     }
   };
   const handleLogin = () => {
-    handleLoginAsync().catch(() => {});
+    handleLoginAsync().catch(showLoginError);
   };
   const handleLogout = () => osmLogout().then(() => setOsmUser(undefined));
 

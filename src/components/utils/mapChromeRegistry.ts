@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Snap } from './drawerSnap';
+import { QUARTER_PEEK_PX, Snap } from './drawerSnap';
 
 /**
  * Stacking for map chrome:
@@ -15,9 +15,14 @@ export const LAYERS_DRAWER_Z = 1200;
 export const HAMBURGER_DRAWER_Z = 1500;
 export const HAMBURGER_OVERLAY_Z = 1600;
 
+/** Bottom-right buttons: layers and controls of the active overlays */
+export const MAP_BUTTONS_CLASS = 'map-buttons';
+
 type ChromeState = {
   layersOpen: boolean;
   drawerPeek: boolean;
+  /** visible part of the collapsed drawer in px */
+  drawerPeekHeight: number;
   drawerSnap: Snap | null;
 };
 
@@ -27,6 +32,7 @@ const listeners = new Set<Listener>();
 const state: ChromeState = {
   layersOpen: false,
   drawerPeek: false,
+  drawerPeekHeight: QUARTER_PEEK_PX,
   drawerSnap: null,
 };
 
@@ -41,11 +47,17 @@ export const setLayersPanelOpen = (open: boolean) => {
 };
 
 /** Current mobile sheet snap; null when no drawer is mounted. */
-export const setDrawerSnap = (snap: Snap | null) => {
+export const setDrawerSnap = (
+  snap: Snap | null,
+  peekHeight = QUARTER_PEEK_PX,
+) => {
   const peek = snap === 'quarter';
-  if (state.drawerSnap === snap && state.drawerPeek === peek) return;
+  if (state.drawerSnap === snap && state.drawerPeekHeight === peekHeight) {
+    return;
+  }
   state.drawerSnap = snap;
   state.drawerPeek = peek;
+  state.drawerPeekHeight = peekHeight;
   emit();
 };
 

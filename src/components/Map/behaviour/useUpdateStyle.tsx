@@ -5,8 +5,6 @@ import cloneDeep from 'lodash/cloneDeep';
 import type { StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { createMapEffectHook } from '../../helpers';
 import { basicStyle } from '../styles/basicStyle';
-import { outdoorStyle } from '../styles/outdoorStyle';
-import { outdoorFadedStyle } from '../styles/outdoorFadedStyle';
 import { touristStyle } from '../styles/touristStyle';
 import { osmappLayers } from '../../LayerSwitcher/osmappLayers';
 import { getRasterStyle } from '../styles/rasterStyle';
@@ -64,12 +62,6 @@ const getBaseStyle = (key: string, currentTheme: Theme): StyleSpecification => {
   }
   if (key === 'makinaAfrica') {
     return makinaAfricaStyle;
-  }
-  if (key === 'outdoor') {
-    return outdoorStyle;
-  }
-  if (key === 'outdoorFaded') {
-    return outdoorFadedStyle;
   }
   if (key === 'tourist') {
     return touristStyle;

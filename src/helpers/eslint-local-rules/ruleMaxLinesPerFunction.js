@@ -19,12 +19,15 @@ const parseGitDiff = (diffText) => {
   const result = {};
   let currentFile = null;
   for (const line of lines) {
+    if (line.startsWith('+++ /dev/null')) {
+      currentFile = null; // deleted file
+    }
     if (line.startsWith('+++ b/')) {
       const relativePath = line.replace('+++ b/', '');
       currentFile = path.resolve(process.cwd(), relativePath);
       if (!result[currentFile]) result[currentFile] = [];
     }
-    if (line.startsWith('@@')) {
+    if (currentFile && line.startsWith('@@')) {
       const match = /@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
       if (match) {
         const start = parseInt(match[1], 10);

@@ -1,9 +1,6 @@
 import { LonLat } from '../../services/types';
 import { encodeUrl } from '../../helpers/utils';
-import Router from 'next/router';
-import { IconButton } from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
-import React from 'react';
+import { intl } from '../../services/intl';
 import { Option } from '../SearchBox/types';
 import { getDirectionsCoordsOption } from '../SearchBox/options/coords';
 import { getOptionToLonLat } from '../SearchBox/getOptionToLonLat';
@@ -39,20 +36,17 @@ export const parseUrlParts = (urlParts: string[]): Option[] =>
     return getDirectionsCoordsOption(urlCoordsToLonLat(coords), label);
   });
 
-const close = () => {
-  Router.push('/');
-};
-export const CloseButton = () => (
-  <IconButton onClick={close} size="small" aria-label="close">
-    <CloseIcon fontSize="small" />
-  </IconButton>
-);
+const toDecimal = (value: number) =>
+  value.toLocaleString(intl.lang || undefined, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 
 const getHumanMetric = (meters: number) => {
   if (meters < 1000) {
     return `${Math.round(meters)} m`;
   }
-  return `${(meters / 1000).toFixed(1)} km`;
+  return `${toDecimal(meters / 1000)} km`;
 };
 
 const getHumanImperial = (meters: number) => {
@@ -60,8 +54,21 @@ const getHumanImperial = (meters: number) => {
   if (miles < 1) {
     return `${Math.round(miles * 5280)} ft`;
   }
-  return `${miles.toFixed(1)} mi`;
+  return `${toDecimal(miles)} mi`;
 };
 
 export const toHumanDistance = (isImperial: boolean, meters: number) =>
   isImperial ? getHumanImperial(meters) : getHumanMetric(meters);
+
+export const toHumanTime = (seconds: number) => {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const minutesStr = minutes < 10 ? `0${minutes}` : minutes;
+  return hours > 0 ? `${hours}:${minutesStr} h` : `${minutes} min`;
+};
+
+export const getArrivalTime = (seconds: number) =>
+  new Date(Date.now() + seconds * 1000).toLocaleTimeString(
+    intl.lang || undefined,
+    { hour: 'numeric', minute: '2-digit' },
+  );
