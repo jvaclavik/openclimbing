@@ -3,6 +3,10 @@ import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import { IconButton, Tooltip } from '@mui/material';
 import { useIsClient, useMobileMode } from '../../helpers';
 import { useFeatureContext } from '../../utils/FeatureContext';
+import {
+  MAP_ATTRIBUTION_CLASS,
+  MAP_LEGEND_CLASS,
+} from '../../utils/mapChromeRegistry';
 import { useMapStateContext } from '../../utils/MapStateContext';
 import { usePersistedState } from '../../utils/usePersistedState';
 import { AttributionLinks } from './AttributionLinks';
@@ -58,7 +62,7 @@ const Wrapper = styled.div`
 `;
 
 const LegendExpandButton = ({ isVisible, setLegendShown }) => (
-  <IconContainer $isVisible={isVisible}>
+  <IconContainer className={MAP_LEGEND_CLASS} $isVisible={isVisible}>
     {isVisible && (
       <Tooltip title="Show climbing legend" enterDelay={1000}>
         <StyledIconButton
@@ -96,12 +100,14 @@ export const MapFooter = () => {
   return (
     <FooterStack>
       {hasLegend && (
-        <ClimbingLegend
-          isVisible={legendShown}
-          setLegendShown={setLegendShown}
-        />
+        <div className={MAP_LEGEND_CLASS}>
+          <ClimbingLegend
+            isVisible={legendShown}
+            setLegendShown={setLegendShown}
+          />
+        </div>
       )}
-      <ChromePill>
+      <ChromePill className={MAP_ATTRIBUTION_CLASS}>
         <Wrapper>
           <AttributionLinks />
 

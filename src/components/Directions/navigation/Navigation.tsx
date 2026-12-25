@@ -1,14 +1,16 @@
-import React, { useLayoutEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Box, GlobalStyles, Stack } from '@mui/material';
 import { FEATURE_PANEL_WIDTH_CSS } from '../../utils/featurePanelWidth';
 import {
+  MAP_ATTRIBUTION_CLASS,
   MAP_BUTTONS_CLASS,
+  MAP_LEGEND_CLASS,
   MAPTILER_LOGO_CLASS,
-  setDrawerSnap,
 } from '../../utils/mapChromeRegistry';
 import { PanelScrollbars, PanelWrapper } from '../../utils/PanelHelpers';
 import { Card } from '../Card';
 import {
+  STATUS_BAR_BOTTOM,
   STATUS_BAR_HEIGHT,
   STATUS_BAR_INSET,
   STATUS_BAR_MARGIN,
@@ -36,6 +38,21 @@ const HIDE_MAP_CHROME = (
   />
 );
 
+/** The licenses require the attribution, so it fits below the status bar. */
+const TINY_ATTRIBUTION = (
+  <GlobalStyles
+    styles={{
+      [`.${MAP_LEGEND_CLASS}`]: { display: 'none' },
+      // doubled to be stronger than its own styles
+      [`.${MAP_ATTRIBUTION_CLASS}.${MAP_ATTRIBUTION_CLASS}`]: {
+        marginLeft: STATUS_BAR_MARGIN,
+        opacity: 0.6,
+        '& > *': { fontSize: 8, lineHeight: '8px', whiteSpace: 'nowrap' },
+      },
+    }}
+  />
+);
+
 const OVERLAY_Z = 1101; // over the map and its controls
 
 type LayoutProps = {
@@ -44,22 +61,14 @@ type LayoutProps = {
   controls: Omit<React.ComponentProps<typeof NavigationControls>, 'isRow'>;
 };
 
-/** Lifts the map buttons and the attribution above the status box. */
-const useStatusBarInset = () => {
-  useLayoutEffect(() => {
-    setDrawerSnap('quarter', STATUS_BAR_INSET);
-    return () => setDrawerSnap(null);
-  }, []);
-};
-
 const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
   const { status, progress, maneuvers, routeLength, speed, end } = navigation;
   const { following, recenter } = controls;
   const [showSteps, setShowSteps] = useState(false);
-  useStatusBarInset();
 
   return (
     <>
+      {TINY_ATTRIBUTION}
       <Stack
         sx={{
           gap: 1.5,
@@ -97,7 +106,7 @@ const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
           sx={{
             position: 'absolute',
             right: 8,
-            bottom: STATUS_BAR_INSET + 8,
+            bottom: STATUS_BAR_INSET,
             zIndex: OVERLAY_Z,
             pointerEvents: 'none',
           }}
@@ -110,7 +119,7 @@ const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
         sx={{
           position: 'absolute',
           left: 8,
-          bottom: STATUS_BAR_INSET + 32,
+          bottom: STATUS_BAR_INSET,
           zIndex: OVERLAY_Z,
           pointerEvents: 'none',
           gap: 1.5,
@@ -130,7 +139,7 @@ const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
           position: 'absolute',
           left: STATUS_BAR_MARGIN,
           right: STATUS_BAR_MARGIN,
-          bottom: STATUS_BAR_MARGIN,
+          bottom: STATUS_BAR_BOTTOM,
           height: STATUS_BAR_HEIGHT,
           zIndex: 1200,
           borderRadius: '16px',

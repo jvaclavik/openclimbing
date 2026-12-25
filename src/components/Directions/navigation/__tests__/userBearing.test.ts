@@ -1,4 +1,4 @@
-import { getUserBearing } from '../userBearing';
+import { getCourse, getUserBearing } from '../userBearing';
 
 const base = {
   mode: 'car' as const,
@@ -36,5 +36,25 @@ describe('getUserBearing', () => {
     const walk = { ...base, mode: 'walk' as const, compass: null };
     expect(getUserBearing({ ...walk, speed: 2 })).toBe(90);
     expect(getUserBearing({ ...walk, speed: 2, gps: null })).toBe(90);
+  });
+});
+
+describe('getCourse', () => {
+  it('stays along the route when a pedestrian looks around', () => {
+    expect(getCourse({ ...base, mode: 'walk', speed: 1 })).toBe(90);
+    expect(getCourse({ ...base, mode: 'walk', speed: 0, gps: null })).toBe(90);
+  });
+
+  it('follows the movement out of the route', () => {
+    expect(getCourse({ ...base, mode: 'walk', speed: 2, route: null })).toBe(
+      100,
+    );
+    expect(getCourse({ ...base, mode: 'walk', speed: 1, route: null })).toBe(
+      300,
+    );
+  });
+
+  it('keeps the direction when a car stops', () => {
+    expect(getCourse({ ...base, speed: 0, gps: null })).toBe(300);
   });
 });

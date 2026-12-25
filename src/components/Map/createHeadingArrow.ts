@@ -1,5 +1,5 @@
-const HEIGHT = 9;
-const HALF_WIDTH = 7;
+const HEIGHT = 8;
+const HALF_WIDTH = 5;
 const STROKE = 2;
 
 /**
@@ -13,8 +13,8 @@ export const createHeadingArrow = (className: string, distance: number) => {
   element.style.pointerEvents = 'none';
   element.innerHTML = `
     <svg width="${2 * radius}" height="${2 * radius}" viewBox="${-radius} ${-radius} ${2 * radius} ${2 * radius}" style="display:block">
-      <path d="M0 ${-distance - HEIGHT} L${HALF_WIDTH} ${-distance} Q0 ${-distance - 3} ${-HALF_WIDTH} ${-distance} Z"
-        fill="#1a8fe8" stroke="#fff" stroke-width="${STROKE}" stroke-linejoin="round" paint-order="stroke"/>
+      <path d="M0 ${-distance - HEIGHT} L${HALF_WIDTH} ${-distance} Q0 ${-distance - 2} ${-HALF_WIDTH} ${-distance} Z"
+        fill="#1a8fe8" stroke="#fff" stroke-width="${STROKE}" stroke-linejoin="miter" paint-order="stroke"/>
     </svg>`;
   return element;
 };

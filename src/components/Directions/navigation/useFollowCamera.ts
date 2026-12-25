@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import { getGlobalMap } from '../../../services/mapStorage';
-import { getTurn } from '../../../services/compass/angles';
-import { subscribeCompass } from '../../../services/compass/compass';
-import { createHeadingArrow } from '../../Map/createHeadingArrow';
 import { LonLat } from '../../../services/types';
 import { isMobileModeVanilla } from '../../helpers';
 import { getFeaturePanelWidth } from '../../utils/featurePanelWidth';
@@ -16,7 +13,14 @@ import { Profile, RoutingResult } from '../routing/types';
 import { STATUS_BAR_INSET } from '../consts';
 import { NavigationView } from './useNavigationView';
 
-export type UserPlace = { center: LonLat; bearing: number; speed: number };
+export type UserPlace = {
+  center: LonLat;
+  /** where the user looks, shown by the arrow */
+  bearing: number;
+  /** where the user goes, the map is turned there */
+  course: number;
+  speed: number;
+};
 
 const ARROW_SIZE = 36;
 const ARROW = `
@@ -28,7 +32,6 @@ const ARROW = `
 const FOLLOW_DURATION = 1000;
 const VIEW_CHANGE_DURATION = 250;
 const RECENTER_DURATION = 500;
-const MIN_CAMERA_TURN = 10; // the map would shake with every move of the hand
 
 const createMarker = () => {
   const element = document.createElement('div');
@@ -41,14 +44,6 @@ const createMarker = () => {
   });
 };
 
-/** Where the user looks, it may differ from the direction of travel. */
-const createLookMarker = () =>
-  new maplibregl.Marker({
-    element: createHeadingArrow('navigation-heading', ARROW_SIZE / 2 + 1),
-    rotationAlignment: 'map',
-    pitchAlignment: 'map',
-  });
-
 const getZoom = (mode: Profile, speed: number) => {
   if (mode !== 'car') return 18.5;
   return speed > 20 ? 16.5 : 17.75; // see further ahead on highways
@@ -59,13 +54,13 @@ const getPitch = ({ is3d }: NavigationView) => (is3d ? 45 : 0);
 const followPlace = (
   mode: Profile,
   view: NavigationView,
-  { center, bearing, speed }: UserPlace,
+  { center, course, speed }: UserPlace,
   duration = FOLLOW_DURATION,
 ) => {
   const map = getGlobalMap();
   map?.easeTo({
     center,
-    bearing: view.isNorthUp ? 0 : bearing,
+    bearing: view.isNorthUp ? 0 : course,
     zoom: getZoom(mode, speed),
     pitch: getPitch(view),
     // next to the desktop panel, and in the lower part of the screen to see
@@ -86,9 +81,7 @@ export const useFollowCamera = (mode: Profile, view: NavigationView) => {
   const [following, setFollowing] = useState(true);
   const followingRef = useRef(true);
   const placeRef = useRef<UserPlace>();
-  const cameraBearingRef = useRef(0);
   const markerRef = useRef<maplibregl.Marker>();
-  const lookMarkerRef = useRef<maplibregl.Marker>();
   const viewRef = useRef(view);
   const viewChangedAtRef = useRef(0);
 
@@ -111,24 +104,6 @@ export const useFollowCamera = (mode: Profile, view: NavigationView) => {
     };
   }, []);
 
-  useEffect(() => {
-    const unsubscribe = subscribeCompass((heading) => {
-      const map = getGlobalMap();
-      const place = placeRef.current;
-      if (!map || !place) return;
-      const isFirst = !lookMarkerRef.current;
-      lookMarkerRef.current ??= createLookMarker();
-      lookMarkerRef.current.setRotation(heading).setLngLat(place.center);
-      if (!isFirst) return;
-      lookMarkerRef.current.addTo(map);
-      markerRef.current?.addTo(map); // keep the user's place on the top
-    });
-    return () => {
-      unsubscribe();
-      lookMarkerRef.current?.remove();
-    };
-  }, []);
-
   const { is3d, isNorthUp } = view;
   useEffect(() => {
     viewRef.current = { is3d, isNorthUp };
@@ -141,7 +116,7 @@ export const useFollowCamera = (mode: Profile, view: NavigationView) => {
     }
     getGlobalMap()?.easeTo({
       pitch: getPitch(viewRef.current),
-      bearing: isNorthUp ? 0 : place.bearing,
+      bearing: isNorthUp ? 0 : place.course,
       duration: VIEW_CHANGE_DURATION,
       essential: true,
     });
@@ -155,10 +130,8 @@ export const useFollowCamera = (mode: Profile, view: NavigationView) => {
       markerRef.current ??= createMarker();
       markerRef.current.setLngLat(place.center).setRotation(place.bearing);
       if (isFirst) markerRef.current.addTo(map);
-      lookMarkerRef.current?.setLngLat(place.center);
 
       placeRef.current = place;
-      cameraBearingRef.current = place.bearing;
       if (!followingRef.current) return;
       // a new position must not slow down the change of the view
       const isChangingView =
@@ -173,20 +146,12 @@ export const useFollowCamera = (mode: Profile, view: NavigationView) => {
     [mode],
   );
 
-  /** Turns the user between two positions, eg. by the compass */
-  const turnTo = useCallback(
-    (bearing: number) => {
-      if (!placeRef.current) return;
-      markerRef.current?.setRotation(bearing);
-      const turn = getTurn(cameraBearingRef.current, bearing);
-      placeRef.current = { ...placeRef.current, bearing };
-      if (!followingRef.current || viewRef.current.isNorthUp) return;
-      if (Math.abs(turn) < MIN_CAMERA_TURN) return;
-      cameraBearingRef.current = bearing;
-      followPlace(mode, viewRef.current, placeRef.current);
-    },
-    [mode],
-  );
+  /** Turns only the arrow by the compass, the map would move all the time. */
+  const turnTo = useCallback((bearing: number) => {
+    if (!placeRef.current) return;
+    markerRef.current?.setRotation(bearing);
+    placeRef.current = { ...placeRef.current, bearing };
+  }, []);
 
   const recenter = useCallback(() => {
     followingRef.current = true;
