@@ -1,22 +1,25 @@
 import styled from '@emotion/styled';
-import { Box, Chip, Stack, Typography } from '@mui/material';
+import { Box, Chip, Stack, Typography, useTheme } from '@mui/material';
 import Router from 'next/router';
 import React, { useMemo, useState } from 'react';
 import { Virtuoso } from 'react-virtuoso';
 import { getLabel } from '../../helpers/featureLabel';
 import { getOsmappLink, getShortId, getUrlOsmId } from '../../services/helpers';
+import { getPoiClass } from '../../services/getPoiClass';
 import { addFeatureCenterToCache } from '../../services/osm/featureCenterToCache';
 import { Feature, isInstant } from '../../services/types';
 import { isClimbingCragLike, isClimbingRelatedPlace } from '../../utils';
 import { ClientOnly, isModifiedClick, useMobileMode } from '../helpers';
 import { useFeatureContext } from '../utils/FeatureContext';
 import { PANEL_GAP, PanelSidePadding } from '../utils/PanelHelpers';
-import { PoiIcon } from '../utils/icons/PoiIcon';
+import { Maki } from '../utils/icons/Maki';
 import { tint } from '../utils/panelUi';
 
 import Link from 'next/link';
 import { getInstantImage } from '../../services/images/getImageDefs';
 import { intl, t } from '../../services/intl';
+import { AreaIcon } from './Climbing/AreaIcon';
+import { CragIcon } from './Climbing/CragIcon';
 import { CragsInAreaSort } from './Climbing/CragsInAreaSort/CragsInAreaSort';
 import { useCragsInAreaSort } from './Climbing/CragsInAreaSort/utils/useCragsInAreaSort';
 import { CragsInAreaFilter } from './Climbing/Filter/CragsInAreaFilter';
@@ -101,15 +104,6 @@ const ListRow = styled.div`
   padding-bottom: 12px;
 `;
 
-const CragName = styled.div`
-  margin: 0;
-  display: flex;
-  flex-direction: row;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
-`;
-
 // No underline on the heading – the whole card is the target, and its hover
 // tint already says so. Underlining just the text would point at the text.
 const StyledLink = styled(Link)`
@@ -126,72 +120,26 @@ const ChipContent = styled.span`
   white-space: nowrap;
 `;
 
-const TypeLabel = styled.span`
-  color: ${({ theme }) => theme.palette.text.secondary};
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  white-space: nowrap;
-`;
-
-const Header = ({
-  label,
-  chipContent,
-  typeLabel,
-}: {
-  label: string;
-  chipContent?: React.ReactNode;
-  typeLabel?: string;
-}) => (
-  <PanelSidePadding>
-    <CragName>
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'baseline',
-          gap: 1,
-          overflow: 'hidden',
-        }}
-      >
-        <Typography
-          variant="h4"
-          component="h3"
-          color="primary"
-          sx={{
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            lineHeight: 1.2,
-          }}
-        >
-          {label}
-        </Typography>
-        {typeLabel && <TypeLabel>{typeLabel}</TypeLabel>}
-      </Box>
-      {chipContent}
-    </CragName>
-  </PanelSidePadding>
-);
-
-const AreaHeaderRow = styled.div`
+const HeaderRow = styled.div`
   display: flex;
   align-items: center;
   gap: 12px;
 `;
 
-// PoiIcon has a margin for a text next to it
-const AreaIconTile = styled(IconTile)`
-  & > * {
-    margin-right: 0;
-  }
+// The filled tile tells areas (signposts further) from sectors at a glance.
+const CardIconTile = styled(IconTile, {
+  shouldForwardProp: (prop) => !prop.startsWith('$'),
+})<{ $isArea?: boolean }>`
+  ${({ $isArea, theme }) =>
+    $isArea && `background-color: ${theme.palette.primary.main};`}
 `;
 
-const AreaTexts = styled.div`
+const HeaderTexts = styled.div`
   flex: 1;
   min-width: 0;
 `;
 
-const AreaName = styled(Typography)`
+const CardName = styled(Typography)`
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -200,40 +148,101 @@ const AreaName = styled(Typography)`
   line-height: 1.2;
 ` as typeof Typography;
 
-const AreaMeta = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 6px;
+const CardMeta = styled.div`
   margin-top: 4px;
   color: ${({ theme }) => theme.palette.text.secondary};
   font-size: 12px;
   line-height: 1.4;
 `;
 
-// The name has the whole width for itself, the numbers are below it.
-const AreaHeader = ({
-  feature,
-  children,
-}: {
+const HeaderEnd = styled.div`
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+`;
+
+const CardIcon = ({ tags }: { tags: Feature['tags'] }) => {
+  const { palette } = useTheme();
+  if (tags.climbing === 'area') {
+    const color = palette.primary.contrastText;
+    return (
+      <CardIconTile $isArea>
+        <AreaIcon fill={color} stroke={color} width={18} height={18} />
+      </CardIconTile>
+    );
+  }
+  return (
+    <CardIconTile>
+      {isClimbingCragLike(tags) ? (
+        <CragIcon
+          fill={palette.text.secondary}
+          stroke={palette.text.secondary}
+          width={18}
+          height={18}
+        />
+      ) : (
+        <Maki
+          ico={getPoiClass(tags).class}
+          size={18}
+          themed
+          middle
+          withMarginRight={false}
+          style={{ opacity: 0.8 }}
+        />
+      )}
+    </CardIconTile>
+  );
+};
+
+type CardHeaderProps = {
   feature: Feature;
-  children: React.ReactNode;
-}) => (
-  <PanelSidePadding>
-    <AreaHeaderRow>
-      <AreaIconTile>
-        <PoiIcon tags={feature.tags} size={18} middle />
-      </AreaIconTile>
-      <AreaTexts>
-        <AreaName variant="h4" component="h3" color="primary">
-          {getLabel(feature)}
-        </AreaName>
-        <AreaMeta>{children}</AreaMeta>
-      </AreaTexts>
-      <Chevron />
-    </AreaHeaderRow>
-  </PanelSidePadding>
-);
+  typeLabel?: string;
+  areas?: number;
+  crags?: number;
+  routes: number;
+  routesWithPhoto: number;
+};
+
+// The name has the whole width for itself, the numbers are below it.
+const CardHeader = ({
+  feature,
+  typeLabel,
+  areas = 0,
+  crags = 0,
+  routes,
+  routesWithPhoto,
+}: CardHeaderProps) => {
+  const hasCounts = areas > 0 || crags > 0 || routes > 0;
+  return (
+    <PanelSidePadding>
+      <HeaderRow>
+        <CardIcon tags={feature.tags} />
+        <HeaderTexts>
+          <CardName variant="h4" component="h3" color="primary">
+            {getLabel(feature)}
+          </CardName>
+          {(typeLabel || hasCounts) && (
+            <CardMeta>
+              {typeLabel}
+              {typeLabel && hasCounts && ' · '}
+              <CountSummary
+                areas={areas}
+                crags={crags}
+                routes={routes}
+                separator=" · "
+              />
+            </CardMeta>
+          )}
+        </HeaderTexts>
+        <HeaderEnd>
+          <PhotoCoverageRing total={routes} withPhoto={routesWithPhoto} />
+          <Chevron />
+        </HeaderEnd>
+      </HeaderRow>
+    </PanelSidePadding>
+  );
+};
 
 // a crag's parking, toilets… aren't routes
 const getCragRoutes = (crag: Feature): Feature[] =>
@@ -448,11 +457,9 @@ export const collectAreaImages = (feature: Feature) => {
 
 const CragItem = ({
   feature,
-  showTypeLabel,
   priority,
 }: {
   feature: Feature;
-  showTypeLabel?: boolean;
   priority?: boolean;
 }) => {
   const mobileMode = useMobileMode();
@@ -464,7 +471,7 @@ const CragItem = ({
   const routeCount = feature.memberFeatures
     ? getCragRoutes(feature).length
     : (feature.members?.length ?? 0);
-  const isTypedCrag = feature.tags.climbing === 'crag';
+  const isCrag = isClimbingCragLike(feature.tags);
   const label = getLabel(feature);
 
   const getOnClickWithHash = (e) => {
@@ -485,29 +492,14 @@ const CragItem = ({
         onClick={getOnClickWithHash}
         onMouseEnter={mobileMode ? undefined : handleHover}
         onMouseLeave={() => setPreview(null)}
-        title={isTypedCrag ? `${t('featurepanel.sector')} ${label}` : label}
+        title={isCrag ? `${t('featurepanel.sector')} ${label}` : label}
       >
         <InnerContainer>
-          <Header
-            label={label}
-            chipContent={
-              routeCount ? (
-                <ChipContent>
-                  <span>
-                    <strong>{routeCount}</strong> {t('featurepanel.routes')}
-                  </span>
-                  <PhotoCoverageRing
-                    total={routeCount}
-                    withPhoto={countRoutesWithPhoto(getCragRoutes(feature))}
-                  />
-                </ChipContent>
-              ) : undefined
-            }
-            typeLabel={
-              showTypeLabel && isTypedCrag
-                ? t('featurepanel.type_crag')
-                : undefined
-            }
+          <CardHeader
+            feature={feature}
+            typeLabel={isCrag ? t('featurepanel.type_crag') : undefined}
+            routes={routeCount}
+            routesWithPhoto={countRoutesWithPhoto(getCragRoutes(feature))}
           />
           {images.length ? (
             <Gallery
@@ -549,7 +541,6 @@ const AreaItem = ({
       .length ?? 0;
 
   const routeCount = countRoutesInArea(feature);
-  const hasAnyCount = subAreaCount > 0 || cragCount > 0 || routeCount > 0;
 
   const getOnClickWithHash = (e) => {
     if (isModifiedClick(e)) return;
@@ -572,24 +563,14 @@ const AreaItem = ({
         title={`${t('featurepanel.area')} ${getLabel(feature)}`}
       >
         <InnerContainer>
-          <AreaHeader feature={feature}>
-            <span>
-              {t('featurepanel.type_area')}
-              {hasAnyCount && ' · '}
-              <CountSummary
-                areas={subAreaCount}
-                crags={cragCount}
-                routes={routeCount}
-                separator=" · "
-              />
-            </span>
-            {routeCount > 0 && (
-              <PhotoCoverageRing
-                total={routeCount}
-                withPhoto={countRoutesWithPhotoInArea(feature)}
-              />
-            )}
-          </AreaHeader>
+          <CardHeader
+            feature={feature}
+            typeLabel={t('featurepanel.type_area')}
+            areas={subAreaCount}
+            crags={cragCount}
+            routes={routeCount}
+            routesWithPhoto={countRoutesWithPhotoInArea(feature)}
+          />
           {images.length ? (
             <Gallery
               feature={feature}
@@ -612,7 +593,6 @@ const CragList = ({
   subAreas: Feature[];
 }) => {
   const { feature } = useFeatureContext();
-  const hasMixed = subAreas.length > 0 && crags.length > 0;
 
   const [scrollParent, setScrollParent] = useState<HTMLElement | undefined>();
 
@@ -658,11 +638,7 @@ const CragList = ({
                   <AreaItem feature={item.feature} priority={_index === 0} />
                 )}
                 {item.kind === 'crag' && (
-                  <CragItem
-                    feature={item.feature}
-                    showTypeLabel={hasMixed}
-                    priority={_index === 0}
-                  />
+                  <CragItem feature={item.feature} priority={_index === 0} />
                 )}
                 {item.kind === 'other' && (
                   <CragItem feature={item.feature} priority={_index === 0} />
