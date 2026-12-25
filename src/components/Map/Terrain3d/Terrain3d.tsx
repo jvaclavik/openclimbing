@@ -37,10 +37,12 @@ import { useMapSourceLoading } from '../useMapSourceLoading';
 import { useMapStateContext } from '../../utils/MapStateContext';
 import {
   enableTerrain3d,
+  isTerrain3dSuspended,
   PREVIEW_MIN_ZOOM,
   PREVIEW_PITCH,
   PREVIEW_ZOOM,
   setTerrain3dWanted,
+  subscribeTerrain3dSuspended,
   turnOffTerrain,
 } from '../behaviour/useToggleTerrainControl';
 
@@ -403,6 +405,7 @@ const TerrainControls = ({
 
 type Terrain3dContextValue = {
   enabled: boolean;
+  suspended: boolean;
   setEnabled: (v: boolean) => void;
 };
 
@@ -509,6 +512,7 @@ export const Terrain3dProvider = ({
 }) => {
   const { mapLoaded } = useMapStateContext();
   const [enabled, setEnabled] = useState(false);
+  const [suspended, setSuspended] = useState(isTerrain3dSuspended);
   const wasEnabled = useRef(false);
   const flatteningRef = useRef(false);
 
@@ -517,6 +521,12 @@ export const Terrain3dProvider = ({
     else flatteningRef.current = false;
     setEnabled(next);
   }, []);
+
+  useEffect(
+    () =>
+      subscribeTerrain3dSuspended(() => setSuspended(isTerrain3dSuspended())),
+    [],
+  );
 
   useEffect(() => {
     enableTerrain3dUi = () => setEnabledSafe(true);
@@ -527,7 +537,7 @@ export const Terrain3dProvider = ({
 
   useEffect(() => {
     setTerrain3dWanted(enabled);
-    if (!mapLoaded) return undefined;
+    if (!mapLoaded || suspended) return undefined;
     const map = getGlobalMap();
     if (!map) return undefined;
     let cancelled = false;
@@ -592,7 +602,7 @@ export const Terrain3dProvider = ({
       map.off('pitch', finishFlatten);
       map.off('pitchend', finishFlatten);
     };
-  }, [enabled, mapLoaded]);
+  }, [enabled, mapLoaded, suspended]);
 
   useEffect(() => {
     if (!mapLoaded) return undefined;
@@ -600,7 +610,7 @@ export const Terrain3dProvider = ({
     if (!map) return undefined;
 
     const maybeEnable = () => {
-      if (flatteningRef.current) return;
+      if (flatteningRef.current || isTerrain3dSuspended()) return;
       if (map.getPitch() > 5) setEnabledSafe(true);
     };
 
@@ -611,8 +621,12 @@ export const Terrain3dProvider = ({
   }, [mapLoaded, setEnabledSafe]);
 
   const value = useMemo(
-    () => ({ enabled, setEnabled: setEnabledSafe }),
-    [enabled, setEnabledSafe],
+    () => ({
+      enabled: enabled && !suspended,
+      suspended,
+      setEnabled: setEnabledSafe,
+    }),
+    [enabled, suspended, setEnabledSafe],
   );
 
   return (
@@ -623,10 +637,14 @@ export const Terrain3dProvider = ({
 };
 
 export const Terrain3dPanel = () => {
-  const { enabled, setEnabled } = useTerrain3dContext();
+  const { enabled, suspended, setEnabled } = useTerrain3dContext();
 
   return (
-    <ListItemButton onClick={() => setEnabled(!enabled)} sx={{ py: 0.5 }}>
+    <ListItemButton
+      disabled={suspended}
+      onClick={() => setEnabled(!enabled)}
+      sx={{ py: 0.5 }}
+    >
       <ListItemIcon sx={{ minWidth: 45 }}>
         <ThreeDRotationIcon
           fontSize="small"

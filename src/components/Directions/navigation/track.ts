@@ -130,11 +130,28 @@ const getPointAt = (
   return [a[0] + ratio * (b[0] - a[0]), a[1] + ratio * (b[1] - a[1])];
 };
 
+/** Part of the route between two distances from its start. */
+export const getTrackSection = (
+  track: Track,
+  from: number,
+  to: number,
+): LonLat[] => [
+  getPointAt(track, from),
+  ...track.coords.filter(
+    (_, i) => track.distances[i] > from && track.distances[i] < to,
+  ),
+  getPointAt(track, to),
+];
+
 /** Direction of the route in degrees, smoothed over the next few meters. */
-export const getTrackBearing = (track: Track, along: number): number => {
-  const from = Math.min(along, Math.max(0, track.length - 15));
+export const getTrackBearing = (
+  track: Track,
+  along: number,
+  smoothing = 15,
+): number => {
+  const from = Math.min(along, Math.max(0, track.length - smoothing));
   const [lon1, lat1] = getPointAt(track, from);
-  const [lon2, lat2] = getPointAt(track, from + 15);
+  const [lon2, lat2] = getPointAt(track, from + smoothing);
   const x = (lon2 - lon1) * Math.cos((lat1 * Math.PI) / 180);
   return ((Math.atan2(x, lat2 - lat1) * 180) / Math.PI + 360) % 360;
 };
@@ -171,6 +188,10 @@ export const getProgress = (track: Track, along: number): Progress => {
       .reduce((sum, { time }) => sum + time, currentTime),
   };
 };
+
+/** Meters from the user to any of the upcoming maneuvers. */
+export const getDistanceTo = (progress: Progress, maneuver: Maneuver) =>
+  progress.distanceToNext + maneuver.along - progress.next.along;
 
 /** Stops already visited, those must not be a part of a new route. */
 export const getPassedViaCount = (track: Track, along: number) =>

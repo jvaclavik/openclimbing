@@ -1,6 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
-import { Box, Button, IconButton, LinearProgress, Stack } from '@mui/material';
+import { Box, Button, IconButton, Stack } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import ControlPointIcon from '@mui/icons-material/ControlPoint';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
@@ -8,26 +8,53 @@ import SearchIcon from '@mui/icons-material/Search';
 import SwapVertIcon from '@mui/icons-material/SwapVert';
 import { t } from '../../services/intl';
 import { Option } from '../SearchBox/types';
+import { NO_SHEET_DRAG } from '../utils/Drawer';
 import { HighlightedDropzoneHorizontal } from '../utils/useDragItems';
+import { CardDivider } from './Card';
 import { DirectionsAutocomplete } from './DirectionsAutocomplete';
 import { useDirectionsContext } from './DirectionsContext';
-import { CloseButton } from './helpers';
-import { ModeToggler } from './ModeToggler';
 import { getFilledPoints, isRoutable } from './pointsHelpers';
-import { StyledPaper } from './Result';
-import { RoutingResult } from './routing/types';
+import { PointMarker } from './PointMarker';
 import { usePointerReorder } from './usePointerReorder';
-import { usePointsActions, useReactToUrl, useRoute } from './useGetOnSubmit';
+import { usePointsActions, useRoute } from './useGetOnSubmit';
+
+const ROW_GAP = 12;
 
 const DragHandle = styled.div`
   display: flex;
   align-items: center;
+  justify-content: center;
   align-self: stretch;
-  width: 28px;
   flex-shrink: 0;
   color: ${({ theme }) => theme.palette.text.secondary};
   cursor: grab;
-  touch-action: none;
+  // the drawer allows only horizontal panning in its content
+  touch-action: none !important;
+  & * {
+    touch-action: none !important;
+  }
+`;
+
+/** Letter of the point as in the map, connected with the next one by dots. */
+const Letter = styled.div<{ $isLast: boolean }>`
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 24px;
+  height: 40px;
+
+  ${({ $isLast, theme }) =>
+    $isLast
+      ? ''
+      : `&::after {
+    content: '';
+    position: absolute;
+    left: 11px;
+    top: 36px;
+    height: ${ROW_GAP + 8}px;
+    border-left: 2px dashed ${theme.palette.text.secondary};
+    opacity: 0.4;
+  }`}
 `;
 
 const getLabel = (index: number, count: number) => {
@@ -55,6 +82,7 @@ const PointRow = ({
 }: RowProps) => {
   const { removePoint } = usePointsActions();
   const isRemovable = count > 2 || point != null;
+  const noSheetDrag = { [NO_SHEET_DRAG]: true };
 
   return (
     <Box sx={{ position: 'relative', opacity: isDragged ? 0.5 : 1 }}>
@@ -62,20 +90,31 @@ const PointRow = ({
         <HighlightedDropzoneHorizontal style={{ top: -4 }} />
       )}
       <Stack direction="row" sx={{ alignItems: 'center' }}>
-        <DragHandle {...handleProps}>
-          <DragIndicatorIcon />
+        <DragHandle {...handleProps} {...noSheetDrag}>
+          <Letter $isLast={index === count - 1}>
+            <PointMarker index={index} isDestination={index === count - 1} />
+          </Letter>
         </DragHandle>
-        <DirectionsAutocomplete
-          value={point}
-          label={getLabel(index, count)}
-          pointIndex={index}
-        />
+        <Box sx={{ flex: 1, minWidth: 0, ml: 1.5, mr: 0.5 }}>
+          <DirectionsAutocomplete
+            value={point}
+            label={getLabel(index, count)}
+            pointIndex={index}
+          />
+        </Box>
+        <DragHandle {...handleProps} {...noSheetDrag} style={{ width: 32 }}>
+          <DragIndicatorIcon fontSize="small" />
+        </DragHandle>
         <IconButton
           size="small"
           aria-label={t('directions.remove_point')}
           title={t('directions.remove_point')}
           onClick={() => removePoint(index)}
-          sx={{ visibility: isRemovable ? 'visible' : 'hidden' }}
+          sx={{
+            visibility: isRemovable ? 'visible' : 'hidden',
+            ml: 0.5,
+            mr: -1,
+          }}
         >
           <CloseIcon fontSize="small" />
         </IconButton>
@@ -94,7 +133,7 @@ const PointsList = () => {
     usePointerReorder(movePoint);
 
   return (
-    <Stack spacing={1} ref={listRef}>
+    <Stack sx={{ gap: `${ROW_GAP}px` }} ref={listRef}>
       {points.map((point, index) => (
         <PointRow
           key={index}
@@ -110,44 +149,27 @@ const PointsList = () => {
   );
 };
 
-type Props = {
-  setResult: (result: RoutingResult | null) => void;
-  hideForm: boolean;
-};
-
-export const DirectionsForm = ({ setResult, hideForm }: Props) => {
-  const { loading, mode, points, result } = useDirectionsContext();
-  const { reverse, addEmpty, changeMode } = usePointsActions();
+export const DirectionsForm = () => {
+  const { loading, mode, points, result, setResult } = useDirectionsContext();
+  const { reverse, addEmpty } = usePointsActions();
   const route = useRoute(setResult);
-  useReactToUrl(setResult);
-
-  if (hideForm) {
-    return null;
-  }
 
   // the route is found automatically, this is only for a repeated try
   const showRetry = !loading && !result && isRoutable(points);
 
   return (
-    <StyledPaper elevation={3}>
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{ mb: 2, alignItems: 'center', justifyContent: 'space-between' }}
-      >
-        <ModeToggler value={mode} onChange={changeMode} />
-        <CloseButton />
-      </Stack>
-
+    <div>
       <PointsList />
 
-      <Stack direction="row" sx={{ mt: 1, justifyContent: 'space-between' }}>
+      <CardDivider $margin="16px -16px 8px" />
+      <Stack direction="row" sx={{ gap: 1, mb: -1 }}>
         <Button
           variant="text"
           startIcon={<ControlPointIcon />}
           onClick={addEmpty}
           disabled={!isRoutable(points)}
-          size="small"
+          fullWidth
+          sx={{ height: 44 }}
         >
           {t('directions.add_destination')}
         </Button>
@@ -156,13 +178,12 @@ export const DirectionsForm = ({ setResult, hideForm }: Props) => {
           startIcon={<SwapVertIcon />}
           onClick={reverse}
           disabled={getFilledPoints(points).length === 0}
-          size="small"
+          fullWidth
+          sx={{ height: 44 }}
         >
           {t('directions.reverse')}
         </Button>
       </Stack>
-
-      <Box sx={{ height: 4, mt: 1 }}>{loading && <LinearProgress />}</Box>
 
       {showRetry && (
         <Button
@@ -170,10 +191,11 @@ export const DirectionsForm = ({ setResult, hideForm }: Props) => {
           fullWidth
           startIcon={<SearchIcon />}
           onClick={() => route(mode, getFilledPoints(points))}
+          sx={{ mt: 2 }}
         >
           {t('directions.get_directions')}
         </Button>
       )}
-    </StyledPaper>
+    </div>
   );
 };

@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import {
+  getCompassHeading,
+  subscribeCompass,
+} from '../../../services/compass/compass';
 import { t } from '../../../services/intl';
 import { LonLat } from '../../../services/types';
 import { getDistance } from '../../../helpers/getDistance';
@@ -21,6 +25,8 @@ import {
   Track,
 } from './track';
 import { useFollowCamera } from './useFollowCamera';
+import { NavigationView } from './useNavigationView';
+import { getUserBearing, isCompassUsed } from './userBearing';
 
 /** meters from the route, GPS accuracy is added */
 const TOLERANCE: Record<Profile, number> = { car: 40, bike: 35, walk: 30 };
@@ -41,7 +47,8 @@ type Session = {
   along: number;
   wasOnRoute: boolean;
   offRouteFixes: number;
-  bearing: number;
+  bearing: number | null;
+  speed: number;
   spoken: Set<string>;
   isRerouting: boolean;
   lastReroute?: { time: number; position: LonLat };
@@ -54,7 +61,8 @@ const createSession = (result: RoutingResult): Session => ({
   along: 0,
   wasOnRoute: false,
   offRouteFixes: 0,
-  bearing: 0,
+  bearing: null,
+  speed: 0,
   spoken: new Set(),
   isRerouting: false,
   arrived: false,
@@ -97,7 +105,7 @@ const useAnnounce = (muted: boolean) => {
   };
 };
 
-export const useNavigation = (muted: boolean) => {
+export const useNavigation = (muted: boolean, view: NavigationView) => {
   const { result, setResult, setNavigating } = useDirectionsContext();
   const { showToast } = useSnackbar();
   const { mode } = result;
@@ -107,7 +115,8 @@ export const useNavigation = (muted: boolean) => {
   const [progress, setProgress] = useState<Progress>(() =>
     getProgress(sessionRef.current.track, 0),
   );
-  const camera = useFollowCamera(mode);
+  const [speed, setSpeed] = useState<number | null>(null);
+  const camera = useFollowCamera(mode, view);
   const announce = useAnnounce(muted);
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
@@ -126,6 +135,7 @@ export const useNavigation = (muted: boolean) => {
       sessionRef.current = {
         ...createSession(newResult),
         bearing: session.bearing,
+        speed: session.speed,
         lastReroute: session.lastReroute,
       };
       setResult(newResult);
@@ -144,10 +154,20 @@ export const useNavigation = (muted: boolean) => {
     const speed = coords.speed || 0;
     const tolerance = TOLERANCE[mode] + Math.min(coords.accuracy, 100);
     const snap = snapToTrack(track, position, session.along, tolerance);
+    const isOffRoute = snap.offset > tolerance;
+    session.speed = speed;
+    setSpeed(coords.speed ?? null);
+    session.bearing = getUserBearing({
+      mode,
+      speed,
+      gps: coords.heading,
+      compass: getCompassHeading(),
+      route: isOffRoute ? null : getTrackBearing(track, snap.along),
+      last: session.bearing,
+    });
 
-    if (snap.offset > tolerance) {
+    if (isOffRoute) {
       session.offRouteFixes += 1;
-      session.bearing = coords.heading || session.bearing;
       camera.moveTo({ center: position, bearing: session.bearing, speed });
       if (session.arrived) return;
       if (!session.wasOnRoute || session.offRouteFixes >= OFF_ROUTE_FIXES) {
@@ -160,7 +180,6 @@ export const useNavigation = (muted: boolean) => {
     session.along = snap.along;
     session.wasOnRoute = true;
     session.offRouteFixes = 0;
-    session.bearing = getTrackBearing(track, snap.along);
     camera.moveTo({ center: snap.point, bearing: session.bearing, speed });
     if (session.arrived) return;
 
@@ -187,7 +206,8 @@ export const useNavigation = (muted: boolean) => {
     const watchId = navigator.geolocation?.watchPosition(
       (position) => onPositionRef.current(position),
       onError,
-      { enableHighAccuracy: true, maximumAge: 1000 },
+      // starts by the last known place, a standing phone may not send a new one
+      { enableHighAccuracy: true, maximumAge: 15_000 },
     );
     return () => {
       navigator.geolocation?.clearWatch(watchId);
@@ -195,6 +215,27 @@ export const useNavigation = (muted: boolean) => {
     };
   }, [setNavigating, showToast]);
 
-  const { following, recenter } = camera;
-  return { status, progress, following, recenter };
+  const { following, recenter, turnTo, showOverview } = camera;
+  useEffect(
+    () =>
+      subscribeCompass((heading) => {
+        const session = sessionRef.current;
+        if (!isCompassUsed(mode, session.speed)) return;
+        session.bearing = heading;
+        turnTo(heading);
+      }),
+    [mode, turnTo],
+  );
+
+  return {
+    status,
+    progress,
+    /** m/s, null when unknown */
+    speed,
+    maneuvers: sessionRef.current.track.maneuvers,
+    routeLength: sessionRef.current.track.length,
+    following,
+    recenter,
+    showOverview: () => showOverview(result),
+  };
 };

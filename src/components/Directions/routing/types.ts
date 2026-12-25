@@ -11,6 +11,8 @@ export type RouterResponse = {
   distance: number;
   /** meters */
   totalAscent: number;
+  /** meters */
+  totalDescent?: number;
   router: string;
   link: string;
   bbox: NamedBbox;

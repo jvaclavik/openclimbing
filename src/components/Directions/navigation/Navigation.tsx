@@ -1,130 +1,188 @@
-import React from 'react';
-import { Box, Button, IconButton, Stack, Typography } from '@mui/material';
-import MyLocationIcon from '@mui/icons-material/MyLocation';
-import VolumeOffIcon from '@mui/icons-material/VolumeOff';
-import VolumeUpIcon from '@mui/icons-material/VolumeUp';
-import { intl, t } from '../../../services/intl';
-import { useUserSettingsContext } from '../../utils/userSettings/UserSettingsContext';
-import { useDirectionsContext } from '../DirectionsContext';
-import { toHumanDistance, toHumanTime } from '../helpers';
-import { StyledPaper } from '../Result';
-import { icon } from '../routing/instructions';
-import { roundDistance } from './announcements';
-import { stopSpeaking } from './speech';
-import { Progress } from './track';
-import { NavigationStatus, useNavigation } from './useNavigation';
+import React, { useLayoutEffect, useState } from 'react';
+import { Box, GlobalStyles, Stack } from '@mui/material';
+import { FEATURE_PANEL_WIDTH_CSS } from '../../utils/featurePanelWidth';
+import { setDrawerSnap } from '../../utils/mapChromeRegistry';
+import { PanelScrollbars, PanelWrapper } from '../../utils/PanelHelpers';
+import { Card } from '../Card';
+import {
+  STATUS_BAR_HEIGHT,
+  STATUS_BAR_INSET,
+  STATUS_BAR_MARGIN,
+} from '../consts';
+import { ManeuverBanner } from './ManeuverBanner';
+import { NavigationControls } from './NavigationControls';
+import { Speed } from './Speed';
+import { StatusBar } from './StatusBar';
+import { UpcomingSteps } from './UpcomingSteps';
+import { useNavigation } from './useNavigation';
 import { useNavigationMuted } from './useNavigationMuted';
+import { useNavigationView } from './useNavigationView';
 import { useWakeLock } from './useWakeLock';
 
-const getArrivalTime = (seconds: number) =>
-  new Date(Date.now() + seconds * 1000).toLocaleTimeString(
-    intl.lang || undefined,
-    { hour: 'numeric', minute: '2-digit' },
-  );
+/** the arrow of the navigation replaces the location dot */
+const HIDE_LOCATION_DOT = (
+  <GlobalStyles
+    styles={{
+      '.maplibregl-user-location-dot, .maplibregl-user-location-accuracy-circle, .user-location-heading':
+        { display: 'none' },
+    }}
+  />
+);
 
-type InfoProps = { status: NavigationStatus; progress: Progress };
+const OVERLAY_Z = 1101; // over the LayerSwitcherButton
+const LAYERS_BUTTON_SPACE = 68; // the button in the corner and gaps around it
 
-const NextManeuver = ({ status, progress }: InfoProps) => {
-  const { isImperial } = useUserSettingsContext().userSettings;
-
-  if (status !== 'onRoute') {
-    const messages = {
-      waiting: t('directions.navigation.waiting_for_gps'),
-      offRoute: t('directions.navigation.rerouting'),
-      arrived: t('directions.navigation.arrived'),
-    };
-    return (
-      <Typography variant="h6" component="div" role="status">
-        {messages[status]}
-      </Typography>
-    );
-  }
-
-  const { next, distanceToNext } = progress;
-  const Icon = icon(next.sign);
-  return (
-    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-      <Icon sx={{ fontSize: 56 }} />
-      <Box sx={{ minWidth: 0 }}>
-        <Typography variant="h4" component="div" sx={{ fontWeight: 900 }}>
-          {toHumanDistance(isImperial, roundDistance(distanceToNext))}
-        </Typography>
-        <Typography sx={{ fontWeight: 700, lineHeight: 1.25 }}>
-          {next.street || next.text}
-        </Typography>
-      </Box>
-    </Stack>
-  );
+type LayoutProps = {
+  navigation: ReturnType<typeof useNavigation>;
+  /** buttons without the layout-specific direction */
+  controls: Omit<React.ComponentProps<typeof NavigationControls>, 'isRow'>;
 };
 
-const Remaining = ({ progress }: { progress: Progress }) => {
-  const { isImperial } = useUserSettingsContext().userSettings;
-  const { remainingDistance, remainingTime } = progress;
-  return (
-    <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-      <Typography sx={{ fontWeight: 700 }} noWrap>
-        {toHumanTime(remainingTime)} •{' '}
-        {toHumanDistance(isImperial, remainingDistance)}
-      </Typography>
-      <Typography variant="body2" sx={{ color: 'text.secondary' }} noWrap>
-        {t('directions.navigation.arrival', {
-          time: getArrivalTime(remainingTime),
-        })}
-      </Typography>
-    </Box>
-  );
+/** Lifts the map buttons and the attribution above the status box. */
+const useStatusBarInset = () => {
+  useLayoutEffect(() => {
+    setDrawerSnap('quarter', STATUS_BAR_INSET);
+    return () => setDrawerSnap(null);
+  }, []);
 };
 
-export const Navigation = () => {
-  const { setNavigating } = useDirectionsContext();
-  const [muted, setMuted] = useNavigationMuted();
-  const { status, progress, following, recenter } = useNavigation(muted);
-  useWakeLock();
-
-  const toggleMuted = () => {
-    if (!muted) stopSpeaking();
-    setMuted(!muted);
-  };
-  const muteLabel = muted
-    ? t('directions.navigation.unmute')
-    : t('directions.navigation.mute');
+const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
+  const { status, progress, maneuvers, routeLength, speed } = navigation;
+  const [showSteps, setShowSteps] = useState(false);
+  useStatusBarInset();
 
   return (
     <>
-      <StyledPaper elevation={3}>
-        <NextManeuver status={status} progress={progress} />
-        <Stack
-          direction="row"
-          spacing={0.5}
-          sx={{ mt: 1.5, alignItems: 'center' }}
-        >
-          <Remaining progress={progress} />
-          <IconButton
-            onClick={toggleMuted}
-            aria-label={muteLabel}
-            title={muteLabel}
+      <Stack
+        sx={{
+          gap: 1.5,
+          position: 'absolute',
+          top: 'calc(8px + env(safe-area-inset-top, 0px))',
+          left: 8,
+          right: 8,
+          zIndex: OVERLAY_Z,
+        }}
+      >
+        <ManeuverBanner
+          status={status}
+          progress={progress}
+          maneuvers={maneuvers}
+          isExpanded={showSteps}
+          onToggle={() => setShowSteps(!showSteps)}
+        />
+        {showSteps && (
+          <Card
+            $padding="8px"
+            style={{
+              maxHeight: '50vh',
+              overflow: 'auto',
+              boxShadow: '0 4px 16px rgba(0, 0, 0, 0.25)',
+            }}
           >
-            {muted ? <VolumeOffIcon /> : <VolumeUpIcon />}
-          </IconButton>
-          <Button
-            variant="contained"
-            color="error"
-            onClick={() => setNavigating(false)}
-          >
-            {t('directions.navigation.end')}
-          </Button>
-        </Stack>
-      </StyledPaper>
-      {!following && (
-        <Button
-          variant="contained"
-          startIcon={<MyLocationIcon />}
-          onClick={recenter}
-          sx={{ alignSelf: 'center' }}
+            <UpcomingSteps maneuvers={maneuvers} progress={progress} />
+          </Card>
+        )}
+      </Stack>
+
+      {!showSteps && (
+        <Box
+          sx={{
+            position: 'absolute',
+            right: 8,
+            bottom: STATUS_BAR_INSET + LAYERS_BUTTON_SPACE,
+            zIndex: OVERLAY_Z,
+            pointerEvents: 'none',
+          }}
         >
-          {t('directions.navigation.recenter')}
-        </Button>
+          <NavigationControls {...controls} />
+        </Box>
       )}
+
+      <Box
+        sx={{
+          position: 'absolute',
+          left: 8,
+          bottom: STATUS_BAR_INSET + 32,
+          zIndex: OVERLAY_Z,
+          pointerEvents: 'none',
+        }}
+      >
+        <Speed speed={speed} />
+      </Box>
+
+      <Box
+        sx={{
+          position: 'absolute',
+          left: STATUS_BAR_MARGIN,
+          right: STATUS_BAR_MARGIN,
+          bottom: STATUS_BAR_MARGIN,
+          height: STATUS_BAR_HEIGHT,
+          zIndex: 1200,
+          borderRadius: '20px',
+          overflow: 'hidden',
+          boxShadow: '0 4px 16px rgba(0, 0, 0, 0.25)',
+          backgroundColor: 'background.paper',
+        }}
+      >
+        <StatusBar progress={progress} routeLength={routeLength} />
+      </Box>
+    </>
+  );
+};
+
+const DesktopNavigation = ({ navigation, controls }: LayoutProps) => {
+  const { status, progress, maneuvers, routeLength, speed } = navigation;
+
+  return (
+    <>
+      <PanelWrapper>
+        <PanelScrollbars>
+          <Stack sx={{ gap: 2, p: 2 }}>
+            <ManeuverBanner
+              status={status}
+              progress={progress}
+              maneuvers={maneuvers}
+            />
+            <Card $padding="0" style={{ overflow: 'hidden' }}>
+              <StatusBar progress={progress} routeLength={routeLength} />
+            </Card>
+            <NavigationControls {...controls} isRow />
+            <Card $padding="8px">
+              <UpcomingSteps maneuvers={maneuvers} progress={progress} />
+            </Card>
+          </Stack>
+        </PanelScrollbars>
+      </PanelWrapper>
+      <Box
+        sx={{
+          position: 'absolute',
+          left: `calc(${FEATURE_PANEL_WIDTH_CSS} + 16px)`,
+          bottom: 40,
+          zIndex: OVERLAY_Z,
+          pointerEvents: 'none',
+        }}
+      >
+        <Speed speed={speed} />
+      </Box>
+    </>
+  );
+};
+
+export const Navigation = ({ isMobileMode }: { isMobileMode: boolean }) => {
+  const [muted, setMuted] = useNavigationMuted();
+  const view = useNavigationView();
+  const navigation = useNavigation(muted, view);
+  useWakeLock();
+
+  const { showOverview, following, recenter } = navigation;
+  const Layout = isMobileMode ? MobileNavigation : DesktopNavigation;
+  return (
+    <>
+      {HIDE_LOCATION_DOT}
+      <Layout
+        navigation={navigation}
+        controls={{ view, muted, setMuted, showOverview, following, recenter }}
+      />
     </>
   );
 };

@@ -7,6 +7,7 @@ import { useNavigation } from '../useNavigation';
 
 const mockSetNavigating = jest.fn();
 const mockShowToast = jest.fn();
+const mockMoveTo = jest.fn();
 let mockContext;
 jest.mock('../../DirectionsContext', () => ({
   useDirectionsContext: () => mockContext,
@@ -23,7 +24,8 @@ jest.mock('../speech', () => ({ speak: jest.fn(), stopSpeaking: jest.fn() }));
 jest.mock('../useFollowCamera', () => ({
   useFollowCamera: () => ({
     following: true,
-    moveTo: jest.fn(),
+    moveTo: mockMoveTo,
+    turnTo: jest.fn(),
     recenter: jest.fn(),
   }),
 }));
@@ -72,7 +74,7 @@ const renderNavigation = () =>
   renderHook(() => {
     const [result, setResult] = useState(() => createResult(14));
     mockContext = { result, setResult, setNavigating: mockSetNavigating };
-    return useNavigation(false);
+    return useNavigation(false, { is3d: true, isNorthUp: false });
   });
 
 beforeEach(() => {

@@ -15,7 +15,7 @@ import { SunShadowMapButton, SunShadowProvider } from './SunShadow/SunShadow';
 import { RadarMapButton, RadarProvider } from './Radar/Radar';
 import { PrecipAccumMapButton, PrecipAccumProvider } from './Radar/PrecipAccum';
 import { Terrain3dMapButton, Terrain3dProvider } from './Terrain3d/Terrain3d';
-import { DRAWER_MOTION, QUARTER_PEEK_PX } from '../utils/drawerSnap';
+import { DRAWER_MOTION } from '../utils/drawerSnap';
 import {
   BOTTOM_RIGHT_Z_DEFAULT,
   BOTTOM_RIGHT_Z_RAISED,
@@ -91,7 +91,7 @@ const NoscriptMessage = () => (
 const Map = () => {
   const { mapLoaded, activeLayers } = useMapStateContext();
   const hasClimbingLayer = activeLayers.includes('climbing');
-  const { layersOpen, drawerPeek } = useMapChrome();
+  const { layersOpen, drawerPeek, drawerPeekHeight } = useMapChrome();
 
   return (
     <>
@@ -115,7 +115,7 @@ const Map = () => {
                 $zIndex={
                   layersOpen ? BOTTOM_RIGHT_Z_RAISED : BOTTOM_RIGHT_Z_DEFAULT
                 }
-                $bottom={drawerPeek ? QUARTER_PEEK_PX + 8 : 6}
+                $bottom={drawerPeek ? drawerPeekHeight + 8 : 6}
               >
                 <Stack
                   direction="row"

@@ -1,5 +1,6 @@
 import { Button } from '@mui/material';
 import NavigationIcon from '@mui/icons-material/Navigation';
+import { requestCompassPermission } from '../../../services/compass/compass';
 import { t } from '../../../services/intl';
 import { useDirectionsContext } from '../DirectionsContext';
 import { speak } from './speech';
@@ -12,7 +13,8 @@ export const StartNavigationButton = () => {
   if (!result?.instructions?.length) return null;
 
   const handleClick = () => {
-    // iOS allows speech only when it starts by a user gesture
+    // iOS allows both only when started by a user gesture
+    requestCompassPermission();
     if (!muted) speak(result.instructions[0].text);
     setNavigating(true);
   };
@@ -20,10 +22,9 @@ export const StartNavigationButton = () => {
   return (
     <Button
       variant="contained"
-      fullWidth
       startIcon={<NavigationIcon />}
       onClick={handleClick}
-      sx={{ my: 1 }}
+      sx={{ borderRadius: '14px', px: 2.5, height: 46, flexShrink: 0 }}
     >
       {t('directions.navigation.start')}
     </Button>

@@ -10,17 +10,10 @@ import {
   useInputValueState,
 } from '../SearchBox/options/geocoder';
 import styled from '@emotion/styled';
-import {
-  Autocomplete,
-  IconButton,
-  InputAdornment,
-  TextField,
-  Tooltip,
-} from '@mui/material';
+import { Autocomplete, IconButton, TextField, Tooltip } from '@mui/material';
 import { renderOptionFactory } from '../SearchBox/renderOptionFactory';
 import { Option } from '../SearchBox/types';
 import { getOptionLabel } from '../SearchBox/getOptionLabel';
-import { AlphabeticalMarker } from './TextMarker';
 import { t } from '../../services/intl';
 import MyLocationIcon from '@mui/icons-material/MyLocation';
 import { DotLoader, useIsClient } from '../helpers';
@@ -39,6 +32,18 @@ const DotLoaderContainer = styled.div`
 const StyledTextField = styled(TextField)`
   input::placeholder {
     font-size: 0.9rem;
+  }
+  && .MuiOutlinedInput-root {
+    height: 40px;
+    padding-right: 6px;
+    border-radius: 10px;
+    background: ${({ theme }) => theme.palette.background.paper};
+  }
+  .MuiOutlinedInput-notchedOutline {
+    border-color: ${({ theme }) =>
+      theme.palette.mode === 'dark'
+        ? 'rgba(255, 255, 255, 0.16)'
+        : 'rgba(0, 0, 0, 0.12)'};
   }
 `;
 
@@ -102,18 +107,6 @@ const DirectionsInput = ({
         ...slotProps,
         input: {
           ...slotProps.input,
-          startAdornment: (
-            <InputAdornment
-              position="start"
-              sx={{ position: 'relative', top: 5, left: 5 }}
-            >
-              <AlphabeticalMarker
-                hasPin={false}
-                index={pointIndex}
-                height={32}
-              />
-            </InputAdornment>
-          ),
           endAdornment: showMyLocation ? (
             isLoading ? (
               <DotLoaderContainer>

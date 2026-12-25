@@ -14,10 +14,13 @@ export const DRAWER_MOTION = '260ms cubic-bezier(0.22, 1, 0.36, 1)';
 export const DRAWER_TRANSITION = `transform ${DRAWER_MOTION}`;
 
 /** How far the sheet is pushed down in each position (0 = full height). */
-export const getSnapOffsets = (sheetHeight: number): SnapOffsets => ({
+export const getSnapOffsets = (
+  sheetHeight: number,
+  peekHeight = QUARTER_PEEK_PX,
+): SnapOffsets => ({
   full: 0,
   half: Math.round(sheetHeight * (1 - HALF_RATIO)),
-  quarter: Math.max(0, sheetHeight - QUARTER_PEEK_PX),
+  quarter: Math.max(0, sheetHeight - peekHeight),
 });
 
 /** Tap on the puller: expand one step, or collapse full → half. */

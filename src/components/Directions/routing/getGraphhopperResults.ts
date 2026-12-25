@@ -31,6 +31,7 @@ export const getGraphhopperResults = async (
     time: data.paths[0].time / 1000,
     distance: data.paths[0].distance,
     totalAscent: data.paths[0].ascend,
+    totalDescent: data.paths[0].descend,
     router: 'GraphHopper',
     link: 'https://graphhopper.com/',
     bbox: { w, s, e, n },

@@ -1,7 +1,17 @@
 import * as maplibregl from 'maplibre-gl';
-import type { Map as MaplibreMap, MapMovementEvent } from 'maplibre-gl';
+import type {
+  GeolocatePositionEvent,
+  Map as MaplibreMap,
+  MapMovementEvent,
+} from 'maplibre-gl';
+import {
+  requestCompassPermission,
+  subscribeCompass,
+} from '../../services/compass/compass';
+import { createHeadingBeam } from './createHeadingBeam';
 
 const BUTTON_CLASS = 'maplibregl-ctrl-geolocate';
+const MIN_SPEED = 1.5; // m/s, the direction from GPS is random when standing
 
 /**
  * "Find my location" which flies to the user, but lets go of the camera as soon
@@ -10,14 +20,24 @@ const BUTTON_CLASS = 'maplibregl-ctrl-geolocate';
  * The original control ignores moves during a zoom animation, and its own
  * flight to the location is one. As the GPS sends a more accurate position
  * every second or so, the map kept jumping back.
+ *
+ * The dot has a beam in the direction from the compass, or from the movement
+ * on devices without it.
  */
 export class UserLocationControl extends maplibregl.GeolocateControl {
+  private beam?: maplibregl.Marker;
+  private hasCompass = false;
+  private unsubscribeCompass?: () => void;
+
   constructor() {
     super({
       positionOptions: { enableHighAccuracy: true },
       fitBoundsOptions: { duration: 4000 },
       trackUserLocation: true,
     });
+    this.on('geolocate', this.handlePosition);
+    this.on('trackuserlocationend', this.hideBeamWhenOff);
+    this.on('error', this.hideBeamWhenOff);
   }
 
   onAdd(map: MaplibreMap) {
@@ -25,15 +45,64 @@ export class UserLocationControl extends maplibregl.GeolocateControl {
     return super.onAdd(map);
   }
 
+  trigger() {
+    if (this._watchState === 'OFF') requestCompassPermission();
+    return super.trigger();
+  }
+
   onRemove() {
+    this.hideBeam();
     this._map?.off('move', this.handleMove);
     super.onRemove();
   }
 
-  private handleMove = (event: MapMovementEvent) => {
-    // only gestures and map buttons have it, not the flight to the location
-    if (event.originalEvent) this.releaseCamera();
+  private handleMove = (
+    event: MapMovementEvent & { geolocateSource?: boolean },
+  ) => {
+    // own flight to the location
+    if (event.geolocateSource) return;
+    // a gesture, or an animation of someone else, eg. the navigation. Resizing
+    // of the window has neither of those.
+    if (event.originalEvent || this._map.isMoving()) this.releaseCamera();
   };
+
+  private handlePosition = ({ coords }: GeolocatePositionEvent) => {
+    if (!this._map || this._watchState === 'OFF') return;
+    this.beam ??= new maplibregl.Marker({
+      element: createHeadingBeam('user-location-heading'),
+      rotationAlignment: 'map',
+      pitchAlignment: 'map',
+    });
+    this.beam.setLngLat([coords.longitude, coords.latitude]);
+    this.unsubscribeCompass ??= subscribeCompass((heading) => {
+      this.hasCompass = true;
+      this.showBeam(heading);
+    });
+    if (this.hasCompass) return;
+
+    const isMoving = coords.speed >= MIN_SPEED;
+    // when the user stops, the last direction stays
+    if (isMoving && Number.isFinite(coords.heading)) {
+      this.showBeam(coords.heading);
+    }
+  };
+
+  private showBeam(heading: number) {
+    this.beam.setRotation(heading);
+    if (!this.beam.getElement().isConnected) this.beam.addTo(this._map);
+  }
+
+  private hideBeamWhenOff = () => {
+    // it "ends" also when the camera is released, but the dot stays
+    if (this._watchState === 'OFF') this.hideBeam();
+  };
+
+  private hideBeam() {
+    this.unsubscribeCompass?.();
+    this.unsubscribeCompass = undefined;
+    this.hasCompass = false;
+    this.beam?.remove();
+  }
 
   private releaseCamera() {
     // while waiting for the first position, the click still has to be fulfilled
