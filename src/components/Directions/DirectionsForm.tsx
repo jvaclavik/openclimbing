@@ -3,7 +3,6 @@ import styled from '@emotion/styled';
 import { Box, Button, IconButton, Stack } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import ControlPointIcon from '@mui/icons-material/ControlPoint';
-import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import SearchIcon from '@mui/icons-material/Search';
 import SwapVertIcon from '@mui/icons-material/SwapVert';
 import { t } from '../../services/intl';
@@ -28,6 +27,13 @@ const DragHandle = styled.div`
   flex-shrink: 0;
   color: ${({ theme }) => theme.palette.text.secondary};
   cursor: grab;
+  // larger area for a finger, without moving the letter
+  margin: 0 -12px;
+  padding: 0 12px;
+
+  &:active {
+    cursor: grabbing;
+  }
   // the drawer allows only horizontal panning in its content
   touch-action: none !important;
   & * {
@@ -90,7 +96,7 @@ const PointRow = ({
         <HighlightedDropzoneHorizontal style={{ top: -4 }} />
       )}
       <Stack direction="row" sx={{ alignItems: 'center' }}>
-        <DragHandle {...handleProps} {...noSheetDrag}>
+        <DragHandle data-testid="drag-point" {...handleProps} {...noSheetDrag}>
           <Letter $isLast={index === count - 1}>
             <PointMarker index={index} isDestination={index === count - 1} />
           </Letter>
@@ -102,9 +108,6 @@ const PointRow = ({
             pointIndex={index}
           />
         </Box>
-        <DragHandle {...handleProps} {...noSheetDrag} style={{ width: 32 }}>
-          <DragIndicatorIcon fontSize="small" />
-        </DragHandle>
         <IconButton
           size="small"
           aria-label={t('directions.remove_point')}
