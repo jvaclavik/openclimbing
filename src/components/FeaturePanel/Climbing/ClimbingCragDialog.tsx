@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getOsmappLink } from '../../../services/helpers';
 import { t } from '../../../services/intl';
 import { useMobileMode } from '../../helpers';
+import { hasLoginDraft } from '../../../services/osm/auth/loginDrafts';
 import { useFeatureContext } from '../../utils/FeatureContext';
 import { ClimbingCragDialogHeader } from './ClimbingCragDialogHeader';
 import { ClimbingEditorHelperText } from './ClimbingEditorHelperText';
@@ -126,7 +127,8 @@ export const ClimbingCragDialog = ({
     const tags = routes[routeNumber]?.feature?.tags || {};
     const photos = getWikimediaCommonsPhotoKeys(tags);
 
-    if (edit) setIsEditMode(true);
+    // the draft gets restored by useClimbingLoginDraft()
+    if (edit || hasLoginDraft('climbingRoutes')) setIsEditMode(true);
 
     if (routeNumber !== undefined && photos?.[0]) {
       setRouteSelectedIndex(routeNumber);

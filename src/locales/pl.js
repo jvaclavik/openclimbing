@@ -695,6 +695,7 @@ export default {
   'layerswitcher.layer_label': 'Warstwa',
   'layerswitcher.custom_url': 'Własny URL',
   'osm_auth.logged_in_as': 'Zalogowano jako __user__',
+  'osm_auth.login_failed': 'Logowanie do OpenStreetMap nie powiodło się: __error__',
   'wikimedia.logged_in_as': 'Zalogowano do Wikimedia Commons jako __user__',
   'wikimedia.login_failed': 'Logowanie do Wikimedia Commons nie powiodło się: __error__',
   'wikimedia.logged_out': 'Wylogowano z Wikimedia Commons',

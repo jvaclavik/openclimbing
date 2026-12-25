@@ -12,7 +12,8 @@ import {
 export const auth = osmAuth({
   redirect_uri: isBrowser() && `${window.location.origin}/oauth-token.html`,
   scope: 'read_prefs write_api write_notes openid',
-  auto: true,
+  auto: false, // login leaves the page, so it must be always started explicitly
+  singlepage: true, // redirect instead of a popup, browsers tend to block it
   client_id: USE_PROD_API ? PROD_CLIENT_ID : TEST_CLIENT_ID,
   url: USE_PROD_API ? undefined : TEST_SERVER,
   apiUrl: USE_PROD_API ? undefined : TEST_SERVER,

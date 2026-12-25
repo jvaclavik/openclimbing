@@ -696,6 +696,7 @@ export default {
   'layerswitcher.layer_label': 'Шар',
   'layerswitcher.custom_url': 'Власна URL',
   'osm_auth.logged_in_as': 'Вхід виконано як __user__',
+  'osm_auth.login_failed': 'Не вдалося ввійти у OpenStreetMap: __error__',
   'wikimedia.logged_in_as': 'Вхід у Wikimedia Commons як __user__',
   'wikimedia.login_failed': 'Не вдалося ввійти у Wikimedia Commons: __error__',
   'wikimedia.logged_out': 'Вихід із Wikimedia Commons виконано',

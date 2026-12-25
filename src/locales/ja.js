@@ -561,6 +561,7 @@ export default {
   'layerswitcher.layer_label': 'レイヤー',
   'layerswitcher.custom_url': 'カスタム URL',
   'osm_auth.logged_in_as': '__user__ としてログイン中',
+  'osm_auth.login_failed': 'OpenStreetMap へのログインに失敗しました: __error__',
   'wikimedia.logged_in_as': 'Wikimedia Commons に __user__ としてログイン中',
   'wikimedia.login_failed': 'Wikimedia Commons へのログインに失敗しました: __error__',
   'wikimedia.logged_out': 'Wikimedia Commons からログアウトしました',

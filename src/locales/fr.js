@@ -682,6 +682,7 @@ export default {
   'layerswitcher.layer_label': 'Couche',
   'layerswitcher.custom_url': 'URL personnalisée',
   'osm_auth.logged_in_as': 'Connecté en tant que __user__',
+  'osm_auth.login_failed': 'Échec de la connexion à OpenStreetMap : __error__',
   'wikimedia.logged_in_as': 'Connecté à Wikimedia Commons en tant que __user__',
   'wikimedia.login_failed': 'Échec de la connexion à Wikimedia Commons : __error__',
   'wikimedia.logged_out': 'Déconnecté de Wikimedia Commons',

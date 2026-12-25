@@ -676,6 +676,7 @@ export default {
   'layerswitcher.layer_label': 'Ebene',
   'layerswitcher.custom_url': 'Eigene URL',
   'osm_auth.logged_in_as': 'Angemeldet als __user__',
+  'osm_auth.login_failed': 'Anmeldung bei OpenStreetMap fehlgeschlagen: __error__',
   'wikimedia.logged_in_as': 'Bei Wikimedia Commons angemeldet als __user__',
   'wikimedia.login_failed': 'Anmeldung bei Wikimedia Commons fehlgeschlagen: __error__',
   'wikimedia.logged_out': 'Von Wikimedia Commons abgemeldet',

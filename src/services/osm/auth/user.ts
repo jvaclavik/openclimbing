@@ -1,5 +1,6 @@
 import { auth, authFetch } from './authFetch';
 import Cookies from 'js-cookie';
+import { finishOsmLoginRedirect, redirectToOsmLogin } from './loginRedirect';
 import { OSM_TOKEN_COOKIE, OSM_USER_COOKIE } from '../consts';
 
 export type OsmUser = {
@@ -21,7 +22,9 @@ export const fetchOsmUser = async (): Promise<OsmUser> => {
   };
 };
 
-export const loginAndfetchOsmUser = async (): Promise<OsmUser> => {
+export const hasOsmToken = (): boolean => auth.authenticated();
+
+const fetchAndStoreOsmUser = async (): Promise<OsmUser> => {
   const osmUser = await fetchOsmUser();
 
   const { url } = auth.options();
@@ -32,6 +35,23 @@ export const loginAndfetchOsmUser = async (): Promise<OsmUser> => {
 
   return osmUser;
 };
+
+/** Resolves only if there still is a valid token, otherwise leaves the page. */
+export const loginAndfetchOsmUser = async (): Promise<OsmUser> => {
+  if (hasOsmToken()) {
+    try {
+      return await fetchAndStoreOsmUser();
+    } catch (err) {
+      if (err?.status !== 401) throw err;
+      auth.logout(); // expired or revoked token
+    }
+  }
+  return redirectToOsmLogin();
+};
+
+/** Call on app start to finish the login after the user comes back. */
+export const resumeOsmLogin = async (): Promise<OsmUser | undefined> =>
+  (await finishOsmLoginRedirect()) ? fetchAndStoreOsmUser() : undefined;
 
 export const osmLogout = async () => {
   auth.logout();

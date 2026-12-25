@@ -689,6 +689,7 @@ export default {
   'layerswitcher.layer_label': 'Capa',
   'layerswitcher.custom_url': 'URL personalizada',
   'osm_auth.logged_in_as': 'Sesión iniciada como __user__',
+  'osm_auth.login_failed': 'Error al iniciar sesión en OpenStreetMap: __error__',
   'wikimedia.logged_in_as': 'Sesión iniciada en Wikimedia Commons como __user__',
   'wikimedia.login_failed': 'Error al iniciar sesión en Wikimedia Commons: __error__',
   'wikimedia.logged_out': 'Sesión cerrada en Wikimedia Commons',

@@ -1426,6 +1426,7 @@ export default {
   'layerswitcher.layer_label': 'Vrstva',
   'layerswitcher.custom_url': 'Vlastní URL',
   'osm_auth.logged_in_as': 'Přihlášen jako __user__',
+  'osm_auth.login_failed': 'Přihlášení na OpenStreetMap selhalo: __error__',
   'wikimedia.logged_in_as': 'Přihlášen na Wikimedia Commons jako __user__',
   'wikimedia.login_failed': 'Přihlášení na Wikimedia Commons selhalo: __error__',
   'wikimedia.logged_out': 'Odhlášen z Wikimedia Commons',

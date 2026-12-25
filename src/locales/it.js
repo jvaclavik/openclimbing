@@ -672,6 +672,7 @@ export default {
   'layerswitcher.layer_label': 'Livello',
   'layerswitcher.custom_url': 'URL personalizzato',
   'osm_auth.logged_in_as': 'Connesso come __user__',
+  'osm_auth.login_failed': 'Accesso a OpenStreetMap non riuscito: __error__',
   'wikimedia.logged_in_as': 'Connesso a Wikimedia Commons come __user__',
   'wikimedia.login_failed': 'Accesso a Wikimedia Commons non riuscito: __error__',
   'wikimedia.logged_out': 'Disconnesso da Wikimedia Commons',

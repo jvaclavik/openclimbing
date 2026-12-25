@@ -671,6 +671,7 @@ export default {
   'layerswitcher.layer_label': '图层',
   'layerswitcher.custom_url': '自定义 URL',
   'osm_auth.logged_in_as': '已登录为 __user__',
+  'osm_auth.login_failed': 'OpenStreetMap 登录失败：__error__',
   'wikimedia.logged_in_as': '已以 __user__ 身份登录维基共享资源',
   'wikimedia.login_failed': '维基共享资源登录失败：__error__',
   'wikimedia.logged_out': '已从维基共享资源登出',
