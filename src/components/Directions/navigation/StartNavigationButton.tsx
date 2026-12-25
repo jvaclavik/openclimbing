@@ -7,7 +7,7 @@ import { speak } from './speech';
 import { useNavigationMuted } from './useNavigationMuted';
 
 export const StartNavigationButton = () => {
-  const { result, setNavigating } = useDirectionsContext();
+  const { result, loading, setNavigating } = useDirectionsContext();
   const [muted] = useNavigationMuted();
 
   if (!result?.instructions?.length) return null;
@@ -24,6 +24,7 @@ export const StartNavigationButton = () => {
       variant="contained"
       startIcon={<NavigationIcon />}
       onClick={handleClick}
+      disabled={loading} // the shown route is going to be replaced
       sx={{ borderRadius: '14px', px: 2.5, height: 46, flexShrink: 0 }}
     >
       {t('directions.navigation.start')}

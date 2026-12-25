@@ -57,6 +57,52 @@ describe('track', () => {
     expect(snap.point[0]).toBeCloseTo(14, 6);
   });
 
+  describe('route returning by the same road', () => {
+    const createReturn = (turn: number) =>
+      createTrack({
+        geojson: {
+          type: 'LineString',
+          coordinates: [
+            [14, 50],
+            [14, turn],
+            [14, 50],
+          ],
+        },
+        instructions: [instruction(0, 0, 2, 100), instruction(4, 2, 2, 0)],
+      });
+
+    it('does not snap outside of the range around the last place', () => {
+      const { along } = snapToTrack(
+        createReturn(50.02),
+        [14, 50.018],
+        2300,
+        40,
+      );
+      expect(along).toBeCloseTo(2446, -1);
+    });
+
+    it('stays on the return leg after the turn', () => {
+      const { along } = snapToTrack(
+        createReturn(50.002),
+        [14, 50.0017],
+        242,
+        40,
+      );
+      expect(along).toBeCloseTo(256, 0);
+    });
+
+    it('goes through the turn there and back', () => {
+      const back = createReturn(50.002);
+      const lats = [0.5, 1, 1.5, 1.9, 1.9, 1.7, 1.2, 0.6, 0.1];
+      let along = 0;
+      const places = lats.map((lat) => {
+        along = snapToTrack(back, [14, 50 + lat / 1000], along, 40).along;
+        return Math.round((along / 111.2) * 10) / 10;
+      });
+      expect(places).toEqual([0.5, 1, 1.5, 1.9, 1.9, 2.3, 2.8, 3.4, 3.9]);
+    });
+  });
+
   it('keeps the current leg when the route returns by the same road', () => {
     const thereAndBack = createTrack({
       geojson: {

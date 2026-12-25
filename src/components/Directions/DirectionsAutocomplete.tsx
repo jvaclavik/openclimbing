@@ -84,10 +84,20 @@ const DirectionsInput = ({
     setIsFocused(false);
   };
 
+  // points may be changed while the location is being found
+  const onOptionChangeRef = useRef(onOptionChange);
+  useEffect(() => {
+    onOptionChangeRef.current = onOptionChange;
+    return () => {
+      onOptionChangeRef.current = undefined;
+    };
+  }, [onOptionChange]);
+
   const handleGetMyPosition = async () => {
     setIsLoading(true);
     try {
-      onOptionChange(null, getMyLocationOption(await getMyLocation()));
+      const option = getMyLocationOption(await getMyLocation());
+      onOptionChangeRef.current?.(null, option);
     } catch {
       showToast(t('directions.geolocation_error'), 'error');
     } finally {

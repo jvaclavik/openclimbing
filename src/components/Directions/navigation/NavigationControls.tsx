@@ -7,7 +7,6 @@ import MyLocationIcon from '@mui/icons-material/MyLocation';
 import VolumeOffIcon from '@mui/icons-material/VolumeOff';
 import VolumeUpIcon from '@mui/icons-material/VolumeUp';
 import { t } from '../../../services/intl';
-import { stopSpeaking } from './speech';
 import { useNavigationView } from './useNavigationView';
 
 const Box = styled(Stack)`
@@ -70,7 +69,7 @@ export const RecenterButton = ({ onClick }: { onClick: () => void }) => (
 type Props = {
   view: ReturnType<typeof useNavigationView>;
   muted: boolean;
-  setMuted: (muted: boolean) => void;
+  toggleMuted: () => void;
   showOverview: () => void;
   following: boolean;
   recenter: () => void;
@@ -78,15 +77,10 @@ type Props = {
 };
 
 export const NavigationControls = (props: Props) => {
-  const { view, muted, setMuted, showOverview, isRow } = props;
+  const { view, muted, toggleMuted, showOverview, isRow } = props;
   const { following, recenter } = props;
   const { is3d, setIs3d, isNorthUp, setIsNorthUp } = view;
   const direction = isRow ? 'row' : 'column';
-
-  const toggleMuted = () => {
-    if (!muted) stopSpeaking();
-    setMuted(!muted);
-  };
 
   return (
     <Stack

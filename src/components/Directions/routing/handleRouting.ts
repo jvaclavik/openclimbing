@@ -37,6 +37,12 @@ const renderOnMap = (
 
 let lastRequestId = 0;
 
+/** Draws a route which has already been found. */
+export const showRoute = (result: RoutingResult) => {
+  const map = getGlobalMap();
+  if (map) renderOnMap(map, result, result.mode);
+};
+
 /** Removes the route and ignores the pending request, if any. */
 export const destroyRouting = () => {
   lastRequestId += 1;
@@ -89,11 +95,16 @@ const fitToResult = (map: maplibregl.Map, result: RouterResponse) => {
   if (!isVisible) showWholeRoute(result);
 };
 
-/** Returns undefined when a newer request (or destroyRouting) took over. */
+type Options = { fitMap?: boolean; signal?: AbortSignal };
+
+/**
+ * Returns undefined when a newer request (or destroyRouting) took over, or when
+ * it was aborted by the signal.
+ */
 export const handleRouting = async (
   mode: Profile,
   points: LonLat[],
-  { fitMap = true } = {},
+  { fitMap = true, signal }: Options = {},
 ): Promise<RoutingResult | undefined> => {
   if (!mode || !points || points.length < 2) {
     return undefined;
@@ -102,16 +113,17 @@ export const handleRouting = async (
 
   lastRequestId += 1;
   const requestId = lastRequestId;
+  const isObsolete = () => requestId !== lastRequestId || signal?.aborted;
   try {
     const response = await getGraphhopperResults(mode, points);
     const map = await mapIdlePromise;
-    if (requestId !== lastRequestId) return undefined;
+    if (isObsolete()) return undefined;
 
     renderOnMap(map, response, mode);
     if (fitMap) fitToResult(map, response);
     return { ...response, mode, points };
   } catch (error) {
-    if (requestId !== lastRequestId) return undefined;
+    if (isObsolete()) return undefined;
     throw error;
   }
 };

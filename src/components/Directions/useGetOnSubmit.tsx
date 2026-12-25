@@ -57,6 +57,7 @@ export const useRoute = (setResult: SetResult) => {
         if (!result) return; // a newer request is running
         setResult(result);
       } catch (error) {
+        destroyRouting();
         setResult(null);
         showRoutingError(showToast, error);
       }
@@ -71,9 +72,10 @@ export const getMyLocationOption = (lonLat: LonLat) =>
 
 /** The route is always given by the URL, so it can be shared and reloaded. */
 export const useReactToUrl = (setResult: SetResult) => {
-  const { points, setMode, setPoints, setLoading } = useDirectionsContext();
-  const pointsRef = useRef(points);
-  pointsRef.current = points;
+  const { points, mode, setMode, setPoints, setLoading, setNavigating } =
+    useDirectionsContext();
+  const currentRef = useRef({ points, mode });
+  currentRef.current = { points, mode };
   const route = useRoute(setResult);
   const router = useRouter();
   const urlParts = router.query.all;
@@ -84,6 +86,7 @@ export const useReactToUrl = (setResult: SetResult) => {
     const [mode, ...rest] = urlPartsArray as [Profile, ...string[]];
 
     const loadFromUrl = async () => {
+      setLoading(true);
       await mapCreatedPromise; // labels are rounded by the map zoom
       if (cancelled) return;
       const options = parseUrlParts(rest.flatMap((str) => str.split('/')));
@@ -107,15 +110,14 @@ export const useReactToUrl = (setResult: SetResult) => {
       setPoints([null, destination]);
 
       const location = await getGrantedLocation();
-      const [start, ...others] = pointsRef.current;
-      const isUntouched = !start && others.length === 1 && others[0];
+      const current = currentRef.current;
+      const [start, ...others] = current.points;
+      const isUntouched =
+        !start && others.length === 1 && others[0] === destination;
       if (cancelled || !location || !isUntouched) return;
       // replace, otherwise browser back would only return here again
       Router.replace(
-        buildUrl(getLastMode() || 'car', [
-          getMyLocationOption(location),
-          destination,
-        ]),
+        buildUrl(current.mode, [getMyLocationOption(location), destination]),
       );
     };
 
@@ -127,24 +129,45 @@ export const useReactToUrl = (setResult: SetResult) => {
 
     return () => {
       cancelled = true;
+      setNavigating(false); // it belongs to the previous route
       setLoading(false);
       destroyRouting();
     };
-  }, [urlParts, route, setLoading, setMode, setPoints, setResult]);
+  }, [
+    urlParts,
+    route,
+    setLoading,
+    setMode,
+    setNavigating,
+    setPoints,
+    setResult,
+  ]);
 };
 
 /** All changes of the route points. Complete points are routed right away. */
 export const usePointsActions = () => {
   const { points, setPoints, mode, setMode } = useDirectionsContext();
+  const { result, setResult, loading, setLoading } = useDirectionsContext();
+  const route = useRoute(setResult);
 
   const submit = (newPoints: Option[], newMode: Profile) => {
     const url = buildUrl(newMode, newPoints);
-    if (url !== Router.asPath.split('#')[0]) Router.push(url);
+    if (url !== Router.asPath.split('#')[0]) {
+      Router.push(url);
+    } else if (!result && !loading) {
+      route(newMode, newPoints); // eg. a removed point was returned
+    }
   };
 
   const change = (newPoints: Points) => {
     setPoints(newPoints);
-    if (isRoutable(newPoints)) submit(newPoints, mode);
+    if (isRoutable(newPoints)) {
+      submit(newPoints, mode);
+    } else {
+      destroyRouting();
+      setResult(null);
+      setLoading(false);
+    }
   };
 
   return {

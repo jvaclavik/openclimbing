@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
-import { handleRouting } from '../../routing/handleRouting';
+import { handleRouting, showRoute } from '../../routing/handleRouting';
 import { RoutingResult } from '../../routing/types';
 import { speak } from '../speech';
 import { useNavigation } from '../useNavigation';
@@ -19,7 +19,10 @@ jest.mock('../../../utils/userSettings/UserSettingsContext', () => ({
   useUserSettingsContext: () => ({ userSettings: { isImperial: false } }),
 }));
 jest.mock('../../helpers', () => ({ toHumanDistance: (_, m) => `${m} m` }));
-jest.mock('../../routing/handleRouting', () => ({ handleRouting: jest.fn() }));
+jest.mock('../../routing/handleRouting', () => ({
+  handleRouting: jest.fn(),
+  showRoute: jest.fn(),
+}));
 jest.mock('../speech', () => ({ speak: jest.fn(), stopSpeaking: jest.fn() }));
 jest.mock('../useFollowCamera', () => ({
   useFollowCamera: () => ({
@@ -70,12 +73,15 @@ let sendPosition: (lon: number, lat: number) => Promise<void>;
 let sendError: (code: number) => void;
 const clearWatch = jest.fn();
 
-const renderNavigation = () =>
-  renderHook(() => {
-    const [result, setResult] = useState(() => createResult(14));
-    mockContext = { result, setResult, setNavigating: mockSetNavigating };
-    return useNavigation(false, { is3d: true, isNorthUp: false });
-  });
+const renderNavigation = (isMuted = false) =>
+  renderHook(
+    ({ muted }) => {
+      const [result, setResult] = useState(() => createResult(14));
+      mockContext = { result, setResult, setNavigating: mockSetNavigating };
+      return useNavigation(muted, { is3d: true, isNorthUp: false });
+    },
+    { initialProps: { muted: isMuted } },
+  );
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -135,7 +141,7 @@ describe('useNavigation', () => {
         [14.01, 50.012],
         [14, 50.02],
       ],
-      { fitMap: false },
+      { fitMap: false, signal: expect.any(AbortSignal) },
     );
 
     await sendPosition(14.01, 50.012);
@@ -156,5 +162,62 @@ describe('useNavigation', () => {
     expect(mockSetNavigating).not.toHaveBeenCalled();
     sendError(1);
     expect(mockSetNavigating).toHaveBeenCalledWith(false);
+  });
+
+  it('tries again after a while without moving when a reroute failed', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    jest.mocked(handleRouting).mockRejectedValue(new Error('offline'));
+    renderNavigation();
+    await sendPosition(14.05, 50);
+    now.mockReturnValue(1_016_000);
+    await sendPosition(14.05, 50);
+    expect(handleRouting).toHaveBeenCalledTimes(2);
+    now.mockRestore();
+  });
+
+  it('returns the planned route at the end', async () => {
+    jest.mocked(handleRouting).mockResolvedValue(createResult(14.05));
+    const { result } = renderNavigation();
+    const planned = mockContext.result;
+    await sendPosition(14.05, 50.001);
+    expect(mockContext.result).not.toBe(planned);
+
+    act(() => result.current.end());
+    expect(mockContext.result).toBe(planned);
+    expect(showRoute).toHaveBeenCalledWith(planned);
+    expect(mockSetNavigating).toHaveBeenCalledWith(false);
+  });
+
+  it.each(['end', 'unmount', 'return'])(
+    'cancels a pending reroute on %s',
+    async (reason) => {
+      jest.mocked(handleRouting).mockReturnValue(new Promise(() => {}));
+      const { result, unmount } = renderNavigation();
+      await sendPosition(14.05, 50.001);
+      const { signal } = jest.mocked(handleRouting).mock.calls[0][2];
+      expect(signal.aborted).toBe(false);
+
+      if (reason === 'end') act(() => result.current.end());
+      if (reason === 'unmount') unmount();
+      if (reason === 'return') await sendPosition(14, 50.001);
+      expect(signal.aborted).toBe(true);
+    },
+  );
+
+  it('says the turn after unmuting', async () => {
+    const { result, rerender } = renderNavigation(true);
+    await sendPosition(14, 50.0096);
+    expect(speak).not.toHaveBeenCalled();
+    rerender({ muted: false });
+    act(() => result.current.sayNext());
+    expect(speak).toHaveBeenLastCalledWith('directions.navigation.in_distance');
+    await sendPosition(14, 50.0097);
+    expect(speak).toHaveBeenLastCalledWith('Stop reached');
+  });
+
+  it('does not arrive on a parallel road', async () => {
+    const { result } = renderNavigation();
+    await sendPosition(14.0006, 50.02); // 43 m from the destination
+    expect(result.current.status).toBe('onRoute');
   });
 });

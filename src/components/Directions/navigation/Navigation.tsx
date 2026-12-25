@@ -14,6 +14,7 @@ import {
 } from '../consts';
 import { ManeuverBanner } from './ManeuverBanner';
 import { NavigationControls, RecenterButton } from './NavigationControls';
+import { stopSpeaking } from './speech';
 import { Speed } from './Speed';
 import { StatusBar } from './StatusBar';
 import { UpcomingSteps } from './UpcomingSteps';
@@ -50,7 +51,7 @@ const useStatusBarInset = () => {
 };
 
 const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
-  const { status, progress, maneuvers, routeLength, speed } = navigation;
+  const { status, progress, maneuvers, routeLength, speed, end } = navigation;
   const { following, recenter } = controls;
   const [showSteps, setShowSteps] = useState(false);
   useStatusBarInset();
@@ -135,14 +136,14 @@ const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
           backgroundColor: 'background.paper',
         }}
       >
-        <StatusBar progress={progress} routeLength={routeLength} />
+        <StatusBar progress={progress} routeLength={routeLength} onEnd={end} />
       </Box>
     </>
   );
 };
 
 const DesktopNavigation = ({ navigation, controls }: LayoutProps) => {
-  const { status, progress, maneuvers, routeLength, speed } = navigation;
+  const { status, progress, maneuvers, routeLength, speed, end } = navigation;
 
   return (
     <>
@@ -155,7 +156,11 @@ const DesktopNavigation = ({ navigation, controls }: LayoutProps) => {
               maneuvers={maneuvers}
             />
             <Card $padding="0" style={{ overflow: 'hidden' }}>
-              <StatusBar progress={progress} routeLength={routeLength} />
+              <StatusBar
+                progress={progress}
+                routeLength={routeLength}
+                onEnd={end}
+              />
             </Card>
             <NavigationControls {...controls} isRow />
             <Card $padding="8px">
@@ -185,14 +190,29 @@ export const Navigation = ({ isMobileMode }: { isMobileMode: boolean }) => {
   const navigation = useNavigation(muted, view);
   useWakeLock();
 
-  const { showOverview, following, recenter } = navigation;
+  const { showOverview, following, recenter, sayNext } = navigation;
+
+  const toggleMuted = () => {
+    // iOS allows the voice only after it has been started by a click
+    if (muted) sayNext();
+    else stopSpeaking();
+    setMuted(!muted);
+  };
+
   const Layout = isMobileMode ? MobileNavigation : DesktopNavigation;
   return (
     <>
       {HIDE_MAP_CHROME}
       <Layout
         navigation={navigation}
-        controls={{ view, muted, setMuted, showOverview, following, recenter }}
+        controls={{
+          view,
+          muted,
+          toggleMuted,
+          showOverview,
+          following,
+          recenter,
+        }}
       />
     </>
   );

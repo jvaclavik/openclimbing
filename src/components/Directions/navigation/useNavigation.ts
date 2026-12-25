@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getCompassHeading,
   subscribeCompass,
@@ -10,7 +10,7 @@ import { useSnackbar } from '../../utils/SnackbarContext';
 import { useUserSettingsContext } from '../../utils/userSettings/UserSettingsContext';
 import { toHumanDistance } from '../helpers';
 import { useDirectionsContext } from '../DirectionsContext';
-import { handleRouting } from '../routing/handleRouting';
+import { handleRouting, showRoute } from '../routing/handleRouting';
 import { Profile, RoutingResult } from '../routing/types';
 import { getAnnouncement, roundDistance } from './announcements';
 import { speak, stopSpeaking } from './speech';
@@ -35,6 +35,8 @@ const ARRIVAL_DISTANCE: Record<Profile, number> = {
   bike: 20,
   walk: 15,
 };
+/** Inaccurate GPS must not prevent the arrival. */
+const MAX_ARRIVAL_ACCURACY = 30;
 const OFF_ROUTE_FIXES = 3;
 const REROUTE_INTERVAL = 15_000;
 const REROUTE_MIN_MOVE = 40;
@@ -50,8 +52,9 @@ type Session = {
   bearing: number | null;
   speed: number;
   spoken: Set<string>;
-  isRerouting: boolean;
-  lastReroute?: { time: number; position: LonLat };
+  /** set while a new route is being looked for */
+  rerouting?: AbortController;
+  lastReroute?: { time: number; position: LonLat; hasFailed?: boolean };
   arrived: boolean;
 };
 
@@ -64,21 +67,45 @@ const createSession = (result: RoutingResult): Session => ({
   bearing: null,
   speed: 0,
   spoken: new Set(),
-  isRerouting: false,
   arrived: false,
 });
 
 const shouldReroute = (session: Session, position: LonLat) => {
-  const { isRerouting, wasOnRoute, offRouteFixes, lastReroute } = session;
-  if (isRerouting) return false;
+  const { rerouting, wasOnRoute, offRouteFixes, lastReroute } = session;
+  if (rerouting) return false;
   if (wasOnRoute && offRouteFixes < OFF_ROUTE_FIXES) return false; // GPS glitch
   if (!lastReroute) return true;
+  if (Date.now() - lastReroute.time <= REROUTE_INTERVAL) return false;
   // off the road network a new route may not lead through the user's position
   return (
-    Date.now() - lastReroute.time > REROUTE_INTERVAL &&
+    lastReroute.hasFailed ||
     getDistance(lastReroute.position, position) > REROUTE_MIN_MOVE
   );
 };
+
+const isArrived = (
+  { result, track }: Session,
+  { remainingDistance }: Progress,
+  position: LonLat,
+  accuracy: number,
+) => {
+  const limit = ARRIVAL_DISTANCE[result.mode];
+  const end = track.coords[track.coords.length - 1];
+  return (
+    remainingDistance <= limit &&
+    getDistance(position, end) <=
+      limit + Math.min(accuracy, MAX_ARRIVAL_ACCURACY)
+  );
+};
+
+const getTextWithDistance = (
+  { next, distanceToNext }: Progress,
+  isImperial: boolean,
+) =>
+  t('directions.navigation.in_distance', {
+    distance: toHumanDistance(isImperial, roundDistance(distanceToNext)),
+    instruction: next.text,
+  });
 
 const useAnnounce = (muted: boolean) => {
   const { userSettings } = useUserSettingsContext();
@@ -86,21 +113,16 @@ const useAnnounce = (muted: boolean) => {
   settingsRef.current = { muted, isImperial: userSettings.isImperial };
 
   return (mode: Profile, speed: number, progress: Progress, spoken) => {
+    // must not be marked as spoken
+    if (settingsRef.current.muted) return;
     const kind = getAnnouncement(mode, speed, progress, spoken);
     // the arrival is announced on its own
-    if (!kind || settingsRef.current.muted) return;
+    if (!kind) return;
     if (kind === 'near' && isFinish(progress.next)) return;
-    const { text } = progress.next;
     speak(
       kind === 'near'
-        ? text
-        : t('directions.navigation.in_distance', {
-            distance: toHumanDistance(
-              settingsRef.current.isImperial,
-              roundDistance(progress.distanceToNext),
-            ),
-            instruction: text,
-          }),
+        ? progress.next.text
+        : getTextWithDistance(progress, settingsRef.current.isImperial),
     );
   };
 };
@@ -108,9 +130,11 @@ const useAnnounce = (muted: boolean) => {
 export const useNavigation = (muted: boolean, view: NavigationView) => {
   const { result, setResult, setNavigating } = useDirectionsContext();
   const { showToast } = useSnackbar();
+  const { isImperial } = useUserSettingsContext().userSettings;
   const { mode } = result;
   const sessionRef = useRef<Session>(null);
   sessionRef.current ??= createSession(result);
+  const plannedResultRef = useRef(result);
   const [status, setStatus] = useState<NavigationStatus>('waiting');
   const [progress, setProgress] = useState<Progress>(() =>
     getProgress(sessionRef.current.track, 0),
@@ -125,11 +149,13 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
     const session = sessionRef.current;
     const { track, along, result: old } = session;
     const rest = old.points.slice(1 + getPassedViaCount(track, along));
-    session.isRerouting = true;
+    const controller = new AbortController();
+    session.rerouting = controller;
     session.lastReroute = { time: Date.now(), position };
     try {
       const newResult = await handleRouting(mode, [position, ...rest], {
         fitMap: false,
+        signal: controller.signal,
       });
       if (!newResult) return;
       sessionRef.current = {
@@ -142,8 +168,9 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
       setProgress(getProgress(sessionRef.current.track, 0));
     } catch {
       // eg. no signal, next positions will try it again
+      session.lastReroute.hasFailed = true;
     } finally {
-      session.isRerouting = false;
+      session.rerouting = undefined;
     }
   };
 
@@ -177,6 +204,7 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
       return;
     }
 
+    session.rerouting?.abort(); // the user has returned
     session.along = snap.along;
     session.wasOnRoute = true;
     session.offRouteFixes = 0;
@@ -185,7 +213,7 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
 
     const newProgress = getProgress(track, snap.along);
     setProgress(newProgress);
-    if (newProgress.remainingDistance <= ARRIVAL_DISTANCE[mode]) {
+    if (isArrived(session, newProgress, position, coords.accuracy)) {
       session.arrived = true;
       setStatus('arrived');
       if (!mutedRef.current) speak(t('directions.navigation.arrived'));
@@ -197,11 +225,22 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
   const onPositionRef = useRef(onPosition);
   onPositionRef.current = onPosition;
 
+  /** The planner shows the planned points again, so show their route as well. */
+  const end = useCallback(() => {
+    sessionRef.current.rerouting?.abort();
+    const plannedResult = plannedResultRef.current;
+    if (sessionRef.current.result !== plannedResult) {
+      showRoute(plannedResult);
+      setResult(plannedResult);
+    }
+    setNavigating(false);
+  }, [setNavigating, setResult]);
+
   useEffect(() => {
     const onError = (error: GeolocationPositionError) => {
       if (error.code !== error.PERMISSION_DENIED) return; // signal may return
       showToast(t('directions.geolocation_error'), 'error');
-      setNavigating(false);
+      end();
     };
     const watchId = navigator.geolocation?.watchPosition(
       (position) => onPositionRef.current(position),
@@ -211,9 +250,10 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
     );
     return () => {
       navigator.geolocation?.clearWatch(watchId);
+      sessionRef.current.rerouting?.abort();
       stopSpeaking();
     };
-  }, [setNavigating, showToast]);
+  }, [end, showToast]);
 
   const { following, recenter, turnTo, showOverview } = camera;
   useEffect(
@@ -228,6 +268,8 @@ export const useNavigation = (muted: boolean, view: NavigationView) => {
   );
 
   return {
+    sayNext: () => speak(getTextWithDistance(progress, isImperial)),
+    end,
     status,
     progress,
     /** m/s, null when unknown */

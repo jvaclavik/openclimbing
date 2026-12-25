@@ -21,13 +21,13 @@ const HIDE_MOBILE_MAP_CONTROLS = (
 
 export const DirectionsBox = () => {
   const isMobileMode = useMobileMode();
-  const { setResult, navigating } = useDirectionsContext();
+  const { result, setResult, navigating } = useDirectionsContext();
   useReactToUrl(setResult);
 
   return (
     <>
       {HIDE_MOBILE_MAP_CONTROLS}
-      {navigating ? (
+      {navigating && result ? (
         <Navigation isMobileMode={isMobileMode} />
       ) : (
         <DirectionsPanel isMobileMode={isMobileMode} />
