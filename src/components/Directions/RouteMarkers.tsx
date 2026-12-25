@@ -15,10 +15,10 @@ import { PointMarker } from './PointMarker';
 import { usePointsActions } from './useGetOnSubmit';
 import { usePointMenu } from './usePointMenu';
 
-const createElement = (index: number, isDestination: boolean) => {
+const createElement = (index: number) => {
   const element = document.createElement('div');
   element.innerHTML = ReactDOMServer.renderToStaticMarkup(
-    <PointMarker index={index} isDestination={isDestination} isOnMap />,
+    <PointMarker index={index} isOnMap />,
   );
   element.style.cursor = 'grab';
   return element;
@@ -27,13 +27,12 @@ const createElement = (index: number, isDestination: boolean) => {
 type Props = {
   point: Option;
   index: number;
-  isDestination: boolean;
   isEditable: boolean;
   openMenu: (index: number, position: ScreenPosition) => void;
 };
 
 const RouteMarker = (props: Props) => {
-  const { point, index, isDestination, isEditable, openMenu } = props;
+  const { point, index, isEditable, openMenu } = props;
   const { setPoint } = usePointsActions();
   const setPointRef = useRef(setPoint);
   setPointRef.current = setPoint;
@@ -45,12 +44,12 @@ const RouteMarker = (props: Props) => {
     let stopListening: (() => void) | undefined;
     mapIdlePromise.then((map) => {
       if (removed) return;
-      const element = createElement(index, isDestination);
+      const element = createElement(index);
       marker = new maplibregl.Marker({
         draggable: isEditable,
         clickTolerance: LONG_PRESS_TOLERANCE,
         element,
-        anchor: isDestination ? 'bottom' : 'center',
+        anchor: 'bottom',
       })
         .setLngLat([lon, lat])
         .addTo(map);
@@ -71,7 +70,7 @@ const RouteMarker = (props: Props) => {
       stopListening?.();
       marker?.remove();
     };
-  }, [index, isDestination, isEditable, lat, lon, openMenu]);
+  }, [index, isEditable, lat, lon, openMenu]);
 
   return null;
 };
@@ -87,7 +86,6 @@ export const RouteMarkers = () => {
             key={index}
             point={point}
             index={index}
-            isDestination={index === points.length - 1}
             isEditable={!navigating}
             openMenu={openMenu}
           />

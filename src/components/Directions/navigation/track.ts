@@ -3,7 +3,8 @@ import { getDistance } from '../../../helpers/getDistance';
 import { Sign } from '../routing/instructions';
 import { RouterResponse } from '../routing/types';
 
-const METERS_PER_DEGREE = 111_320;
+export const METERS_PER_DEGREE = 111_320;
+const CONTINUE_SIGN = 0;
 const FINISH_SIGN = 4;
 const VIA_SIGN = 5;
 
@@ -21,6 +22,8 @@ export type Maneuver = {
 /** The route measured in meters from its start. */
 export type Track = {
   coords: LonLat[];
+  /** meters above the sea, undefined when the router does not know it */
+  elevations: (number | undefined)[];
   distances: number[];
   length: number;
   maneuvers: Maneuver[];
@@ -38,15 +41,15 @@ export const createTrack = ({
   geojson,
   instructions,
 }: Pick<RouterResponse, 'geojson' | 'instructions'>): Track => {
-  const coords = (geojson as GeoJSON.LineString).coordinates.map(
-    ([lon, lat]) => [lon, lat] as LonLat,
-  );
+  const { coordinates } = geojson as GeoJSON.LineString;
+  const coords = coordinates.map(([lon, lat]) => [lon, lat] as LonLat);
   const distances = [0];
   for (let i = 1; i < coords.length; i++) {
     distances.push(distances[i - 1] + getDistance(coords[i - 1], coords[i]));
   }
   return {
     coords,
+    elevations: coordinates.map(([, , elevation]) => elevation),
     distances,
     length: distances[distances.length - 1],
     maneuvers: instructions.map((instruction) => ({
@@ -154,7 +157,7 @@ export const snapToTrack = (
   return snapToRange(track, position, 0, track.length, lastAlong);
 };
 
-const getPointAt = (
+export const getPointAt = (
   { coords, distances, length }: Track,
   along: number,
 ): LonLat => {
@@ -249,3 +252,7 @@ export const getViaIndexAt = (track: Track, along: number) =>
   ).length;
 
 export const isFinish = (maneuver: Maneuver) => maneuver.sign === FINISH_SIGN;
+
+/** The user has to turn there, not only continue or stop. */
+export const isTurn = ({ sign }: Maneuver) =>
+  sign !== CONTINUE_SIGN && sign !== VIA_SIGN && sign !== FINISH_SIGN;

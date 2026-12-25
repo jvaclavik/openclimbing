@@ -15,6 +15,7 @@ import {
   STATUS_BAR_INSET,
   STATUS_BAR_MARGIN,
 } from '../consts';
+import { playChime } from './chime';
 import { ManeuverBanner } from './ManeuverBanner';
 import { NavigationControls, RecenterButton } from './NavigationControls';
 import { stopSpeaking } from './speech';
@@ -22,7 +23,7 @@ import { Speed } from './Speed';
 import { StatusBar } from './StatusBar';
 import { UpcomingSteps } from './UpcomingSteps';
 import { useNavigation } from './useNavigation';
-import { useNavigationMuted } from './useNavigationMuted';
+import { getNextSound, useNavigationSound } from './useNavigationSound';
 import { useNavigationView } from './useNavigationView';
 import { useWakeLock } from './useWakeLock';
 
@@ -210,18 +211,20 @@ const DesktopNavigation = ({ navigation, controls }: LayoutProps) => {
 };
 
 export const Navigation = ({ isMobileMode }: { isMobileMode: boolean }) => {
-  const [muted, setMuted] = useNavigationMuted();
+  const [sound, setSound] = useNavigationSound();
   const view = useNavigationView();
-  const navigation = useNavigation(muted, view);
+  const navigation = useNavigation(sound, view);
   useWakeLock();
 
   const { showOverview, following, recenter, sayNext } = navigation;
 
-  const toggleMuted = () => {
-    // iOS allows the voice only after it has been started by a click
-    if (muted) sayNext();
-    else stopSpeaking();
-    setMuted(!muted);
+  const changeSound = () => {
+    const newSound = getNextSound(sound);
+    stopSpeaking();
+    // a sample of the sound, iOS also allows it only when started by a click
+    if (newSound === 'voice') sayNext();
+    if (newSound === 'chime') playChime();
+    setSound(newSound);
   };
 
   const Layout = isMobileMode ? MobileNavigation : DesktopNavigation;
@@ -232,8 +235,8 @@ export const Navigation = ({ isMobileMode }: { isMobileMode: boolean }) => {
         navigation={navigation}
         controls={{
           view,
-          muted,
-          toggleMuted,
+          sound,
+          changeSound,
           showOverview,
           following,
           recenter,

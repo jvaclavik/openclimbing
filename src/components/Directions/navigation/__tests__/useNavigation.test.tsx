@@ -2,8 +2,10 @@ import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
 import { handleRouting, showRoute } from '../../routing/handleRouting';
 import { RoutingResult } from '../../routing/types';
+import { playChime } from '../chime';
 import { speak } from '../speech';
 import { useNavigation } from '../useNavigation';
+import { NavigationSound } from '../useNavigationSound';
 
 const mockSetNavigating = jest.fn();
 const mockShowToast = jest.fn();
@@ -24,6 +26,7 @@ jest.mock('../../routing/handleRouting', () => ({
   showRoute: jest.fn(),
 }));
 jest.mock('../speech', () => ({ speak: jest.fn(), stopSpeaking: jest.fn() }));
+jest.mock('../chime', () => ({ playChime: jest.fn() }));
 jest.mock('../useFollowCamera', () => ({
   useFollowCamera: () => ({
     following: true,
@@ -33,7 +36,7 @@ jest.mock('../useFollowCamera', () => ({
   }),
 }));
 
-const createResult = (lon: number): RoutingResult => ({
+const createResult = (lon: number, middleSign = 5): RoutingResult => ({
   mode: 'car',
   points: [
     [lon, 50],
@@ -56,7 +59,7 @@ const createResult = (lon: number): RoutingResult => ({
   },
   instructions: [
     [0, 0, 1, 'Continue'],
-    [5, 1, 2, 'Stop reached'],
+    [middleSign, 1, 2, 'Stop reached'],
     [4, 2, 2, 'Finish'],
   ].map(([sign, from, to, text]) => ({
     sign,
@@ -73,14 +76,17 @@ let sendPosition: (lon: number, lat: number) => Promise<void>;
 let sendError: (code: number) => void;
 const clearWatch = jest.fn();
 
-const renderNavigation = (isMuted = false) =>
+const renderNavigation = (
+  initialSound: NavigationSound = 'voice',
+  middleSign?: number,
+) =>
   renderHook(
-    ({ muted }) => {
-      const [result, setResult] = useState(() => createResult(14));
+    ({ sound }) => {
+      const [result, setResult] = useState(() => createResult(14, middleSign));
       mockContext = { result, setResult, setNavigating: mockSetNavigating };
-      return useNavigation(muted, { is3d: true, isNorthUp: false });
+      return useNavigation(sound, { is3d: true, isNorthUp: false });
     },
-    { initialProps: { muted: isMuted } },
+    { initialProps: { sound: initialSound } },
   );
 
 beforeEach(() => {
@@ -205,14 +211,43 @@ describe('useNavigation', () => {
   );
 
   it('says the turn after unmuting', async () => {
-    const { result, rerender } = renderNavigation(true);
+    const { result, rerender } = renderNavigation('off');
     await sendPosition(14, 50.0096);
     expect(speak).not.toHaveBeenCalled();
-    rerender({ muted: false });
+    rerender({ sound: 'voice' });
     act(() => result.current.sayNext());
     expect(speak).toHaveBeenLastCalledWith('directions.navigation.in_distance');
     await sendPosition(14, 50.0097);
     expect(speak).toHaveBeenLastCalledWith('Stop reached');
+  });
+
+  it('only chimes once before a turn', async () => {
+    const { result } = renderNavigation('chime', 2);
+    await sendPosition(14, 50.0075); // 278 m before the turn
+    expect(playChime).not.toHaveBeenCalled();
+    await sendPosition(14, 50.0092);
+    await sendPosition(14, 50.0096);
+    expect(playChime).toHaveBeenCalledTimes(1);
+
+    await sendPosition(14, 50.0199);
+    expect(result.current.status).toBe('arrived');
+    expect(playChime).toHaveBeenCalledTimes(1);
+    expect(speak).not.toHaveBeenCalled();
+  });
+
+  it.each(['voice', 'off'] as const)(
+    'does not chime with %s',
+    async (sound) => {
+      renderNavigation(sound, 2);
+      await sendPosition(14, 50.0096);
+      expect(playChime).not.toHaveBeenCalled();
+    },
+  );
+
+  it('does not chime before a stop', async () => {
+    renderNavigation('chime');
+    await sendPosition(14, 50.0096);
+    expect(playChime).not.toHaveBeenCalled();
   });
 
   it('does not arrive on a parallel road', async () => {

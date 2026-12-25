@@ -1,5 +1,5 @@
 import { Profile } from '../routing/types';
-import { Progress } from './track';
+import { isTurn, Progress } from './track';
 
 const MIN_DISTANCES: Record<Profile, { near: number; far: number }> = {
   car: { near: 50, far: 300 },
@@ -8,6 +8,13 @@ const MIN_DISTANCES: Record<Profile, { near: number; far: number }> = {
 };
 const NEAR_SECONDS = 6;
 const FAR_SECONDS = 30;
+
+const CHIME_DISTANCES: Record<Profile, number> = {
+  car: 80,
+  bike: 40,
+  walk: 20,
+};
+const CHIME_SECONDS = 10;
 
 /**
  * Each maneuver is announced twice: ahead with the distance, and right before
@@ -34,6 +41,22 @@ export const getAnnouncement = (
     return 'far';
   }
   return undefined;
+};
+
+/** Only once and only before a turn, a little sooner than the voice says it. */
+export const shouldChime = (
+  mode: Profile,
+  speed: number,
+  { next, nextIndex, distanceToNext }: Progress,
+  spoken: Set<string>,
+) => {
+  const key = `${nextIndex}-chime`;
+  const distance = Math.max(CHIME_DISTANCES[mode], speed * CHIME_SECONDS);
+  if (!isTurn(next) || distanceToNext > distance || spoken.has(key)) {
+    return false;
+  }
+  spoken.add(key);
+  return true;
 };
 
 /** Nobody needs to know it's 237 m */

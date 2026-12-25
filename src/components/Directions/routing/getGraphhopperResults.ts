@@ -21,11 +21,15 @@ export const getGraphhopperResults = async (
     .map((point) => `point=${point}&`)
     .join('');
 
-  const url = `https://graphhopper.com/api/1/route?${urlPoints}vehicle=${profile}&key=${API_KEY}&type=json&points_encoded=false&snap_prevention=ferry&locale=${intl.lang || 'en'}`;
+  const url = `https://graphhopper.com/api/1/route?${urlPoints}vehicle=${profile}&key=${API_KEY}&type=json&points_encoded=false&elevation=true&snap_prevention=ferry&locale=${intl.lang || 'en'}`;
 
   const data = await fetchJson(url);
 
-  const [w, n, e, s] = data.paths[0].bbox; // "bbox":[11.588883,49.926107,11.812509,50.35675]
+  // "bbox":[11.588883,49.926107,11.812509,50.35675], or 6 numbers with elevation
+  const { bbox } = data.paths[0];
+  const [w, n, e, s] = bbox.filter(
+    (_: number, i: number) => bbox.length === 4 || i % 3 !== 2,
+  );
 
   return {
     time: data.paths[0].time / 1000,
