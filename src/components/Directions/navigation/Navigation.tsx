@@ -13,14 +13,18 @@ import {
 } from '../../utils/mapChromeRegistry';
 import { PanelScrollbars, PanelWrapper } from '../../utils/PanelHelpers';
 import { Card } from '../Card';
-import { NAVIGATION_INSET, NAVIGATION_PEEK_HEIGHT } from '../consts';
+import {
+  NAVIGATION_CREDITS_HEIGHT,
+  NAVIGATION_INSET,
+  NAVIGATION_PEEK_HEIGHT,
+} from '../consts';
 import { ElevationCard } from '../ElevationCard';
 import { playChime } from './chime';
 import { ManeuverBanner } from './ManeuverBanner';
 import { NavigationControls, RecenterButton } from './NavigationControls';
 import { stopSpeaking } from './speech';
 import { Speed } from './Speed';
-import { StatusBar } from './StatusBar';
+import { RouteProgress, StatusBar } from './StatusBar';
 import { UpcomingSteps } from './UpcomingSteps';
 import { useNavigation } from './useNavigation';
 import { getNextSound, useNavigationSound } from './useNavigationSound';
@@ -41,30 +45,24 @@ const HIDE_MAP_CHROME = (
 
 const DRAWER_Z = 1200;
 
-/** The licenses require it, so it is below the times in the collapsed drawer. */
-const TINY_ATTRIBUTION = (
+/** One tiny line just above the collapsed drawer, an open one covers it. */
+const TINY_CREDITS = (
   <GlobalStyles
     styles={{
       [`.${MAP_LEGEND_CLASS}`]: { display: 'none' },
-      // the buttons may cover it
-      [`.${MAPTILER_LOGO_CLASS}`]: { marginLeft: 10, marginBottom: 2 },
-      // doubled to be stronger than its own styles
-      [`.${MAP_ATTRIBUTION_CLASS}.${MAP_ATTRIBUTION_CLASS}`]: {
-        position: 'absolute',
-        left: 12,
-        bottom: 2 - NAVIGATION_PEEK_HEIGHT,
-        opacity: 0.6,
-        '& > *': { fontSize: 8, lineHeight: '8px', whiteSpace: 'nowrap' },
+      // doubled to be stronger than their own styles
+      [`.${MAP_CREDITS_CLASS}.${MAP_CREDITS_CLASS}`]: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        height: NAVIGATION_CREDITS_HEIGHT,
+        padding: '0 8px',
       },
-    }}
-  />
-);
-
-/** An open drawer covers it, as everywhere else. */
-const ATTRIBUTION_IN_DRAWER = (
-  <GlobalStyles
-    styles={{
-      [`.${MAP_CREDITS_CLASS}.${MAP_CREDITS_CLASS}`]: { zIndex: DRAWER_Z + 1 },
+      [`.${MAP_ATTRIBUTION_CLASS}.${MAP_ATTRIBUTION_CLASS} > *`]: {
+        fontSize: 9,
+        lineHeight: '12px',
+        whiteSpace: 'nowrap',
+      },
     }}
   />
 );
@@ -93,8 +91,7 @@ const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
 
   return (
     <>
-      {TINY_ATTRIBUTION}
-      {!isOpen && ATTRIBUTION_IN_DRAWER}
+      {TINY_CREDITS}
       <Box
         sx={{
           position: 'absolute',
@@ -131,7 +128,7 @@ const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
         sx={{
           position: 'absolute',
           left: 8,
-          bottom: NAVIGATION_INSET,
+          bottom: NAVIGATION_PEEK_HEIGHT + NAVIGATION_CREDITS_HEIGHT + 4,
           zIndex: OVERLAY_Z,
           pointerEvents: 'none',
           gap: 1.5,
@@ -171,6 +168,19 @@ const MobileNavigation = ({ navigation, controls }: LayoutProps) => {
           <ElevationCard userAlong={routeLength - progress.remainingDistance} />
         </Stack>
       </Drawer>
+
+      <Box
+        sx={{
+          position: 'fixed',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: DRAWER_Z + 1,
+          pointerEvents: 'none',
+        }}
+      >
+        <RouteProgress progress={progress} routeLength={routeLength} />
+      </Box>
     </>
   );
 };

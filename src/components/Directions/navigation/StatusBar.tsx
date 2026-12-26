@@ -6,7 +6,28 @@ import { getArrivalTime, toHumanDistance, toHumanTime } from '../helpers';
 import { Stats } from '../Stats';
 import { Progress } from './track';
 
+type RouteProgressProps = {
+  progress: Progress;
+  routeLength: number;
+};
+
+export const RouteProgress = ({
+  progress,
+  routeLength,
+}: RouteProgressProps) => {
+  const done = routeLength ? 1 - progress.remainingDistance / routeLength : 0;
+  return (
+    <LinearProgress
+      variant="determinate"
+      value={done * 100}
+      aria-hidden
+      sx={{ height: 4 }}
+    />
+  );
+};
+
 type Props = {
+  /** the progress line is not included */
   isCompact?: boolean;
   progress: Progress;
   routeLength: number;
@@ -21,16 +42,12 @@ export const StatusBar = ({
 }: Props) => {
   const { isImperial } = useUserSettingsContext().userSettings;
   const { remainingTime, remainingDistance } = progress;
-  const done = routeLength ? 1 - remainingDistance / routeLength : 0;
 
   return (
     <div>
-      <LinearProgress
-        variant="determinate"
-        value={done * 100}
-        aria-hidden
-        sx={{ height: isCompact ? 3 : 4 }}
-      />
+      {!isCompact && (
+        <RouteProgress progress={progress} routeLength={routeLength} />
+      )}
       <Stack
         direction="row"
         spacing={2}
