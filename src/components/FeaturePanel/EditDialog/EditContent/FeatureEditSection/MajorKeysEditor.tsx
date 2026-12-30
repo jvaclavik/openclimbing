@@ -11,6 +11,12 @@ import {
   getWikimediaCommonsKey,
   isWikimediaCommonsFileSlotKey,
 } from '../../../Climbing/utils/photo';
+import {
+  getNextUrlKey,
+  getUrlKeys,
+  getUrlKeysAfterRemoval,
+  isUrlKey,
+} from '../../../../../helpers/urlTags';
 import { useEditDialogContext } from '../../../helpers/EditDialogContext';
 import { useCurrentItem } from '../../context/EditContext';
 import { useMultiEdit } from '../../context/useMultiEdit';
@@ -19,12 +25,24 @@ import { isDescriptionKey, isNameKey } from './DescriptionEditor';
 import { MajorKeysFieldList } from './MajorKeysFieldList';
 import { MajorKeysInactivePicker } from './MajorKeysInactivePicker';
 
-const basicMajorKeys = ['name', 'description', 'website'];
+const basicMajorKeys = ['name', 'description'];
 const nonClimbingMajorKeys = ['phone', 'opening_hours'];
 const climbingRouteMajorKeys = ['climbing:length', 'author'];
-export const majorKeys = [...basicMajorKeys, ...nonClimbingMajorKeys];
+const majorKeys = [...basicMajorKeys, 'website', ...nonClimbingMajorKeys];
+export const isMajorKey = (key: string) =>
+  majorKeys.includes(key) || isUrlKey(key);
 
-const getData = (numberOfWikimediaItems: number, tags: FeatureTags) => {
+const getUrlLabel = (key: string, index: number) =>
+  index > 0 ? `${t('tags.website')} (${key.split(':')[1]})` : t('tags.website');
+
+const getData = (
+  numberOfWikimediaItems: number,
+  tags: FeatureTags,
+  usedKeys: string[],
+) => {
+  const urlKeys = [...getUrlKeys(usedKeys), getNextUrlKey(usedKeys)];
+  // Third-party pages belong to `url`, so `website` is only kept editable.
+  const hasWebsite = usedKeys.includes('website');
   const isClimbingCragOrArea = isClimbingCragOrAreaFn(tags);
   const isClimbingRoute = isClimbingRouteFn(tags);
   const isClimbing = isClimbingCragOrArea || isClimbingRoute;
@@ -41,6 +59,8 @@ const getData = (numberOfWikimediaItems: number, tags: FeatureTags) => {
   return {
     keys: [
       ...basicMajorKeys,
+      ...urlKeys,
+      ...(hasWebsite ? ['website'] : []),
       ...(isClimbing ? [] : nonClimbingMajorKeys),
       ...Object.keys(wikimediaCommonTags),
       ...(isClimbingRoute ? climbingRouteMajorKeys : []),
@@ -48,7 +68,8 @@ const getData = (numberOfWikimediaItems: number, tags: FeatureTags) => {
     names: {
       name: t('tags.name'),
       description: t('tags.description'),
-      website: t('tags.website'),
+      ...Object.fromEntries(urlKeys.map((k, i) => [k, getUrlLabel(k, i)])),
+      website: t('tags.official_website'),
       ...(isClimbing
         ? {}
         : {
@@ -83,28 +104,71 @@ const hasTagForMajorKey = (k: string, tags: FeatureTags) => {
   return !!tags[k];
 };
 
+// urls stay together, other fields are added to the end
+const addMajorKey = (activeKeys: string[], key: string) => {
+  const lastUrl = isUrlKey(key) ? activeKeys.findLastIndex(isUrlKey) : -1;
+  return lastUrl === -1
+    ? [...activeKeys, key]
+    : activeKeys.toSpliced(lastUrl + 1, 0, key);
+};
+
 export const MajorKeysEditor: React.FC = () => {
   const { focusTag } = useEditDialogContext();
   const { tags: currentTags } = useCurrentItem();
-  const { isMulti, tags: sharedTags, mixed, setTag } = useMultiEdit();
+  const { isMulti, targets, tags: sharedTags, mixed, setTag } = useMultiEdit();
   const tags = isMulti ? sharedTags : currentTags;
 
   const nextWikimediaCommonsIndex = getNextWikimediaCommonsIndex(currentTags);
 
-  const data = getData(nextWikimediaCommonsIndex + 1, currentTags);
-  if (isMulti) {
-    data.keys = data.keys.filter((k) => !isWikimediaCommonsFileSlotKey(k));
-  }
+  const tagKeys = [
+    ...Object.keys(tags),
+    ...(isMulti ? Object.keys(mixed) : []),
+  ];
+  const getCurrentData = (activeKeys: string[]) => {
+    const result = getData(nextWikimediaCommonsIndex + 1, currentTags, [
+      ...tagKeys,
+      ...activeKeys,
+    ]);
+    return isMulti
+      ? {
+          ...result,
+          keys: result.keys.filter((k) => !isWikimediaCommonsFileSlotKey(k)),
+        }
+      : result;
+  };
 
   const [activeMajorKeys, setActiveMajorKeys] = useState(() =>
-    data.keys.filter((k) => hasTagForMajorKey(k, tags)),
+    getCurrentData([]).keys.filter((k) => hasTagForMajorKey(k, tags)),
   );
+  const data = getCurrentData(activeMajorKeys);
 
+  // the next url is offered once the previous ones are filled in
+  const hasEmptyUrl = activeMajorKeys.some(
+    (k) => isUrlKey(k) && !tags[k] && !(isMulti && mixed[k]),
+  );
   const inactiveMajorKeys = data.keys.filter(
     (k) =>
-      !activeMajorKeys.includes(k) ||
+      (!activeMajorKeys.includes(k) && !(isUrlKey(k) && hasEmptyUrl)) ||
       k === getWikimediaCommonsKey(nextWikimediaCommonsIndex + 1),
   );
+
+  const removeUrl = (removedKey: string) => {
+    const newKeys = getUrlKeysAfterRemoval(
+      [...tagKeys, ...activeMajorKeys],
+      removedKey,
+    );
+    const rename = (key: string) => newKeys[key] ?? key;
+    targets.forEach((item) => {
+      item.setTagsEntries((prev) =>
+        prev
+          .filter(([key]) => key !== removedKey)
+          .map(([key, value]) => [rename(key), value]),
+      );
+    });
+    setActiveMajorKeys((prev) =>
+      prev.filter((key) => key !== removedKey).map(rename),
+    );
+  };
 
   useEffect(() => {
     if (focusTag === 'name' && !activeMajorKeys.includes('name')) {
@@ -156,6 +220,7 @@ export const MajorKeysEditor: React.FC = () => {
         setActiveMajorKeys={setActiveMajorKeys}
         focusTag={focusTag}
         setTag={setTag}
+        onRemoveUrl={removeUrl}
         getHelperText={getMajorKeyHelperText}
         isMulti={isMulti}
         mixed={mixed}
@@ -164,7 +229,7 @@ export const MajorKeysEditor: React.FC = () => {
       <MajorKeysInactivePicker
         inactiveMajorKeys={inactiveMajorKeys}
         names={data.names}
-        onAdd={(k) => setActiveMajorKeys((arr) => [...arr, k])}
+        onAdd={(k) => setActiveMajorKeys((arr) => addMajorKey(arr, k))}
       />
       {isMulti ? null : (
         <EditDialogUploadHost

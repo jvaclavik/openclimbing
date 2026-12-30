@@ -1061,6 +1061,7 @@ export default {
   'tags.name': '名稱',
   'tags.description': '描述',
   'tags.website': '網站',
+  'tags.official_website': '官方網站',
   'tags.phone': '電話',
   'tags.opening_hours': '營業時間',
   'tags.author': '作者',

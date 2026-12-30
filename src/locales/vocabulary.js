@@ -1079,6 +1079,7 @@ export default {
   'tags.name': 'Name',
   'tags.description': 'Description',
   'tags.website': 'Website',
+  'tags.official_website': 'Official website',
   'tags.phone': 'Phone',
   'tags.opening_hours': 'Hours',
   'tags.author': 'Author',

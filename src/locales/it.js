@@ -1064,6 +1064,7 @@ export default {
   'tags.name': 'Nome',
   'tags.description': 'Descrizione',
   'tags.website': 'Sito web',
+  'tags.official_website': 'Sito ufficiale',
   'tags.phone': 'Telefono',
   'tags.opening_hours': 'Orari di apertura',
   'tags.author': 'Autore',

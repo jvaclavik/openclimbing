@@ -1061,6 +1061,7 @@ export default {
   'tags.name': '名称',
   'tags.description': '描述',
   'tags.website': '网站',
+  'tags.official_website': '官方网站',
   'tags.phone': '电话',
   'tags.opening_hours': '营业时间',
   'tags.author': '作者',

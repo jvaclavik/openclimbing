@@ -1,5 +1,6 @@
 import styled from '@emotion/styled';
 import { Box, Stack } from '@mui/material';
+import { isUrlKey } from '../../../../helpers/urlTags';
 
 const CharacterCountContainer = styled.div`
   position: absolute;
@@ -38,6 +39,8 @@ export const CharacterCount = ({
   ) : null;
 
 export const getInputTypeForKey = (key: string) => {
+  if (isUrlKey(key)) return 'url';
+
   // TODO input type is too restrictive,
   //  if OSM DB can contain any arbitrary string, not just valid phone number
   //  e.g. phone="123; 124" is also valid,  the user should be able to modify it

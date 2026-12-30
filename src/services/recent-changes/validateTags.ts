@@ -53,8 +53,6 @@ const VALUE_PATTERNS: Record<string, RegExp> = {
   'climbing:length': LENGTH,
   'climbing:length:min': LENGTH,
   'climbing:length:max': LENGTH,
-  url: URL,
-  website: URL,
 };
 
 const YES_NO_KEYS = [
@@ -72,7 +70,9 @@ const isYesNoKey = (key: string) =>
 
 const getValuePattern = (key: string): RegExp | undefined => {
   if (VALUE_PATTERNS[key]) return VALUE_PATTERNS[key];
-  if (key.startsWith('climbing:url:')) return URL;
+  if (/^(url|website)(:\d+)?$/.test(key) || key.startsWith('climbing:url:')) {
+    return URL;
+  }
   if (isYesNoKey(key)) return YES_NO;
   const gradeKey = key.replace(/:(min|max|mean)$/, '');
   return GRADE_PATTERNS[gradeKey];

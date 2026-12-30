@@ -45,6 +45,7 @@ const copiedClimbingTags = ([k, v]) =>
   k.startsWith('description') ||
   k.startsWith('wikimedia_commons') ||
   k.startsWith('website') ||
+  k.startsWith('url') ||
   (k === 'sport' && v === 'climbing');
 
 const toBeRemovedTags = ([k, v]) =>
