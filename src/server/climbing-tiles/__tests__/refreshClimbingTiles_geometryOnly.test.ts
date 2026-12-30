@@ -100,6 +100,46 @@ describe('getNewRecords - elements without own climbing tags', () => {
     expect(getTypes(response)).toEqual([]);
   });
 
+  it('does not turn amenities in a climbing relation into gyms', () => {
+    const response: OsmResponse = {
+      osm3s: { timestamp_osm_base: '' },
+      elements: [
+        {
+          type: 'node',
+          id: 6,
+          lat: 47.29,
+          lon: 11.34,
+          tags: { amenity: 'toilets', building: 'yes' },
+        },
+        { type: 'node', id: 7, lat: 47.3, lon: 11.35 },
+        {
+          type: 'way',
+          id: 12,
+          nodes: [6, 7],
+          tags: { amenity: 'restaurant', building: 'yes' },
+        },
+        {
+          type: 'relation',
+          id: 13,
+          members: [{ type: 'way', ref: 12, role: 'outer' }],
+          tags: { type: 'multipolygon', building: 'yes' },
+        },
+        {
+          type: 'relation',
+          id: 14,
+          members: [
+            { type: 'node', ref: 6, role: '' },
+            { type: 'way', ref: 12, role: '' },
+            { type: 'relation', ref: 13, role: '' },
+          ],
+          tags: { climbing: 'area', name: 'Area' },
+        },
+      ],
+    };
+
+    expect(getTypes(response)).toEqual(['relation/14:area']);
+  });
+
   it('keeps a gym with leisure + sport=climbing', () => {
     const response: OsmResponse = {
       osm3s: { timestamp_osm_base: '' },
