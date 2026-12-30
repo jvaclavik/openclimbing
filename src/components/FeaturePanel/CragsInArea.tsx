@@ -437,12 +437,30 @@ const countRoutesWithPhotoInArea = (feature: Feature): number =>
     return acc;
   }, 0);
 
+// The area itself, its members and everything inside of its nested areas.
+const flattenArea = (area: Feature): Feature[] => [
+  area,
+  ...(area.memberFeatures ?? []).flatMap((member) =>
+    member.tags.climbing === 'area' ? flattenArea(member) : [member],
+  ),
+];
+
+// An area inherits photos of its members (mergeMemberImageDefs), so the same
+// one can come from several levels. The deepest one can open the topo.
+const getUniqueImages = (features: Feature[]): CardImage[][] => {
+  const perFeature = features.map(getFeatureImages);
+  const deepest = new Map(
+    perFeature.flat().map((item) => [item.image.imageUrl, item]),
+  );
+  return perFeature.map((images) =>
+    images.filter((item) => deepest.get(item.image.imageUrl) === item),
+  );
+};
+
 // A few photos of the area and of each of its members first, the rest after
 // them – so revealing more never reorders what is already shown.
 export const collectAreaImages = (feature: Feature) => {
-  const perFeature = [feature, ...(feature.memberFeatures ?? [])].map(
-    getFeatureImages,
-  );
+  const perFeature = getUniqueImages(flattenArea(feature));
   const preview = perFeature.flatMap((images) =>
     images.slice(0, MAX_CRAG_CARD_IMAGES),
   );

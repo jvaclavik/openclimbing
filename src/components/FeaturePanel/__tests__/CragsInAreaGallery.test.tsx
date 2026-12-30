@@ -56,6 +56,36 @@ describe('crag card gallery', () => {
     expect(initialCount).toBe(7);
   });
 
+  it('shows photos from areas nested at any depth', () => {
+    const asArea = (area: Feature) => {
+      area.tags.climbing = 'area';
+      return area;
+    };
+    const nacimiento = asArea(feature('N', 0, [feature('Cantera', 2)]));
+    const abdalajis = asArea(feature('V', 0, [feature('H', 0), nacimiento]));
+    const elChorro = asArea(feature('E', 0, [abdalajis]));
+
+    [abdalajis, elChorro].forEach((area) => {
+      const { images, initialCount } = collectAreaImages(area);
+      expect(images.map(({ def }) => (def as { v: string }).v)).toEqual([
+        'File:Cantera1.jpg',
+        'File:Cantera2.jpg',
+      ]);
+      expect(initialCount).toBe(2);
+    });
+  });
+
+  it('shows a photo inherited from a member once, owned by the member', () => {
+    const crag = feature('B', 1);
+    const area = feature('A', 0, [crag]);
+    area.imageDefs = [...crag.imageDefs];
+
+    const { images } = collectAreaImages(area);
+
+    expect(images).toHaveLength(1);
+    expect(images[0].owner).toBe(crag);
+  });
+
   it('reveals the hidden photos without opening the crag', () => {
     const crag = feature('B', 15);
     const { images } = collectAreaImages(crag);
