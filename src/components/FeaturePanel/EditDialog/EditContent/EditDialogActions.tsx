@@ -38,9 +38,9 @@ export const EditDialogActions = () => {
 
   return (
     <DialogActions>
-      <ProblemsButton />
       <div style={{ flex: '1 1' }}></div>
       {isSaving && <CircularProgress size={20} />}
+      <ProblemsButton />
       <CancelButton />
 
       <SaveButton />

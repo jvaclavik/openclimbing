@@ -2,7 +2,9 @@ import React from 'react';
 import styled from '@emotion/styled';
 import { Tooltip } from '@mui/material';
 
-const WarningSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='#ff0000' width="20"><path d='M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z'/></svg>`;
+export const ERROR_ICON_COLOR = '#ff0000';
+
+const WarningSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='${ERROR_ICON_COLOR}' width="20"><path d='M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z'/></svg>`;
 const WarningSvgDataUrl = `url("data:image/svg+xml,${encodeURIComponent(WarningSvg)}")`;
 
 /**

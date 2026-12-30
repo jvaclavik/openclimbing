@@ -27,10 +27,7 @@ import {
   useExpandedSections,
 } from '../../../context/EditContext';
 import type { ChangeProblem } from '../../../../../../services/recent-changes/types';
-import {
-  ProblemBadge,
-  ProblemList,
-} from '../../../../../RecentChangesPanel/ProblemList';
+import { ProblemList } from '../../../../../RecentChangesPanel/ProblemList';
 import { useTagProblems } from '../../../context/useTagProblems';
 import { useMultiEdit } from '../../../context/useMultiEdit';
 import { CombinedTagsEditor } from './CombinedTagsEditor';
@@ -175,7 +172,6 @@ export const TagsEditor = () => {
             {tagCount ? (
               <Chip size="small" label={tagCount} variant="outlined" />
             ) : null}
-            <ProblemBadge problems={problems} />
           </Stack>
         </AccordionSummary>
         <AccordionDetails>

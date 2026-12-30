@@ -1,8 +1,7 @@
 import React from 'react';
 import { flushSync } from 'react-dom';
 import { IconButton } from '@mui/material';
-import ErrorOutlineIcon from '@mui/icons-material/ErrorOutlineOutlined';
-import WarningAmberIcon from '@mui/icons-material/WarningAmber';
+import WarningIcon from '@mui/icons-material/Warning';
 import { hasErrors } from '../../../../services/recent-changes/validateTags';
 import {
   problemsCountLabel,
@@ -11,6 +10,7 @@ import {
 import { useEditContext } from '../context/EditContext';
 import { useSelectedEditItems } from '../context/useMultiEdit';
 import { useDialogProblems } from '../context/useTagProblems';
+import { ERROR_ICON_COLOR } from './FeatureEditSection/TagsEditor/helpers';
 import { TAGS_EDITOR_ID } from './FeatureEditSection/TagsEditor/TagsEditor';
 
 const scrollToFirstProblem = () => {
@@ -48,15 +48,17 @@ export const ProblemsButton = () => {
     requestAnimationFrame(() => requestAnimationFrame(scrollToFirstProblem));
   };
 
-  const isError = hasErrors(problems);
   return (
     <ProblemTooltip problems={problems}>
       <IconButton
-        color={isError ? 'error' : 'warning'}
         aria-label={problemsCountLabel(problems)}
         onClick={showInTagsEditor}
       >
-        {isError ? <ErrorOutlineIcon /> : <WarningAmberIcon />}
+        <WarningIcon
+          sx={{
+            color: hasErrors(problems) ? ERROR_ICON_COLOR : 'warning.main',
+          }}
+        />
       </IconButton>
     </ProblemTooltip>
   );
