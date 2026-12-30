@@ -9,7 +9,7 @@ import { TickStyle } from '../types';
 import { tickStyles } from '../../../../services/my-ticks/ticks';
 import { t } from '../../../../services/intl';
 
-type Method = 'lead' | 'tr' | 'solo';
+type Method = 'lead' | 'partly_lead' | 'tr' | 'solo';
 type YesNo = 'yes' | 'no';
 /** How the climber got to the top, although not cleanly. */
 type Top = 'free' | 'aid' | 'no';
@@ -49,6 +49,7 @@ export const resolveStyle = (a: Answers): TickStyle | null => {
   }
   if (a.clean !== 'yes') return null;
   if (a.method === 'tr') return 'TR';
+  if (a.method === 'partly_lead') return 'AL';
   if (a.method === 'solo') return 'FS';
   if (a.method !== 'lead') return null;
   if (!a.prePlaced) return null;
@@ -270,6 +271,10 @@ const NextQuestion = ({ answers, setAnswers }: NextQuestionProps) => {
           {
             label: t('tick.wizard.a_method_lead'),
             onClick: () => setAnswers({ ...answers, method: 'lead' }),
+          },
+          {
+            label: t('tick.wizard.a_method_partly_lead'),
+            onClick: () => setAnswers({ ...answers, method: 'partly_lead' }),
           },
           {
             label: t('tick.wizard.a_method_tr'),
