@@ -6,7 +6,8 @@ import { WikimediaCommonsGallery } from './WikimediaCommonsGallery';
 import { DescriptionEditor, NameEditor } from './DescriptionEditor';
 import { FeatureTags } from '../../../../../services/types';
 import { t } from '../../../../../services/intl';
-import { getTagValuePattern } from '../../../../../services/recent-changes/validateTags';
+import { getTagErrorMessage } from '../../../../RecentChangesPanel/ProblemList';
+import { useTagProblems } from '../../context/useTagProblems';
 import { isWikimediaCommonsFileSlotKey } from '../../../Climbing/utils/photo';
 import { mergeActiveMajorKeysAfterRemap } from './wikimediaCommonsGalleryModel';
 
@@ -38,6 +39,8 @@ export const MajorKeysFieldList: React.FC<Props> = ({
   isMulti,
   mixed,
 }) => {
+  const problems = useTagProblems();
+
   const getInputElement = (k: string) => {
     if (!data.keys?.includes(k)) return null;
 
@@ -81,11 +84,12 @@ export const MajorKeysFieldList: React.FC<Props> = ({
       );
     }
 
+    const errorText = getTagErrorMessage(problems, k);
+
     return (
       <TextFieldWithCharacterCount
         label={data.names[k]}
         k={k}
-        pattern={getTagValuePattern(k)}
         autoFocus={focusTag === k}
         onChange={(e) => {
           setTag(e.target.name, e.target.value);
@@ -93,6 +97,8 @@ export const MajorKeysFieldList: React.FC<Props> = ({
         value={isMixed ? '' : (tags[k] ?? '')}
         placeholder={isMixed ? t('editdialog.multiple_values') : undefined}
         helperText={helperText}
+        error={!!errorText}
+        errorText={errorText}
         multiline={k === 'name' ? false : undefined}
       />
     );

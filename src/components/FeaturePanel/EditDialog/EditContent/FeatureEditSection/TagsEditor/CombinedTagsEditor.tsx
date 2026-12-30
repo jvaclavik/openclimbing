@@ -3,7 +3,8 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { Button, IconButton, Stack } from '@mui/material';
 import React, { useEffect, useState } from 'react';
 import { t } from '../../../../../../services/intl';
-import { getTagValuePattern } from '../../../../../../services/recent-changes/validateTags';
+import type { ChangeProblem } from '../../../../../../services/recent-changes/types';
+import { getTagErrorMessage } from '../../../../../RecentChangesPanel/ProblemList';
 import { useMultiEdit } from '../../../context/useMultiEdit';
 import { FastInput } from './helpers';
 
@@ -37,26 +38,29 @@ const TagKeyInput = ({ tagKey }: { tagKey: string }) => {
   );
 };
 
-const TagValueInput = ({ tagKey }: { tagKey: string }) => {
+type TagValueInputProps = { tagKey: string; problems: ChangeProblem[] };
+
+const TagValueInput = ({ tagKey, problems }: TagValueInputProps) => {
   const { tags, mixed, setTag, removeTag } = useMultiEdit();
   const mixedValues = Object.prototype.hasOwnProperty.call(mixed, tagKey)
     ? mixed[tagKey]
     : undefined;
   const isMixed = mixedValues !== undefined;
+  const errorMessage = getTagErrorMessage(problems, tagKey);
+  const mixedTitle =
+    isMixed && mixedValues.length
+      ? t('editdialog.multiple_values_list', {
+          values: mixedValues.join(', '),
+        })
+      : undefined;
 
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
       <FastInput
         value={isMixed ? '' : (tags[tagKey] ?? '')}
-        pattern={getTagValuePattern(tagKey)}
         placeholder={isMixed ? t('editdialog.multiple_values') : undefined}
-        title={
-          isMixed && mixedValues.length
-            ? t('editdialog.multiple_values_list', {
-                values: mixedValues.join(', '),
-              })
-            : undefined
-        }
+        error={!!errorMessage}
+        title={errorMessage ?? mixedTitle}
         autoCapitalize="none"
         maxLength={255}
         onChange={(event) => setTag(tagKey, event.target.value)}
@@ -106,7 +110,6 @@ const NewTagRow = ({
       <td>
         <FastInput
           value={value}
-          pattern={getTagValuePattern(key)}
           autoCapitalize="none"
           maxLength={255}
           onChange={(event) => setValue(event.target.value)}
@@ -116,7 +119,9 @@ const NewTagRow = ({
   );
 };
 
-export const CombinedTagsEditor = () => {
+type Props = { problems: ChangeProblem[] };
+
+export const CombinedTagsEditor = ({ problems }: Props) => {
   const { keys, setTag } = useMultiEdit();
   const [adding, setAdding] = useState(false);
 
@@ -128,7 +133,7 @@ export const CombinedTagsEditor = () => {
             <TagKeyInput tagKey={tagKey} />
           </th>
           <td>
-            <TagValueInput tagKey={tagKey} />
+            <TagValueInput tagKey={tagKey} problems={problems} />
           </td>
         </tr>
       ))}

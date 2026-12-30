@@ -26,6 +26,12 @@ import {
   useCurrentItem,
   useExpandedSections,
 } from '../../../context/EditContext';
+import type { ChangeProblem } from '../../../../../../services/recent-changes/types';
+import {
+  ProblemBadge,
+  ProblemList,
+} from '../../../../../RecentChangesPanel/ProblemList';
+import { useTagProblems } from '../../../context/useTagProblems';
 import { useMultiEdit } from '../../../context/useMultiEdit';
 import { CombinedTagsEditor } from './CombinedTagsEditor';
 
@@ -89,14 +95,16 @@ const AddButton = () => {
   );
 };
 
-const TagsEditorInner = () => {
+type TagsEditorInnerProps = { problems: ChangeProblem[] };
+
+const TagsEditorInner = ({ problems }: TagsEditorInnerProps) => {
   const { tagsEntries } = useCurrentItem();
   const { isMulti } = useMultiEdit();
   return (
     <Table>
       <tbody>
         {isMulti ? (
-          <CombinedTagsEditor />
+          <CombinedTagsEditor problems={problems} />
         ) : (
           tagsEntries.map((_, index) => (
             <tr key={index}>
@@ -104,7 +112,7 @@ const TagsEditorInner = () => {
                 <KeyInput index={index} />
               </th>
               <td>
-                <ValueInput index={index} />
+                <ValueInput index={index} problems={problems} />
               </td>
             </tr>
           ))
@@ -122,6 +130,7 @@ export const TagsEditor = () => {
   const { expanded, expand, toggleExpanded } = useExpandedSections('tags');
   const { tagsEntries } = useCurrentItem();
   const { isMulti, keys } = useMultiEdit();
+  const problems = useTagProblems();
   const tagCount = isMulti ? keys.length : tagsEntries.length;
 
   useEffect(() => {
@@ -163,10 +172,12 @@ export const TagsEditor = () => {
             {tagCount ? (
               <Chip size="small" label={tagCount} variant="outlined" />
             ) : null}
+            <ProblemBadge problems={problems} />
           </Stack>
         </AccordionSummary>
         <AccordionDetails>
-          <TagsEditorInner />
+          {problems.length > 0 && <ProblemList problems={problems} />}
+          <TagsEditorInner problems={problems} />
 
           <OptionsEditor />
 

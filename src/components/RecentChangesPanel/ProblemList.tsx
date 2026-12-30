@@ -13,6 +13,14 @@ export const problemMessage = (problem: ChangeProblem) =>
     value: problem.value ?? '',
   });
 
+/** Message for the input of the given tag, warnings are only listed. */
+export const getTagErrorMessage = (problems: ChangeProblem[], key: string) => {
+  const error = problems.find(
+    (problem) => problem.key === key && problem.severity === 'error',
+  );
+  return error ? problemMessage(error) : undefined;
+};
+
 const countBySeverity = (problems: ChangeProblem[]) => ({
   errors: problems.filter((p) => p.severity === 'error').length,
   warnings: problems.filter((p) => p.severity === 'warning').length,

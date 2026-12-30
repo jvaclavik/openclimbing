@@ -34,9 +34,6 @@ export const FastInput = styled.input<{ error?: boolean }>`
   &:hover {
     border-color: ${({ theme }) => theme.palette.secondary.main};
   }
-  &:invalid {
-    border-color: ${({ theme }) => theme.palette.error.main};
-  }
   &:focus {
     outline: none;
     border-color: ${({ theme }) => theme.palette.primary.main};
