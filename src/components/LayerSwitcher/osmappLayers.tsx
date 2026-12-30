@@ -2,6 +2,7 @@ import React from 'react';
 import AcUnitIcon from '@mui/icons-material/AcUnit';
 import ExploreIcon from '@mui/icons-material/Explore';
 import FilterHdrIcon from '@mui/icons-material/FilterHdr';
+import LandscapeIcon from '@mui/icons-material/Landscape';
 import MapIcon from '@mui/icons-material/Map';
 import SatelliteIcon from '@mui/icons-material/Satellite';
 import DirectionsBikeIcon from '@mui/icons-material/DirectionsBike';
@@ -36,13 +37,6 @@ const africaBbox: Bbox = [
   -35, // south
   55, // east
   40, // north
-];
-
-const czBbox: Bbox = [
-  12.09, // west
-  48.55, // south
-  18.87, // east
-  51.06, // north
 ];
 
 export const osmappLayers: Layers = {
@@ -114,7 +108,7 @@ export const osmappLayers: Layers = {
     url: 'https://ags.cuzk.gov.cz/arcgis1/services/ORTOFOTO/MapServer/WMSServer?FORMAT=image/png&TRANSPARENT=TRUE&VERSION=1.3.0&SERVICE=WMS&REQUEST=GetMap&LAYERS=0&STYLES=&CRS=EPSG:3857&WIDTH=256&HEIGHT=256&BBOX={bbox-epsg-3857}',
     Icon: SatelliteIcon,
     attribution: ['&copy; <a href="https://geoportal.cuzk.cz">ČÚZK</a>'],
-    bboxes: [czBbox],
+    onlyInCzechia: true,
     isSatelite: true,
   },
   cuzkMap: {
@@ -123,9 +117,18 @@ export const osmappLayers: Layers = {
     url: 'https://ags.cuzk.gov.cz/arcgis1/services/ZTM/ZTM10/MapServer/WMSServer?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&FORMAT=image/png&TRANSPARENT=TRUE&LAYERS=0&STYLES=&CRS=EPSG:3857&WIDTH=256&HEIGHT=256&BBOX={bbox-epsg-3857}',
     Icon: MapIcon,
     attribution: ['&copy; <a href="https://geoportal.cuzk.cz">ČÚZK</a>'],
-    bboxes: [czBbox],
+    onlyInCzechia: true,
     isSatelite: false,
   },
+  mapterhorn: {
+    name: `${t('layers.relief')} Mapterhorn`,
+    type: 'basemap',
+    Icon: LandscapeIcon,
+    attribution: [
+      '&copy; <a href="https://mapterhorn.com/attribution" target="_blank">Mapterhorn</a>',
+    ],
+  },
+  // more detailed than Mapterhorn, which has only DMR 4G (5 m) for Czechia
   cuzkGrayscale: {
     name: 'ČÚZK elevation (CZ)',
     secondLine: 'DMR 5G hires render by freemap.sk',
@@ -137,7 +140,7 @@ export const osmappLayers: Layers = {
       '&copy; <a href="https://geoportal.cuzk.cz">ČÚZK</a> DMR 5G, hires render by <a href="https://www.freemap.sk/">freemap.sk</a> (<a href="https://wiki.openstreetmap.org/wiki/Cs:%C4%8Cesko/freemap#%C4%8C%C3%9AZK">permission</a>)',
     ],
     maxzoom: 18,
-    bboxes: [czBbox],
+    onlyInCzechia: true,
     isSatelite: false,
   },
 

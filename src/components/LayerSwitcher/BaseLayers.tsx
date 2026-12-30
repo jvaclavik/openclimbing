@@ -25,7 +25,7 @@ import WarningIcon from '@mui/icons-material/Warning';
 import { t } from '../../services/intl';
 
 /** Always visible in the layer list – the rest lives under “More maps”.
- *  `cuzkSat` is only in `baseLayers` while the view is over CZ (bbox filter). */
+ *  `cuzkSat` is only in `baseLayers` while the map is over Czechia. */
 const FEATURED_ORDER = ['tourist', 'carto', 'sat', 'cuzkSat'] as const;
 
 const OutsideOfView = () => (

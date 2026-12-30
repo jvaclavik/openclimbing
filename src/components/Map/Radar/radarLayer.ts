@@ -5,23 +5,12 @@ import type { ImageSource, Map } from 'maplibre-gl';
 // products #23 radar MAX_Z and #25 MERGE 1h). The PNGs are already
 // web-mercator, so mapping these lng/lat corners onto MapLibre's mercator plane
 // lines the image up 1:1.
-export const RADAR_BOUNDS = {
+const RADAR_BOUNDS = {
   west: 11.267,
   east: 20.77,
   south: 48.047,
   north: 52.167,
 };
-
-// The overlays are only offered when the map centre sits within the coverage
-// (Czechia + a bit of the surrounding countries). A small margin keeps them
-// available right at the border.
-export const isInRadarCoverage = (lat: number, lon: number, margin = 0.5) =>
-  !Number.isNaN(lat) &&
-  !Number.isNaN(lon) &&
-  lon >= RADAR_BOUNDS.west - margin &&
-  lon <= RADAR_BOUNDS.east + margin &&
-  lat >= RADAR_BOUNDS.south - margin &&
-  lat <= RADAR_BOUNDS.north + margin;
 
 export type Corners = [
   [number, number],

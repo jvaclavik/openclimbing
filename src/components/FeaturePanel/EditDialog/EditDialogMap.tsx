@@ -1,5 +1,6 @@
 import styled from '@emotion/styled';
 import CloseFullscreenIcon from '@mui/icons-material/CloseFullscreen';
+import LandscapeIcon from '@mui/icons-material/Landscape';
 import MapIcon from '@mui/icons-material/Map';
 import OpenInFullIcon from '@mui/icons-material/OpenInFull';
 import SatelliteAltIcon from '@mui/icons-material/SatelliteAlt';
@@ -28,7 +29,9 @@ import { fetchWays } from '../../../services/osm/fetchWays';
 import { Feature, LonLat, TranslationId } from '../../../services/types';
 import { usePersistedScaleControl } from '../../Map/behaviour/PersistedScaleControl';
 import '../../Map/maplibreSetup';
+import { mapterhornStyle } from '../../Map/styles/mapterhornStyle';
 import { touristStyle } from '../../Map/styles/touristStyle';
+import { Attribution } from '../../Map/MapFooter/AttributionLinks';
 import { COMPASS_TOOLTIP } from '../../Map/useAddTopRightControls';
 import { convertHexToRgba } from '../../utils/colorUtils';
 import { useFeatureContext } from '../../utils/FeatureContext';
@@ -184,22 +187,29 @@ const GlassIconButton = styled(IconButton)`
   }
 `;
 
-type MapStyleName = 'tourist' | 'satellite';
+type MapStyleName = 'tourist' | 'satellite' | 'relief';
 
-const STYLE_ORDER: MapStyleName[] = ['tourist', 'satellite'];
+const STYLE_ORDER: MapStyleName[] = ['tourist', 'satellite', 'relief'];
 
 const getStyle = (name: MapStyleName): StyleSpecification | string => {
   if (name === 'satellite') {
     const apiKey = process.env.NEXT_PUBLIC_API_KEY_MAPTILER;
     return `https://api.maptiler.com/maps/hybrid/style.json?key=${apiKey}`;
   }
-  return touristStyle;
+  return name === 'relief' ? mapterhornStyle : touristStyle;
 };
 
-const getStyleLabel = (name: MapStyleName) =>
-  name === 'satellite'
-    ? t('climbing.map_style_satellite')
-    : t('climbing.map_style_tourist');
+const getStyleLabel = (name: MapStyleName) => {
+  if (name === 'satellite') return t('climbing.map_style_satellite');
+  if (name === 'relief') return `${t('layers.relief')} Mapterhorn`;
+  return t('climbing.map_style_tourist');
+};
+
+const STYLE_ICONS = {
+  tourist: MapIcon,
+  satellite: SatelliteAltIcon,
+  relief: LandscapeIcon,
+};
 
 // Centres the (already created) map on the active element: once when the first
 // valid centre becomes known after load (jumpTo, no animation), then a flyTo
@@ -544,6 +554,7 @@ const MapControls: React.FC<ControlsProps> = ({
   );
   const { userSettings, setUserSetting } = useUserSettingsContext();
   const mapPosition = userSettings['editdialog.mapPosition'] ?? 'auto';
+  const StyleIcon = STYLE_ICONS[mapStyle];
 
   return (
     <>
@@ -553,11 +564,7 @@ const MapControls: React.FC<ControlsProps> = ({
             onClick={onSwitchStyle}
             aria-label={getStyleLabel(mapStyle)}
           >
-            {mapStyle === 'satellite' ? (
-              <SatelliteAltIcon fontSize="small" />
-            ) : (
-              <MapIcon fontSize="small" />
-            )}
+            <StyleIcon fontSize="small" />
           </GlassIconButton>
         </Tooltip>
         <Tooltip title={t('climbing.display_settings')} arrow>
@@ -634,6 +641,21 @@ const MapControls: React.FC<ControlsProps> = ({
     </>
   );
 };
+
+const ReliefAttribution = styled.div`
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  padding: 1px 6px;
+  font-size: 11px;
+  color: #000;
+  background: rgba(255, 255, 255, 0.7);
+
+  a {
+    color: inherit;
+  }
+`;
 
 const NoLocationAlert = styled(Alert)`
   position: absolute;
@@ -714,6 +736,15 @@ const EditDialogMap = () => {
         ref={containerRef}
         className="edit-feature-map"
       />
+      {mapStyle === 'relief' && (
+        <ReliefAttribution>
+          <Attribution
+            label="Mapterhorn"
+            link="https://mapterhorn.com/attribution"
+            title={getStyleLabel('relief')}
+          />
+        </ReliefAttribution>
+      )}
       {needsLocation && (
         <NoLocationAlert severity="info">
           {t('editdialog.no_location_alert')}

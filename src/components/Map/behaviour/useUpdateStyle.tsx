@@ -6,6 +6,7 @@ import type { StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { createMapEffectHook } from '../../helpers';
 import { basicStyle } from '../styles/basicStyle';
 import { touristStyle } from '../styles/touristStyle';
+import { mapterhornStyle } from '../styles/mapterhornStyle';
 import { osmappLayers } from '../../LayerSwitcher/osmappLayers';
 import { getRasterStyle } from '../styles/rasterStyle';
 import { DEFAULT_MAP } from '../../../config.mjs';
@@ -65,6 +66,9 @@ const getBaseStyle = (key: string, currentTheme: Theme): StyleSpecification => {
   }
   if (key === 'tourist') {
     return touristStyle;
+  }
+  if (key === 'mapterhorn') {
+    return mapterhornStyle;
   }
   if (key === 'shortbread') {
     return currentTheme === 'dark'
