@@ -73,6 +73,37 @@ const drawCragTriangle = (
   ctx.fill();
 };
 
+const PARKING_SIZE = 20;
+
+// The usual blue "P" sign, centred at (x, y).
+const drawParking = (
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  scale: number,
+) => {
+  const size = PARKING_SIZE * scale;
+  const border = 2 * scale;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.roundRect(x - size / 2, y - size / 2, size, size, 4 * scale);
+  ctx.fill();
+
+  const inner = size - 2 * border;
+  ctx.fillStyle = '#0b5fb0';
+  ctx.beginPath();
+  ctx.roundRect(x - inner / 2, y - inner / 2, inner, inner, 3 * scale);
+  ctx.fill();
+
+  ctx.font = `700 ${Math.round(13 * scale)}px 'Noto Sans', sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('P', x, y + scale);
+};
+
+type Point = { x: number; y: number };
+
 type LabelPoint = {
   name: string;
   x: number;
@@ -96,6 +127,7 @@ const rectsOverlap = (a: Box, b: Box, margin = 0): boolean =>
 const compositeSectorLabels = (
   ctx: CanvasRenderingContext2D,
   points: LabelPoint[],
+  parkingPoints: Point[],
   scale: number,
   canvasW: number,
   canvasH: number,
@@ -108,12 +140,18 @@ const compositeSectorLabels = (
   ctx.textBaseline = 'middle';
 
   // Marker keep-out rects so labels don't sit on top of any dot.
-  const markerRects: Box[] = points.map((p) => ({
-    x: p.x - 7 * scale,
-    y: p.y - 7 * scale,
-    w: 14 * scale,
-    h: 14 * scale,
-  }));
+  const getMarkerRect =
+    (size: number) =>
+    ({ x, y }: Point): Box => ({
+      x: x - (size / 2) * scale,
+      y: y - (size / 2) * scale,
+      w: size * scale,
+      h: size * scale,
+    });
+  const markerRects: Box[] = [
+    ...points.map(getMarkerRect(14)),
+    ...parkingPoints.map(getMarkerRect(PARKING_SIZE)),
+  ];
 
   // Candidate placements: many directions × distances spiralling out from the
   // marker. Leader lines let us push labels far away, so the search reaches well
@@ -349,6 +387,8 @@ type Props = {
   feature: Feature;
   /** What to plot – crags (or subareas) of the area, or the single crag. */
   crags: Feature[];
+  /** Drawn as "P" signs, the map is zoomed to include them. */
+  parkings: Feature[];
   /** Whether the export is a whole area (show sector names) vs a single crag. */
   isArea: boolean;
   /** Called once with whether the map is ready (or can be skipped). */
@@ -367,6 +407,7 @@ type Props = {
 export const ClimbingPdfExportMap = ({
   feature,
   crags,
+  parkings,
   isArea,
   onReady,
 }: Props) => {
@@ -383,6 +424,11 @@ export const ClimbingPdfExportMap = ({
       return undefined;
     }
     if (feature.center) coords.push(feature.center as [number, number]);
+
+    const parkingCoords = parkings
+      .filter(({ center }) => center)
+      .map(({ center }) => center as [number, number]);
+    coords.push(...parkingCoords);
 
     const container = containerRef.current;
     if (!container) return undefined;
@@ -461,21 +507,24 @@ export const ClimbingPdfExportMap = ({
           const ctx = out.getContext('2d');
           ctx.drawImage(gl, 0, 0);
 
+          const toCanvas = (coord: [number, number]): Point => {
+            const { x, y } = map.project(coord);
+            return { x: x * scale, y: y * scale };
+          };
+
+          const parkingPoints = parkingCoords.map(toCanvas);
+          parkingPoints.forEach(({ x, y }) => drawParking(ctx, x, y, scale));
+
           if (isArea && cragLabelFeatures.length > 0) {
-            const labelPoints = cragLabelFeatures.map((f) => {
-              const { x, y } = map.project(
-                f.geometry.coordinates as [number, number],
-              );
-              return {
-                name: f.properties.name as string,
-                hasImages: f.properties.hasImages,
-                x: x * scale,
-                y: y * scale,
-              };
-            });
+            const labelPoints = cragLabelFeatures.map((f) => ({
+              name: f.properties.name as string,
+              hasImages: f.properties.hasImages,
+              ...toCanvas(f.geometry.coordinates as [number, number]),
+            }));
             compositeSectorLabels(
               ctx,
               labelPoints,
+              parkingPoints,
               scale,
               out.width,
               out.height,
@@ -499,7 +548,7 @@ export const ClimbingPdfExportMap = ({
       map.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [feature, crags, isArea]);
+  }, [feature, crags, parkings, isArea]);
 
   return (
     <>
