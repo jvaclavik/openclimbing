@@ -1368,6 +1368,8 @@ export default {
   'climbing_badges.hazard_loose_rock_label': '岩石鬆動',
   'climbing_badges.hazard_missing_anchor_description': '確保點缺失；攀登者必須臨機應變或自備裝備。',
   'climbing_badges.hazard_missing_anchor_label': '確保點缺失',
+  'climbing_badges.hazard_missing_bolt_description': '路線上缺少掛片，保護點之間的間距比原設計更大。',
+  'climbing_badges.hazard_missing_bolt_label': '掛片缺失',
   'climbing_badges.hazard_rockfall_zone_description': '容易發生落石的區域。',
   'climbing_badges.hazard_rockfall_zone_label': '落石區',
   'climbing_badges.hazard_unstable_anchor_description': '確保點或下降點有損壞或不安全。',

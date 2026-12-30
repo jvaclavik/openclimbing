@@ -81,6 +81,7 @@ const ClimbingMultiValuesInner = () => {
           'climbing:hazard:vegetation',
           'climbing:hazard:unstable_anchor',
           'climbing:hazard:missing_anchor',
+          'climbing:hazard:missing_bolt',
           'climbing:hazard:animal_nest',
           'climbing:hazard:death_fall_zone',
           'climbing:hazard:first_bolt_high',

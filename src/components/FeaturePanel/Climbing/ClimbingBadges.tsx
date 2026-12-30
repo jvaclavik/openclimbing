@@ -112,6 +112,11 @@ const climbingHazards = {
     label: 'climbing_badges.hazard_missing_anchor_label',
     description: 'climbing_badges.hazard_missing_anchor_description',
   },
+  missing_bolt: {
+    value: 'climbing:hazard:missing_bolt',
+    label: 'climbing_badges.hazard_missing_bolt_label',
+    description: 'climbing_badges.hazard_missing_bolt_description',
+  },
   animal_nest: {
     value: 'climbing:hazard:animal_nest',
     label: 'climbing_badges.hazard_animal_nest_label',

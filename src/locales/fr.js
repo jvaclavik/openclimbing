@@ -1372,6 +1372,8 @@ export default {
   'climbing_badges.hazard_loose_rock_label': 'rocher instable',
   'climbing_badges.hazard_missing_anchor_description': 'Le relais est absent ; le grimpeur doit improviser ou apporter du matériel.',
   'climbing_badges.hazard_missing_anchor_label': 'relais absent',
+  'climbing_badges.hazard_missing_bolt_description': 'Il manque un point dans la voie ; l’écart entre les protections est plus grand que prévu.',
+  'climbing_badges.hazard_missing_bolt_label': 'point manquant',
   'climbing_badges.hazard_rockfall_zone_description': 'Zone sujette aux chutes de pierres venant d’en haut.',
   'climbing_badges.hazard_rockfall_zone_label': 'zone de chutes de pierres',
   'climbing_badges.hazard_unstable_anchor_description': "Un relais d'assurage ou de rappel est endommagé ou peu sûr.",

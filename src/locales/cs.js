@@ -1348,6 +1348,8 @@ export default {
   'climbing_badges.hazard_loose_rock_label': 'volné kameny',
   'climbing_badges.hazard_missing_anchor_description': 'Chybějící slaňák nebo jistící bod – nutné improvizovat.',
   'climbing_badges.hazard_missing_anchor_label': 'chybějící slaňák',
+  'climbing_badges.hazard_missing_bolt_description': 'V cestě chybí borhák – mezera mezi jištěním je delší, než měla být.',
+  'climbing_badges.hazard_missing_bolt_label': 'chybějící bolt',
   'climbing_badges.hazard_rockfall_zone_description': 'Místo s rizikem pádu kamenů z výšky.',
   'climbing_badges.hazard_rockfall_zone_label': 'padající kamení',
   'climbing_badges.hazard_unstable_anchor_description': 'Stanoviště je poškozené nebo jinak nebezpečné.',

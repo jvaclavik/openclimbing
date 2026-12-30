@@ -1369,6 +1369,9 @@ export default {
   'climbing_badges.hazard_loose_rock_label': 'loser Fels',
   'climbing_badges.hazard_missing_anchor_description': 'Der Anker fehlt; der Kletterer muss improvisieren oder Material mitbringen.',
   'climbing_badges.hazard_missing_anchor_label': 'fehlender Anker',
+  'climbing_badges.hazard_missing_bolt_description':
+    'In der Route fehlt ein Bohrhaken; der Abstand zwischen den Sicherungen ist größer als vorgesehen.',
+  'climbing_badges.hazard_missing_bolt_label': 'fehlender Haken',
   'climbing_badges.hazard_rockfall_zone_description': 'Bereich, in dem von oben Steine fallen können.',
   'climbing_badges.hazard_rockfall_zone_label': 'Steinschlagzone',
   'climbing_badges.hazard_unstable_anchor_description': 'Ein Stand- oder Abseilanker ist beschädigt oder unsicher.',

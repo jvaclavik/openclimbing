@@ -1230,6 +1230,8 @@ OsmAPP マップおよびその他のアプリケーションは、月に 1 回�
   'climbing_badges.hazard_loose_rock_label': '浮石',
   'climbing_badges.hazard_missing_anchor_description': '終了点がない。即席で作るかギアを持参する必要がある。',
   'climbing_badges.hazard_missing_anchor_label': '終了点なし',
+  'climbing_badges.hazard_missing_bolt_description': 'ルート上のボルトが欠落しており、プロテクションの間隔が本来より広い。',
+  'climbing_badges.hazard_missing_bolt_label': 'ボルト欠落',
   'climbing_badges.hazard_rockfall_zone_description': '上部からの落石が起きやすいエリア。',
   'climbing_badges.hazard_rockfall_zone_label': '落石地帯',
   'climbing_badges.hazard_unstable_anchor_description': 'ビレイや懸垂下降の支点が損傷しているか安全でない。',

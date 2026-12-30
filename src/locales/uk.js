@@ -1382,6 +1382,8 @@ export default {
   'climbing_badges.hazard_loose_rock_label': 'крихка скеля',
   'climbing_badges.hazard_missing_anchor_description': 'Станції немає; скелелаз має імпровізувати або принести спорядження.',
   'climbing_badges.hazard_missing_anchor_label': 'відсутня станція',
+  'climbing_badges.hazard_missing_bolt_description': 'На маршруті бракує шлямбура; відстань між точками страхування більша, ніж передбачалося.',
+  'climbing_badges.hazard_missing_bolt_label': 'відсутній шлямбур',
   'climbing_badges.hazard_rockfall_zone_description': 'Ділянка, схильна до каменепаду згори.',
   'climbing_badges.hazard_rockfall_zone_label': 'зона каменепаду',
   'climbing_badges.hazard_unstable_anchor_description': 'Страхувальна або спускова станція пошкоджена чи небезпечна.',
