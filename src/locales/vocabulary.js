@@ -1413,6 +1413,8 @@ export default {
   'climbing_badges.hazard_loose_rock_label': 'loose rock',
   'climbing_badges.hazard_missing_anchor_description': 'Anchor is missing; climber must improvise or bring gear.',
   'climbing_badges.hazard_missing_anchor_label': 'missing anchor',
+  'climbing_badges.hazard_missing_bolt_description': 'A bolt is missing on the route; the gap between protection is longer than intended.',
+  'climbing_badges.hazard_missing_bolt_label': 'missing bolt',
   'climbing_badges.hazard_rockfall_zone_description': 'Area prone to falling rocks from above.',
   'climbing_badges.hazard_rockfall_zone_label': 'rockfall zone',
   'climbing_badges.hazard_unstable_anchor_description': 'A belay or rappel anchor is compromised or unsafe.',

@@ -1369,6 +1369,8 @@ export default {
   'climbing_badges.hazard_loose_rock_label': '碎石',
   'climbing_badges.hazard_missing_anchor_description': '錨點（保護站）遺失；攀登者需要即場應變或自備裝備。',
   'climbing_badges.hazard_missing_anchor_label': '缺少 Anchor',
+  'climbing_badges.hazard_missing_bolt_description': '路線上缺少螺栓，保護點之間嘅距離比原本設計更長。',
+  'climbing_badges.hazard_missing_bolt_label': '缺少 Bolt',
   'climbing_badges.hazard_rockfall_zone_description': '容易有落石嘅區域。',
   'climbing_badges.hazard_rockfall_zone_label': '落石區',
   'climbing_badges.hazard_unstable_anchor_description': '確保點或下降點有損壞或唔安全。',

@@ -1360,6 +1360,8 @@ export default {
   'climbing_badges.hazard_loose_rock_label': 'roccia friabile',
   'climbing_badges.hazard_missing_anchor_description': 'La sosta è assente; l’arrampicatore deve improvvisare o portare materiale.',
   'climbing_badges.hazard_missing_anchor_label': 'sosta assente',
+  'climbing_badges.hazard_missing_bolt_description': 'Manca uno spit sulla via; la distanza tra le protezioni è maggiore del previsto.',
+  'climbing_badges.hazard_missing_bolt_label': 'spit mancante',
   'climbing_badges.hazard_rockfall_zone_description': 'Area soggetta a caduta di sassi dall’alto.',
   'climbing_badges.hazard_rockfall_zone_label': 'zona di caduta sassi',
   'climbing_badges.hazard_unstable_anchor_description': 'Una sosta di assicurazione o calata è compromessa o non sicura.',

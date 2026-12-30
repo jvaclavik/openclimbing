@@ -46,6 +46,7 @@
     { "key": "climbing:hazard:long_runout" },
     { "key": "climbing:hazard:loose_rock" },
     { "key": "climbing:hazard:missing_anchor" },
+    { "key": "climbing:hazard:missing_bolt" },
     { "key": "climbing:hazard:rockfall_zone" },
     { "key": "climbing:hazard:slippery_rock" },
     { "key": "climbing:hazard:unstable_anchor" },

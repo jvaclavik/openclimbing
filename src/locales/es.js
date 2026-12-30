@@ -1379,6 +1379,8 @@ export default {
   'climbing_badges.hazard_loose_rock_label': 'roca suelta',
   'climbing_badges.hazard_missing_anchor_description': 'Falta la reunión; el escalador debe improvisar o llevar material.',
   'climbing_badges.hazard_missing_anchor_label': 'reunión ausente',
+  'climbing_badges.hazard_missing_bolt_description': 'Falta un seguro en la vía; la distancia entre protecciones es mayor de lo previsto.',
+  'climbing_badges.hazard_missing_bolt_label': 'seguro ausente',
   'climbing_badges.hazard_rockfall_zone_description': 'Zona propensa a la caída de rocas desde arriba.',
   'climbing_badges.hazard_rockfall_zone_label': 'zona de desprendimientos',
   'climbing_badges.hazard_unstable_anchor_description': 'Una reunión de aseguramiento o rápel está comprometida o no es segura.',

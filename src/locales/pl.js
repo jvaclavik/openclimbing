@@ -1381,6 +1381,8 @@ export default {
   'climbing_badges.hazard_loose_rock_label': 'krucha skała',
   'climbing_badges.hazard_missing_anchor_description': 'Brak stanowiska; wspinacz musi improwizować lub przynieść sprzęt.',
   'climbing_badges.hazard_missing_anchor_label': 'brak stanowiska',
+  'climbing_badges.hazard_missing_bolt_description': 'Na drodze brakuje spitu; odstęp między punktami asekuracyjnymi jest większy niż zakładano.',
+  'climbing_badges.hazard_missing_bolt_label': 'brak spitu',
   'climbing_badges.hazard_rockfall_zone_description': 'Obszar narażony na spadające z góry kamienie.',
   'climbing_badges.hazard_rockfall_zone_label': 'strefa spadających kamieni',
   'climbing_badges.hazard_unstable_anchor_description': 'Stanowisko asekuracyjne lub zjazdowe jest naruszone lub niebezpieczne.',
