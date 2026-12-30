@@ -127,6 +127,50 @@ export const GRADE_SYSTEMS: GradeSystemDefinition[] = [
     minor: false,
     description: 'Fontainebleau grading system for bouldering.',
   },
+  {
+    key: 'finnish',
+    category: 'routes',
+    name: 'Finnish',
+    flags: '🇫🇮',
+    minor: true,
+    description: 'Finnish grading system.',
+  },
+  {
+    key: 'ewbank',
+    category: 'routes',
+    name: 'Ewbank',
+    flags: '🇦🇺🇳🇿',
+    minor: true,
+    description:
+      'Open-ended numerical system developed by John Ewbank, used in Australia and New Zealand.',
+  },
+  {
+    key: 'brazilian',
+    category: 'routes',
+    name: 'Brazilian',
+    flags: '🇧🇷',
+    minor: true,
+    description:
+      'Brazilian grading system, Roman numerals up to VIsup and numbers with letters above.',
+  },
+  {
+    key: 'south_african',
+    category: 'routes',
+    name: 'South African',
+    flags: '🇿🇦',
+    minor: true,
+    description:
+      'Numerical system used in South Africa, close to Ewbank but slightly higher in the upper grades.',
+  },
+  {
+    key: 'russian',
+    category: 'routes',
+    name: 'Russian',
+    flags: '🇷🇺',
+    minor: true,
+    description:
+      'Russian grading system for whole mountain routes, from 1A to 7B.',
+  },
 ];
 
 export type GradeSystem = (typeof GRADE_SYSTEMS)[number]['key'];

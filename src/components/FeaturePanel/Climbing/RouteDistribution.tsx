@@ -52,6 +52,10 @@ const getGroupingLabel = (
     const match = label?.match(/^[A-Z0-9]+/);
     return match ? match[0] : '';
   }
+  if (gradeSystem === 'brazilian') {
+    const match = label?.match(/^[IVX]+|^[0-9]+/);
+    return match ? match[0] : '';
+  }
   if (gradeSystem === 'yds_class') {
     const match = label?.match(/^[0-9]\.[0-9]+/);
     return match ? match[0] : '';
