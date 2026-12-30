@@ -49,6 +49,7 @@ export const gradeTableString = `UIAA,    French, Saxon,       YDS,       V Grad
 6,       5c,     VIIb,        5.9/10a,   V0-/V0,  5a,      HVS,     4b,             5+,        WI6,  M6,    VI-,     4+,            5+/6-,   17,     V,         18,            4B
 6/6+,    5c/5c+, VII,         5.9/10a,   V0-/V0,  5a,      HVS,     4b,             5+/6-,     WI6,  M6,    VI-/VI,  4+,            5+/6-,   17/18,  Vsup,      18/19,         4B
 6+,      5c+,    VIIc,        5.10a,     V0,      5a/5b,   HVS,     4c,             6-,        WI6,  M6,    VI,      4+,            6-,      18,     VI,        19,            4B
+6+,      6a,     VIIc,        5.10a,     V0,      5a/5b,   HVS,     4c,             6-,        WI6,  M6,    VI,      4+,            6-,      18,     VI,        19,            4B
 6+,      6a,     VIIc,        5.10-,     V0,      5a/5b,   HVS,     4c,             6-,        WI6,  M6,    VI,      4+,            6-,      18,     VI,        19,            4B
 6+/7-,   6a/6a+, VIIc/VIIIa,  5.10a/b,   V0,      5a/5b,   HVS/E1,  4c,             6-/6,      WI6,  M6,    VI/VI+,  5-,            6-,      18/19,  VI,        19/20,         4B/5A
 7-,      6a+,    VIIIa,       5.10b,     V0+,     5b,      E1,      5a,             6,         WI6,  M6,    VI+,     5-,            6-/6,    19,     VI/VIsup,  20,            5A
@@ -88,8 +89,8 @@ export const gradeTableString = `UIAA,    French, Saxon,       YDS,       V Grad
 10-,     8a,     XIa,         5.13c,     V6,      7a,      E8,      7a+,            9-,        WI9,  M9,    VI.5+,   7A,            9+,      30,     10a,       32,            6B
 10-/10,  8a/8a+, XIa/XIb,     5.13,      V6,      7a,      E8/E9,   7a+,            9-/9,      WI9,  M9,    VI.5+/6, 7A,            9+/10-,  30,     10a/10b,   32,            6B
 10,      8a+,    XIb,         5.13c/d,   V6/V7,   7a,      E9,      7a+/7b,         9,         WI9,  M9,    VI.6,    7A/7A+,        10-,     30/31,  10b,       32/33,         6B
-10,      8a+/8b, XIb,         5.13d,     V6/V7,   7a,      E9,      7a+/7b,         9,         WI9,  M9,    VI.6,    7A/7A+,        10-/10,  31,     10b,       33,            6B
-10,      8b,     XIb,         5.13+,     V6/V7,   7a,      E9,      7a+/7b,         9,         WI9,  M9,    VI.6,    7A/7A+,        10-/10,  31,     10b,       33,            6B
+10,      8a+/8b, XIb,         5.13+,     V6/V7,   7a,      E9,      7a+/7b,         9,         WI9,  M9,    VI.6,    7A/7A+,        10-/10,  31,     10b,       33,            6B
+10,      8b,     XIb,         5.13d,     V6/V7,   7a,      E9,      7a+/7b,         9,         WI9,  M9,    VI.6,    7A/7A+,        10-/10,  31,     10b,       33,            6B
 10/10+,  8b/8b+, XIb/XIc,     5.13d/14a, V6/V7,   7a/7b,   E9/E10,  7a+/7b,         9/9+,      WI9,  M9,    VI.6/6+, 7A/7A+,        10,      31/32,  10b/10c,   33/34,         6B
 10+,     8b+,    XIc,         5.14a,     V7,      7b,      E10,     7b,             9+,        WI10, M10,   VI.6+,   7A+,           10/10+,  32,     10c,       34,            6B
 10+,     8b+,    XIc,         5.14-,     V7,      7b,      E10,     7b,             9+,        WI10, M10,   VI.6+,   7A+,           10+,     32,     11a,       34,            6B

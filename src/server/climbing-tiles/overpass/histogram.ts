@@ -4,7 +4,7 @@ import { GeojsonFeature } from './types';
 
 // The histogram is a list of (gradeIndex, routeCount) pairs. Each entry starts
 // with the grade index in one byte, followed by the count:
-// - grade indices are < 128 (GRADE_TABLE has ~101 rows), so the top bit of the
+// - grade indices are < 128 (GRADE_TABLE has ~102 rows), so the top bit of the
 //   index byte is free and is used as a flag for a multi-byte count
 // - a count up to 255 is stored in a single byte (same layout as before)
 // - a count over 255 is stored as an unsigned LEB128 varint, so only these

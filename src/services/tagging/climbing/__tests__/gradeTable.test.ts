@@ -130,6 +130,20 @@ describe('grade conversion table', () => {
     expect(wrong).toEqual([]);
   });
 
+  it.each([
+    ['4a', '5.6'],
+    ['5a', '5.8'],
+    ['6a', '5.10a'],
+    ['6b', '5.10c'],
+    ['7a', '5.11d'],
+    ['7c', '5.12d'],
+    ['8a', '5.13b'],
+    ['8b', '5.13d'],
+    ['9a', '5.14c'],
+  ])('converts French %s to YDS %s', (french, yds) => {
+    expect(convertGrade('french', 'yds_class', french)).toBe(yds);
+  });
+
   it.each(GRADE_SYSTEMS.map(({ key }) => key))(
     'keeps equal %s grades together',
     (system) => {
