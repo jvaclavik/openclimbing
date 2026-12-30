@@ -10,7 +10,6 @@ import React, {
 import styled from '@emotion/styled';
 import { useQuery } from 'react-query';
 import RadarIcon from '@mui/icons-material/Radar';
-import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import PauseIcon from '@mui/icons-material/Pause';
 import {
@@ -24,13 +23,12 @@ import {
   Slider,
   Stack,
   Switch,
-  Theme,
   Tooltip,
   Typography,
 } from '@mui/material';
 import { convertHexToRgba } from '../../utils/colorUtils';
 import { getGlobalMap } from '../../../services/mapStorage';
-import { useMapStateContext } from '../../utils/MapStateContext';
+import { useIsInCzechia } from '../../utils/useIsInCzechia';
 import { t } from '../../../services/intl';
 import { GLASS_PAPER_SX, PopperWithArrow } from '../../utils/PopperWithArrow';
 import { useMobileMode } from '../../helpers';
@@ -39,7 +37,6 @@ import { MapControlAppear } from '../MapControlAppear';
 import { useMapSourceLoading } from '../useMapSourceLoading';
 import {
   applyOverlay,
-  isInRadarCoverage,
   overlayFrameUrl,
   RADAR_COORDINATES,
   removeOverlay,
@@ -95,30 +92,6 @@ const RADAR_SLIDER_SX = {
     },
   },
 } as const;
-
-const WARNING_BOX_SX = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 0.75,
-  px: 1,
-  py: 0.6,
-  borderRadius: 1,
-  color: 'warning.main',
-  bgcolor: (theme: Theme) => convertHexToRgba(theme.palette.warning.main, 0.16),
-  border: (theme: Theme) =>
-    `1px solid ${convertHexToRgba(theme.palette.warning.main, 0.4)}`,
-} as const;
-
-const OutOfCoverageWarning = () => (
-  <Panel>
-    <Box sx={WARNING_BOX_SX}>
-      <WarningAmberIcon sx={{ fontSize: 17, flexShrink: 0 }} />
-      <Typography variant="caption" sx={{ fontWeight: 600, lineHeight: 1.3 }}>
-        {t('layerswitcher.radar_unavailable')}
-      </Typography>
-    </Box>
-  </Panel>
-);
 
 const fetchFrames = async (): Promise<RadarFrame[]> => {
   const res = await fetch('/api/radar-chmu-frames?product=maxz');
@@ -293,7 +266,7 @@ const RadarControls = ({
 };
 
 type RadarContextValue = {
-  inCoverage: boolean;
+  isInCzechia: boolean;
   enabled: boolean;
   setEnabled: (v: boolean) => void;
   frames: RadarFrame[] | undefined;
@@ -319,9 +292,7 @@ const useRadarContext = () => {
 
 /** Keeps radar overlay effects alive while the layer-switcher drawer is closed. */
 export const RadarProvider = ({ children }: { children: React.ReactNode }) => {
-  const { view } = useMapStateContext();
-  const [, latStr, lonStr] = view;
-  const inCoverage = isInRadarCoverage(parseFloat(latStr), parseFloat(lonStr));
+  const isInCzechia = useIsInCzechia();
 
   const [enabled, setEnabled] = useState(false);
   const [index, setIndex] = useState(0);
@@ -329,7 +300,7 @@ export const RadarProvider = ({ children }: { children: React.ReactNode }) => {
   const [opacity, setOpacity] = useState(DEFAULT_OPACITY);
   const [followLatest, setFollowLatest] = useState(true);
 
-  const active = enabled && inCoverage;
+  const active = enabled && isInCzechia;
 
   const { data: frames, isLoading } = useQuery(
     ['chmu-frames', 'maxz'],
@@ -431,7 +402,7 @@ export const RadarProvider = ({ children }: { children: React.ReactNode }) => {
 
   const value = useMemo(
     () => ({
-      inCoverage,
+      isInCzechia,
       enabled,
       setEnabled,
       frames,
@@ -445,7 +416,7 @@ export const RadarProvider = ({ children }: { children: React.ReactNode }) => {
       waitingForMap,
     }),
     [
-      inCoverage,
+      isInCzechia,
       enabled,
       frames,
       isLoading,
@@ -465,19 +436,16 @@ export const RadarProvider = ({ children }: { children: React.ReactNode }) => {
 
 /** Toggle only – settings live on the map icon once enabled. */
 export const RadarPanel = () => {
-  const { inCoverage, enabled, setEnabled } = useRadarContext();
+  const { isInCzechia, enabled, setEnabled } = useRadarContext();
+
+  if (!isInCzechia) return null;
 
   return (
     <ListItemButton onClick={() => setEnabled(!enabled)} sx={{ py: 0.5 }}>
       <ListItemIcon sx={{ minWidth: 45 }}>
         <RadarIcon fontSize="small" color={enabled ? 'primary' : 'inherit'} />
       </ListItemIcon>
-      <ListItemText
-        primary={t('layerswitcher.radar')}
-        secondary={
-          inCoverage ? undefined : t('layerswitcher.radar_unavailable')
-        }
-      />
+      <ListItemText primary={t('layerswitcher.radar')} />
       <Switch
         edge="end"
         size="small"
@@ -489,13 +457,13 @@ export const RadarPanel = () => {
   );
 };
 
-/** Floating map control – only while radar is on and in coverage. */
+/** Floating map control – only while radar is on and the map is over Czechia. */
 export const RadarMapButton = () => {
   const isMobileMode = useMobileMode();
   const { open, toggle, setOpen } = useExclusiveMapControl('radar');
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const {
-    inCoverage,
+    isInCzechia,
     enabled,
     setEnabled,
     frames,
@@ -509,25 +477,23 @@ export const RadarMapButton = () => {
     waitingForMap,
   } = useRadarContext();
 
-  if (!enabled) return null;
+  // otherwise it would pop up again after a return to Czechia
+  useEffect(() => {
+    if (!isInCzechia) setOpen(false);
+  }, [isInCzechia, setOpen]);
+
+  if (!enabled || !isInCzechia) return null;
 
   return (
     <>
       <MapControlAppear id="radar">
         <Badge
-          color={inCoverage ? 'success' : 'error'}
+          color="success"
           variant="dot"
           overlap="circular"
-          invisible={waitingForMap && inCoverage}
+          invisible={waitingForMap}
         >
-          <Tooltip
-            title={
-              inCoverage
-                ? t('layerswitcher.radar')
-                : t('layerswitcher.radar_unavailable')
-            }
-            arrow
-          >
+          <Tooltip title={t('layerswitcher.radar')} arrow>
             <MapControlButton
               $isOpened={open}
               size={isMobileMode ? 'large' : 'medium'}
@@ -569,20 +535,16 @@ export const RadarMapButton = () => {
         }
       >
         <Box sx={{ p: 1, pt: 0.5, pointerEvents: 'all' }}>
-          {inCoverage ? (
-            <RadarControls
-              frames={frames}
-              isLoading={isLoading}
-              index={index}
-              setIndex={onSliderIndex}
-              playing={playing}
-              togglePlay={togglePlay}
-              opacity={opacity}
-              setOpacity={setOpacity}
-            />
-          ) : (
-            <OutOfCoverageWarning />
-          )}
+          <RadarControls
+            frames={frames}
+            isLoading={isLoading}
+            index={index}
+            setIndex={onSliderIndex}
+            playing={playing}
+            togglePlay={togglePlay}
+            opacity={opacity}
+            setOpacity={setOpacity}
+          />
         </Box>
       </PopperWithArrow>
     </>

@@ -41,6 +41,7 @@ export type Layer = {
   maxzoom?: number;
   minzoom?: number;
   bboxes?: Bbox[];
+  onlyInCzechia?: boolean; // listed only while the map is over Czechia
 };
 
 // [z, lat, lon] - string because we use RoundedPosition
