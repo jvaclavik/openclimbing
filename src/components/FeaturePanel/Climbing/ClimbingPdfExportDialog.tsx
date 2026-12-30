@@ -1,25 +1,21 @@
 import styled from '@emotion/styled';
 import CloseIcon from '@mui/icons-material/Close';
 import PrintIcon from '@mui/icons-material/Print';
-import SettingsIcon from '@mui/icons-material/Settings';
 import {
   Button,
-  Checkbox,
   CircularProgress,
   IconButton,
-  ListItemIcon,
-  ListItemText,
-  Menu,
-  MenuItem,
   Tooltip,
   Typography,
 } from '@mui/material';
+import { ThemeProvider } from '@mui/material/styles';
 import { QRCodeSVG } from 'qrcode.react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ReactDOM from 'react-dom';
 import { LogoOpenClimbing } from '../../../assets/LogoOpenClimbing';
 
 import { getLabel, getDescription } from '../../../helpers/featureLabel';
+import { lightTheme } from '../../../helpers/theme';
 import { getFullOsmappLink, getShortId } from '../../../services/helpers';
 import { getCommonsImageUrl } from '../../../services/images/getCommonsImageUrl';
 import { t } from '../../../services/intl';
@@ -38,9 +34,14 @@ import { useTicksContext } from '../../utils/TicksContext';
 import { useUserSettingsContext } from '../../utils/userSettings/UserSettingsContext';
 import dynamic from 'next/dynamic';
 import { ClimbingBadges } from './ClimbingBadges';
-import { GradeSystemSelect } from './GradeSystemSelect';
 import { osmToClimbingRoutes } from './contexts/osmToClimbingRoutes';
 import { ConvertedRouteDifficultyBadge } from './ConvertedRouteDifficultyBadge';
+import {
+  DEFAULT_PDF_OPTIONS,
+  PdfExportSettings,
+  PdfOptions,
+} from './PdfExportSettings';
+import { RouteDistribution } from './RouteDistribution';
 import { ClimbingRoute, PathPoints, PointType, TickStyle } from './types';
 import {
   getWikimediaCommonsPhotoValues,
@@ -53,6 +54,10 @@ import {
   getPdfSections,
   PdfSection,
 } from './utils/getPdfSections';
+import { getFeatureLinks } from './utils/getFeatureLinks';
+import { isParking, useRelatedPlaces } from './useRelatedPlaces';
+
+const NO_FEATURES: Feature[] = [];
 
 type Dims = { w: number; h: number };
 
@@ -87,6 +92,28 @@ const FeatureDescription = styled.div`
   margin: 6px 0 10px 0;
   line-height: 1.4;
   white-space: pre-wrap;
+`;
+
+const FeatureLinks = styled.ul`
+  margin: 6px 0 10px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+
+  a {
+    color: #000;
+    text-decoration: underline;
+  }
+`;
+
+const HistogramWrap = styled.div`
+  --content-gap: 0px;
+  max-width: 800px;
+  margin: 8px 0 12px 0;
+  page-break-inside: avoid;
+  break-inside: avoid;
 `;
 
 const RouteLengthChip = styled.span`
@@ -452,11 +479,21 @@ const FeatureHazardAlert = ({ feature }: { feature: Feature }) => {
 
 /**
  * Renders feature-level extras shared between brand header (top feature) and
- * per-crag sections inside an area: long-form description, climbing-type and
- * hazard badges, plus an access-restriction warning.
+ * per-crag sections inside an area: long-form description, web links, grade
+ * histogram, climbing-type and hazard badges, plus an access-restriction warning.
  */
-const FeatureExtras = ({ feature }: { feature: Feature }) => {
-  const description = getDescription(feature);
+const FeatureExtras = ({
+  feature,
+  routes,
+  options,
+}: {
+  feature: Feature;
+  /** All routes lying in the feature, for the histogram. */
+  routes: ClimbingRoute[];
+  options: PdfOptions;
+}) => {
+  const description = options.description && getDescription(feature);
+  const links = options.links ? getFeatureLinks(feature) : [];
   // Bail out cheaply when nothing to show. ClimbingBadges renders an empty
   // wrapper for features with no relevant tags, but it still mounts MUI Stack,
   // which we'd rather avoid in the printed tree.
@@ -468,12 +505,32 @@ const FeatureExtras = ({ feature }: { feature: Feature }) => {
       {description ? (
         <FeatureDescription>{description}</FeatureDescription>
       ) : null}
+      {links.length > 0 && (
+        <FeatureLinks>
+          {links.map(({ href, label }) => (
+            <li key={href}>
+              <a href={href} target="_blank" rel="noopener noreferrer">
+                {label}
+              </a>
+            </li>
+          ))}
+        </FeatureLinks>
+      )}
       {hasBadges && (
         <BadgesWrap>
           <ClimbingBadges feature={feature} />
         </BadgesWrap>
       )}
       <FeatureHazardAlert feature={feature} />
+      {options.histogram && routes.length > 0 && (
+        <HistogramWrap>
+          <RouteDistribution
+            features={routes.map((route) => route.feature)}
+            gradePicker="none"
+            isPrint
+          />
+        </HistogramWrap>
+      )}
     </>
   );
 };
@@ -814,10 +871,12 @@ export const RoutesSummary = ({
   items,
   ticks,
   showTicks,
+  showDescription = true,
 }: {
   items: RouteRow[];
   ticks: ClimbingTick[] | null;
   showTicks: boolean;
+  showDescription?: boolean;
 }) => {
   if (items.length === 0) return null;
 
@@ -853,7 +912,7 @@ export const RoutesSummary = ({
           );
           const difficulties = getDifficulties(route.feature.tags);
           const name = route.feature.tags?.name || '—';
-          const description = getDescription(route.feature);
+          const description = showDescription && getDescription(route.feature);
           const rawLength = route.feature.tags?.['climbing:length'];
           // OSM stores climbing:length as a bare number in meters by default;
           // append "m" only when there isn't already a non-digit suffix.
@@ -926,6 +985,68 @@ export const RoutesSummary = ({
   );
 };
 
+type RouteOnPhotoProps = {
+  route: ClimbingRoute;
+  photoPath: string;
+  dims: Dims;
+  strokeWidth: number;
+  markerScale: number;
+  showProtection: boolean;
+};
+
+const RouteOnPhoto = ({
+  route,
+  photoPath,
+  dims,
+  strokeWidth,
+  markerScale,
+  showProtection,
+}: RouteOnPhotoProps) => {
+  const path = route.paths?.[photoPath];
+  if (!path || path.length === 0) return null;
+  const pathPx = path.map((p) => ({
+    x: p.x * dims.w,
+    y: p.y * dims.h,
+    previousLineType: p.previousLineType,
+  }));
+  const strokeColor = getDifficultyColor(
+    getDifficulty(route.feature.tags),
+    'light',
+  );
+  return (
+    <>
+      {pathPx.length > 1 && (
+        <>
+          <RouteLineForPdf
+            pathPx={pathPx}
+            stroke="#ffffff"
+            strokeWidth={strokeWidth * 1.7}
+          />
+          <RouteLineForPdf
+            pathPx={pathPx}
+            stroke={strokeColor}
+            strokeWidth={strokeWidth}
+          />
+        </>
+      )}
+
+      {showProtection &&
+        path.map((p, pi) => {
+          if (!p.type) return null;
+          return (
+            <PdfMarker
+              key={`marker-${pi}`}
+              cx={p.x * dims.w}
+              cy={p.y * dims.h}
+              type={p.type}
+              s={markerScale}
+            />
+          );
+        })}
+    </>
+  );
+};
+
 type PhotoExportProps = {
   photoPath: string;
   dims: Dims;
@@ -933,10 +1054,7 @@ type PhotoExportProps = {
   protectionPoints: PathPoints;
   isTicked: (shortId: string) => boolean;
   ticks: ClimbingTick[] | null;
-  /** Draw protection markers (bolts, anchors…) on the photo. */
-  showProtection: boolean;
-  /** Show user ticks in the export output. */
-  showTicks: boolean;
+  options: PdfOptions;
   /** Hide the per-photo route table (e.g. when the only crag photo already
    * covers every route — the bottom "All routes" table is enough). */
   hideRoutesSummary?: boolean;
@@ -949,8 +1067,7 @@ const PhotoExport = ({
   protectionPoints,
   isTicked,
   ticks,
-  showProtection,
-  showTicks,
+  options,
   hideRoutesSummary,
 }: PhotoExportProps) => {
   const { userSettings } = useUserSettingsContext();
@@ -968,7 +1085,6 @@ const PhotoExport = ({
   // Route lines: ~20% thinner than the original visual default — they were
   // a bit too heavy on print.
   const strokeWidth = unit * 0.72;
-  const borderWidth = strokeWidth * 1.7;
   // Markers from crag modal use coordinates in screen-pixel units. The PDF SVG
   // viewBox is at image-natural-pixel scale, so we need to scale markers up by
   // roughly the ratio of natural width to rendered print width.
@@ -998,53 +1114,19 @@ const PhotoExport = ({
       >
         <image href={imageUrl} width={dims.w} height={dims.h} />
 
-        {routes.map((route, routeIndex) => {
-          const path = route.paths?.[photoPath];
-          if (!path || path.length === 0) return null;
-          const pathPx = path.map((p) => ({
-            x: p.x * dims.w,
-            y: p.y * dims.h,
-            previousLineType: p.previousLineType,
-          }));
-          const strokeColor = getDifficultyColor(
-            getDifficulty(route.feature.tags),
-            'light',
-          );
-          return (
-            <React.Fragment key={routeIndex}>
-              {pathPx.length > 1 && (
-                <>
-                  <RouteLineForPdf
-                    pathPx={pathPx}
-                    stroke="#ffffff"
-                    strokeWidth={borderWidth}
-                  />
-                  <RouteLineForPdf
-                    pathPx={pathPx}
-                    stroke={strokeColor}
-                    strokeWidth={strokeWidth}
-                  />
-                </>
-              )}
+        {routes.map((route) => (
+          <RouteOnPhoto
+            key={route.id}
+            route={route}
+            photoPath={photoPath}
+            dims={dims}
+            strokeWidth={strokeWidth}
+            markerScale={markerScale}
+            showProtection={options.protection}
+          />
+        ))}
 
-              {showProtection &&
-                path.map((p, pi) => {
-                  if (!p.type) return null;
-                  return (
-                    <PdfMarker
-                      key={`${routeIndex}-marker-${pi}`}
-                      cx={p.x * dims.w}
-                      cy={p.y * dims.h}
-                      type={p.type}
-                      s={markerScale}
-                    />
-                  );
-                })}
-            </React.Fragment>
-          );
-        })}
-
-        {showProtection &&
+        {options.protection &&
           protectionPoints?.map((p, idx) =>
             p.type ? (
               // eslint-disable-next-line react/no-array-index-key
@@ -1187,7 +1269,7 @@ const PhotoExport = ({
                 cy={cy}
                 unit={unit}
                 fill={strokeColor}
-                isTicked={showTicks && shortId ? isTicked(shortId) : false}
+                isTicked={options.ticks && shortId ? isTicked(shortId) : false}
               />
               {gradeText && (
                 <>
@@ -1230,7 +1312,8 @@ const PhotoExport = ({
         <RoutesSummary
           items={photoRoutes}
           ticks={ticks}
-          showTicks={showTicks}
+          showTicks={options.ticks}
+          showDescription={options.description}
         />
       )}
     </PhotoBlock>
@@ -1290,14 +1373,15 @@ const getFeatureTypeLabel = (feature: Feature) =>
     : t('climbingpanel.pdf_export_type_crag');
 
 // Line 1: the name. Line 2: "type · route count · GPS" (GPS links to OSM, the
-// type is the generic word "crag"/"area", not the specific name).
+// type is the generic word "crag"/"area", not the specific name). No `count`
+// leaves the route count out.
 const FeatureInfoLine = ({
   feature,
   count,
   primary = false,
 }: {
   feature: Feature;
-  count: number;
+  count: number | null;
   primary?: boolean;
 }) => {
   const label = getLabel(feature);
@@ -1307,8 +1391,12 @@ const FeatureInfoLine = ({
       <FeatureName $primary={primary}>{label}</FeatureName>
       <InfoMeta>
         <span>{getFeatureTypeLabel(feature)}</span>
-        <InfoSep>●</InfoSep>
-        <span>{t('climbingpanel.pdf_export_routes_count', { count })}</span>
+        {count != null && (
+          <>
+            <InfoSep>●</InfoSep>
+            <span>{t('climbingpanel.pdf_export_routes_count', { count })}</span>
+          </>
+        )}
         {lat != null && lon != null && (
           <>
             <InfoSep>●</InfoSep>
@@ -1363,10 +1451,7 @@ type CragPdfSectionProps = {
   ticks: ClimbingTick[] | null;
   /** Show the per-crag heading. False on single-crag exports (brand header covers it). */
   showHeading: boolean;
-  /** Draw protection markers (bolts, anchors…) on the photos. */
-  showProtection: boolean;
-  /** Show user ticks in the export output. */
-  showTicks: boolean;
+  options: PdfOptions;
 };
 
 const CragPdfSection = ({
@@ -1375,8 +1460,7 @@ const CragPdfSection = ({
   isTicked,
   ticks,
   showHeading,
-  showProtection,
-  showTicks,
+  options,
 }: CragPdfSectionProps) => {
   const routes = useMemo(() => osmToClimbingRoutes(feature), [feature]);
   const label = getLabel(feature);
@@ -1409,10 +1493,13 @@ const CragPdfSection = ({
       {showHeading && (
         <>
           <CragSectionHeading $hasRoutes={routes.length > 0}>
-            <FeatureInfoLine feature={feature} count={routes.length} />
+            <FeatureInfoLine
+              feature={feature}
+              count={options.routesCount ? routes.length : null}
+            />
             {lat != null && lon != null && <MapyQr lon={lon} lat={lat} />}
           </CragSectionHeading>
-          <FeatureExtras feature={feature} />
+          <FeatureExtras feature={feature} routes={routes} options={options} />
         </>
       )}
 
@@ -1428,8 +1515,7 @@ const CragPdfSection = ({
             protectionPoints={protectionPointsByPhoto?.[photoPath] ?? []}
             isTicked={isTicked}
             ticks={ticks}
-            showProtection={showProtection}
-            showTicks={showTicks}
+            options={options}
             hideRoutesSummary={singlePhotoCoversAllRoutes}
           />
         );
@@ -1447,26 +1533,32 @@ const CragPdfSection = ({
           displayNumber: idx + 1,
         }))}
         ticks={ticks}
-        showTicks={showTicks}
+        showTicks={options.ticks}
+        showDescription={options.description}
       />
     </>
   );
 };
 
-const countRoutes = (sections: PdfSection[]) =>
+const getAllRoutes = (sections: PdfSection[]) =>
   sections
     .filter(({ kind }) => kind === 'crag')
-    .reduce((acc, { feature }) => acc + osmToClimbingRoutes(feature).length, 0);
+    .flatMap(({ feature }) => osmToClimbingRoutes(feature));
 
 const SubareaPdfSection = ({
   section: { feature, path },
   sections,
+  options,
 }: {
   section: PdfSection;
   sections: PdfSection[];
+  options: PdfOptions;
 }) => {
   const [lon, lat] = feature.center ?? [];
-  const inside = sections.filter((other) => other.path.includes(feature));
+  const routes = useMemo(
+    () => getAllRoutes(sections.filter(({ path: p }) => p.includes(feature))),
+    [sections, feature],
+  );
 
   return (
     <SubareaSection>
@@ -1476,12 +1568,12 @@ const SubareaPdfSection = ({
       <TitleRow>
         <FeatureInfoLine
           feature={feature}
-          count={countRoutes(inside)}
+          count={options.routesCount ? routes.length : null}
           primary
         />
         {lat != null && lon != null && <MapyQr lon={lon} lat={lat} />}
       </TitleRow>
-      <FeatureExtras feature={feature} />
+      <FeatureExtras feature={feature} routes={routes} options={options} />
     </SubareaSection>
   );
 };
@@ -1489,8 +1581,6 @@ const SubareaPdfSection = ({
 export const ClimbingPdfExportDialog = ({ isOpen, onClose }: Props) => {
   const { feature } = useFeatureContext();
   const { isTicked, ticks } = useTicksContext();
-  const { userSettings, setUserSetting } = useUserSettingsContext();
-  const gradesVisible = userSettings['climbing.isGradesOnPhotosVisible'];
 
   // For climbing=area, all crags and areas nested in it; otherwise the feature
   // itself as a single crag. (feature can be null on the homepage.)
@@ -1516,24 +1606,38 @@ export const ClimbingPdfExportDialog = ({ isOpen, onClose }: Props) => {
   // of an empty export while the feature loads (the button can now be clicked
   // before the panel has finished loading).
   const loading = imagesLoading || !!feature?.skeleton;
-  const [mapReady, setMapReady] = useState(false);
+  const [capturedMapKey, setCapturedMapKey] = useState<string | null>(null);
 
   // Export options (next to the Print button).
-  const [showMap, setShowMap] = useState(true);
-  const [showProtection, setShowProtection] = useState(true);
-  const [showTicks, setShowTicks] = useState(false);
-  const [settingsAnchor, setSettingsAnchor] = useState<HTMLElement | null>(
-    null,
+  const [options, setOptions] = useState(DEFAULT_PDF_OPTIONS);
+
+  const parents = useMemo(
+    () =>
+      feature
+        ? [feature, ...sections.map((section) => section.feature)]
+        : NO_FEATURES,
+    [feature, sections],
   );
+  const places = useRelatedPlaces(
+    parents,
+    isOpen && !loading && options.map && options.parking,
+  );
+  const parkings = useMemo(
+    () => (options.parking ? places.filter(isParking) : NO_FEATURES),
+    [options.parking, places],
+  );
+  // Overpass can be slow, so the map doesn't wait for the parkings – it is
+  // captured again once they arrive.
+  const mapKey = parkings.map(({ osmMeta }) => getShortId(osmMeta)).join();
 
   useEffect(() => {
-    if (loading) setMapReady(false);
+    if (loading) setCapturedMapKey(null);
   }, [loading]);
 
   const center = feature?.center;
   const [lon, lat] = center ?? [];
   const generatedAt = useMemo(() => formatExportDateTime(new Date()), []);
-  const totalRoutesCount = useMemo(() => countRoutes(sections), [sections]);
+  const allRoutes = useMemo(() => getAllRoutes(sections), [sections]);
 
   const printRootRef = useRef<HTMLDivElement>(null);
 
@@ -1558,14 +1662,10 @@ export const ClimbingPdfExportDialog = ({ isOpen, onClose }: Props) => {
     return () => window.removeEventListener('keydown', handler);
   }, [isOpen, onClose]);
 
-  // Re-enabling the map needs a fresh capture, so reset the readiness gate.
-  const toggleShowMap = () => {
-    if (showMap) {
-      setShowMap(false);
-    } else {
-      setMapReady(false);
-      setShowMap(true);
-    }
+  const toggle = (key: keyof PdfOptions) => {
+    // Re-enabling the map needs a fresh capture, so reset the readiness gate.
+    if (key === 'map') setCapturedMapKey(null);
+    setOptions((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
   const handlePrint = () => {
@@ -1585,60 +1685,13 @@ export const ClimbingPdfExportDialog = ({ isOpen, onClose }: Props) => {
         <Typography variant="h6" sx={{ flex: 1 }}>
           {t('climbingpanel.pdf_export_title')}
         </Typography>
-        <Tooltip title={t('climbingpanel.pdf_export_settings')}>
-          <IconButton
-            color="primary"
-            onClick={(e) => setSettingsAnchor(e.currentTarget)}
-          >
-            <SettingsIcon />
-          </IconButton>
-        </Tooltip>
-        <Menu
-          anchorEl={settingsAnchor}
-          open={Boolean(settingsAnchor)}
-          onClose={() => setSettingsAnchor(null)}
-        >
-          <MenuItem onClick={toggleShowMap}>
-            <ListItemIcon>
-              <Checkbox edge="start" checked={showMap} tabIndex={-1} />
-            </ListItemIcon>
-            <ListItemText primary={t('climbingpanel.pdf_export_show_map')} />
-          </MenuItem>
-          <MenuItem onClick={() => setShowProtection((prev) => !prev)}>
-            <ListItemIcon>
-              <Checkbox edge="start" checked={showProtection} tabIndex={-1} />
-            </ListItemIcon>
-            <ListItemText
-              primary={t('climbingpanel.pdf_export_show_protection')}
-            />
-          </MenuItem>
-          <MenuItem onClick={() => setShowTicks((prev) => !prev)}>
-            <ListItemIcon>
-              <Checkbox edge="start" checked={showTicks} tabIndex={-1} />
-            </ListItemIcon>
-            <ListItemText primary={t('climbingpanel.pdf_export_show_ticks')} />
-          </MenuItem>
-          <MenuItem
-            onClick={() =>
-              setUserSetting('climbing.isGradesOnPhotosVisible', !gradesVisible)
-            }
-          >
-            <ListItemIcon>
-              <Checkbox edge="start" checked={!!gradesVisible} tabIndex={-1} />
-            </ListItemIcon>
-            <ListItemText primary={t('climbingpanel.pdf_export_show_grades')} />
-          </MenuItem>
-          <MenuItem disableRipple sx={{ cursor: 'default', gap: 1 }}>
-            <ListItemText primary={t('user_settings.default_grade_system')} />
-            <GradeSystemSelect orderByFeature />
-          </MenuItem>
-        </Menu>
+        <PdfExportSettings options={options} toggle={toggle} />
         <Button
           variant="contained"
           color="primary"
           startIcon={<PrintIcon />}
           onClick={handlePrint}
-          disabled={loading || (showMap && !mapReady)}
+          disabled={loading || (options.map && capturedMapKey !== mapKey)}
           sx={{ mr: 1 }}
         >
           {t('climbingpanel.pdf_export_print')}
@@ -1651,82 +1704,91 @@ export const ClimbingPdfExportDialog = ({ isOpen, onClose }: Props) => {
       </OverlayHeader>
 
       <OverlayScroll>
-        <PrintRoot ref={printRootRef} className="pdf-export-print-root">
-          <BrandHeader>
-            <Masthead>
-              <BrandRight>
-                <BrandLogoWrap>
-                  <LogoOpenClimbing width={20} />
-                </BrandLogoWrap>
-                <BrandText>openclimbing.org</BrandText>
-              </BrandRight>
-              <GuideTitle>{t('climbingpanel.pdf_export_heading')}</GuideTitle>
-            </Masthead>
-            <TitleRow>
-              <FeatureInfoLine
-                feature={feature}
-                count={totalRoutesCount}
-                primary
-              />
-              {lat != null && lon != null && (
-                <MapyQr lon={lon} lat={lat} size={60} />
-              )}
-            </TitleRow>
-          </BrandHeader>
+        {/* the paper is always white */}
+        <ThemeProvider theme={lightTheme}>
+          <PrintRoot ref={printRootRef} className="pdf-export-print-root">
+            <BrandHeader>
+              <Masthead>
+                <BrandRight>
+                  <BrandLogoWrap>
+                    <LogoOpenClimbing width={20} />
+                  </BrandLogoWrap>
+                  <BrandText>openclimbing.org</BrandText>
+                </BrandRight>
+                <GuideTitle>{t('climbingpanel.pdf_export_heading')}</GuideTitle>
+              </Masthead>
+              <TitleRow>
+                <FeatureInfoLine
+                  feature={feature}
+                  count={options.routesCount ? allRoutes.length : null}
+                  primary
+                />
+                {lat != null && lon != null && (
+                  <MapyQr lon={lon} lat={lat} size={60} />
+                )}
+              </TitleRow>
+            </BrandHeader>
 
-          <FeatureExtras feature={feature} />
-
-          {showMap && !loading && (
-            <ClimbingPdfExportMap
+            <FeatureExtras
               feature={feature}
-              crags={mapFeatures}
-              isArea={isArea}
-              onReady={setMapReady}
+              routes={allRoutes}
+              options={options}
             />
-          )}
 
-          {loading ? (
-            <LoadingWrap>
-              <CircularProgress size={20} />
-              <span>{t('climbingpanel.pdf_export_loading')}</span>
-            </LoadingWrap>
-          ) : (
-            sections.map((section) =>
-              section.kind === 'area' ? (
-                <SubareaPdfSection
-                  key={section.feature.osmMeta.id}
-                  section={section}
-                  sections={sections}
-                />
-              ) : (
-                <CragPdfSection
-                  key={section.feature.osmMeta.id}
-                  feature={section.feature}
-                  dims={dims}
-                  isTicked={isTicked}
-                  ticks={ticks}
-                  showHeading={isArea}
-                  showProtection={showProtection}
-                  showTicks={showTicks}
-                />
-              ),
-            )
-          )}
+            {options.map && !loading && (
+              <ClimbingPdfExportMap
+                key={mapKey}
+                feature={feature}
+                crags={mapFeatures}
+                parkings={parkings}
+                isArea={isArea}
+                onReady={(ready) => ready && setCapturedMapKey(mapKey)}
+              />
+            )}
 
-          <Footer>
-            <span
-              // eslint-disable-next-line react/no-danger
-              dangerouslySetInnerHTML={{
-                __html: t('climbingpanel.pdf_export_footer'),
-              }}
-            />
-            <div>
-              {t('climbingpanel.pdf_export_generated_at', {
-                datetime: generatedAt,
-              })}
-            </div>
-          </Footer>
-        </PrintRoot>
+            {loading ? (
+              <LoadingWrap>
+                <CircularProgress size={20} />
+                <span>{t('climbingpanel.pdf_export_loading')}</span>
+              </LoadingWrap>
+            ) : (
+              sections.map((section) =>
+                section.kind === 'area' ? (
+                  <SubareaPdfSection
+                    key={section.feature.osmMeta.id}
+                    section={section}
+                    sections={sections}
+                    options={options}
+                  />
+                ) : (
+                  <CragPdfSection
+                    key={section.feature.osmMeta.id}
+                    feature={section.feature}
+                    dims={dims}
+                    isTicked={isTicked}
+                    ticks={ticks}
+                    showHeading={isArea}
+                    options={options}
+                  />
+                ),
+              )
+            )}
+
+            <Footer>
+              <span
+                // eslint-disable-next-line react/no-danger
+                dangerouslySetInnerHTML={{
+                  __html: t('climbingpanel.pdf_export_footer'),
+                }}
+              />
+              <div>
+                {t('climbingpanel.pdf_export_generated_at', {
+                  datetime: generatedAt,
+                })}
+              </div>
+            </Footer>
+          </PrintRoot>
+        </ThemeProvider>
       </OverlayScroll>
     </Overlay>,
     document.body,

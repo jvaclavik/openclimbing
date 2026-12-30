@@ -1,8 +1,7 @@
 import styled from '@emotion/styled';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import Router from 'next/router';
-import React, { useEffect, useState } from 'react';
-import { useQuery } from 'react-query';
+import React, { useEffect, useMemo, useState } from 'react';
 import { getLabel, getTypeLabel, hasName } from '../../../helpers/featureLabel';
 import { getPoiClass } from '../../../services/getPoiClass';
 import {
@@ -12,12 +11,7 @@ import {
 } from '../../../services/helpers';
 import { t } from '../../../services/intl';
 import { addFeatureCenterToCache } from '../../../services/osm/featureCenterToCache';
-import {
-  fetchMissingMemberFeatures,
-  getMissingMembers,
-} from '../../../services/osm/fetchMissingMemberFeatures';
 import { Feature } from '../../../services/types';
-import { isClimbingCragOrArea, isClimbingRelatedPlace } from '../../../utils';
 import { isModifiedClick } from '../../helpers';
 import { useFeatureContext } from '../../utils/FeatureContext';
 import { Maki } from '../../utils/icons/Maki';
@@ -26,6 +20,7 @@ import { tint } from '../../utils/panelUi';
 import { Chevron, IconTile } from './IconTile';
 import { PanelLabel } from './PanelLabel';
 import { usePlaceHighlight } from './usePlaceHighlight';
+import { useRelatedPlaces } from './useRelatedPlaces';
 
 // parking first – it is what people look for before they set off
 const ROLE_ORDER = ['parking'];
@@ -34,30 +29,6 @@ const getOrder = (feature: Feature) => {
     feature.osmMeta.role || feature.tags.amenity,
   );
   return index === -1 ? ROLE_ORDER.length : index;
-};
-
-const getRelatedPlaces = (memberFeatures: Feature[]) =>
-  memberFeatures
-    .filter(({ tags }) => isClimbingRelatedPlace(tags))
-    .sort((a, b) => getOrder(a) - getOrder(b));
-
-// Features loaded from the climbing-tiles DB lack non-climbing members, those
-// are fetched from Overpass. Members loaded from OSM are already complete.
-const useRelatedPlaces = (feature: Feature) => {
-  const isClimbing = isClimbingCragOrArea(feature.tags);
-  const missing = isClimbing ? getMissingMembers(feature) : [];
-  const missingKey = missing.map(({ type, ref }) => `${type[0]}${ref}`);
-
-  const { data: fetched = [] } = useQuery(
-    ['relatedPlaces', ...missingKey],
-    () => fetchMissingMemberFeatures(missing),
-    { enabled: missing.length > 0, staleTime: Infinity },
-  );
-
-  if (!isClimbing) {
-    return [];
-  }
-  return getRelatedPlaces([...(feature.memberFeatures ?? []), ...fetched]);
 };
 
 // Unnamed places of the same type (typically paths) would repeat the same
@@ -276,7 +247,10 @@ const UnnamedGroup = ({ group }: { group: Group }) => {
 
 export const RelatedPlaces = () => {
   const { feature, setPreview } = useFeatureContext();
-  const places = useRelatedPlaces(feature);
+  const features = useMemo(() => [feature], [feature]);
+  const places = [...useRelatedPlaces(features)].sort(
+    (a, b) => getOrder(a) - getOrder(b),
+  );
 
   // a highlight made by a long press would stay there forever
   const shortId = getShortId(feature.osmMeta);

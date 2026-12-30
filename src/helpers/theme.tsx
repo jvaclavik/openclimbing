@@ -58,7 +58,7 @@ const sharedThemeOptions: ThemeOptions = {
   },
 };
 
-const lightTheme = createTheme({
+export const lightTheme = createTheme({
   ...sharedThemeOptions,
   palette: {
     divider: 'rgba(0, 0, 0, 0.04)',

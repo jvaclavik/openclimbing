@@ -219,10 +219,11 @@ const Column = styled.div`
   align-items: center;
 `;
 
-const GraphItems = styled.div`
+const GraphItems = styled.div<{ $alignLeft: boolean }>`
   display: flex;
   align-items: flex-end;
-  justify-content: center;
+  justify-content: ${({ $alignLeft }) =>
+    $alignLeft ? 'flex-start' : 'center'};
   gap: 3px;
   flex: 1;
   min-width: 0;
@@ -282,25 +283,30 @@ const Bar = styled.div<{ $ratio: number; $color: string }>`
 const FullChart = ({
   buckets,
   maxCount,
+  isPrint,
 }: {
   buckets: Bucket[];
   maxCount: number;
+  isPrint: boolean;
 }) => {
   const getColor = useBucketColor();
   // once the columns get this dense there is no room for horizontal labels nor
-  // for the counts – the tooltips carry them instead
+  // for the counts – the tooltips carry them instead, but not on a paper
   const isDense = buckets.length > HORIZONTAL_LABEL_LIMIT;
 
   return (
-    <GraphItems>
+    <GraphItems $alignLeft={isPrint}>
       {buckets.map(({ grade, count, span }) => {
         const color = getColor(grade);
         return (
           <BucketTooltip key={grade} count={count} span={span}>
             <Column>
               <StaticHeightContainer>
-                {count > 0 && !isDense && (
-                  <NumberOfRoutes>{count}×</NumberOfRoutes>
+                {count > 0 && (!isDense || isPrint) && (
+                  <NumberOfRoutes>
+                    {count}
+                    {!isDense && '×'}
+                  </NumberOfRoutes>
                 )}
                 <Bar $color={color} $ratio={count / maxCount} />
               </StaticHeightContainer>
@@ -413,6 +419,9 @@ type Props = {
   gradePicker?: GradePicker;
   /** `compact` collapses the chart into a single-line spectrum */
   variant?: 'full' | 'compact';
+  /** aligned with the text around, and with the counts even in a dense chart –
+   *  a paper has no tooltips */
+  isPrint?: boolean;
 };
 
 export const RouteDistribution = ({
@@ -420,6 +429,7 @@ export const RouteDistribution = ({
   isGrouped = true,
   gradePicker = 'inline',
   variant = 'full',
+  isPrint = false,
 }: Props) => {
   const { gradeSystem } = useUserSettingsContext();
 
@@ -461,7 +471,11 @@ export const RouteDistribution = ({
       <Container>
         <ContentContainer>
           <Items>
-            <FullChart buckets={buckets} maxCount={maxCount} />
+            <FullChart
+              buckets={buckets}
+              maxCount={maxCount}
+              isPrint={isPrint}
+            />
             {gradePicker === 'inline' && (
               <GradeSystemName>
                 <Tooltip
