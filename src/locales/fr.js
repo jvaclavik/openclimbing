@@ -1141,7 +1141,7 @@ export default {
   'layers.mtb': 'VTT',
   'layers.snow': 'Neige',
   'layers.carto': 'OSM Carto',
-  'layers.maptilerSat': 'Maptiler Satellite (zoom < 14)',
+  'layers.maptilerSat': 'Satellite',
   'layers.bingSat': 'Bing Satellite',
   'layers.bike': 'Vélo',
   'layers.relief': 'Relief',

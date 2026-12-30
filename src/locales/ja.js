@@ -1034,7 +1034,7 @@ OsmAPP マップおよびその他のアプリケーションは、月に 1 回�
   'layers.mtb': 'MTB',
   'layers.snow': '雪',
   'layers.carto': 'OSM Carto',
-  'layers.maptilerSat': 'Maptiler 衛星 (z<14)',
+  'layers.maptilerSat': '衛星',
   'layers.bingSat': 'Bing 衛星',
   'layers.bike': '自転車',
   'layers.relief': '陰影起伏',

@@ -26,7 +26,7 @@ import { t } from '../../services/intl';
 
 /** Always visible in the layer list – the rest lives under “More maps”.
  *  `cuzkSat` is only in `baseLayers` while the map is over Czechia. */
-const FEATURED_ORDER = ['tourist', 'carto', 'sat', 'cuzkSat'] as const;
+const FEATURED_ORDER = ['tourist', 'sat', 'mapterhorn', 'cuzkSat'] as const;
 
 const OutsideOfView = () => (
   <Tooltip title="Not visible currently" arrow placement="top-end">

@@ -201,7 +201,7 @@ const getStyle = (name: MapStyleName): StyleSpecification | string => {
 
 const getStyleLabel = (name: MapStyleName) => {
   if (name === 'satellite') return t('climbing.map_style_satellite');
-  if (name === 'relief') return `${t('layers.relief')} Mapterhorn`;
+  if (name === 'relief') return t('layers.relief');
   return t('climbing.map_style_tourist');
 };
 

@@ -1152,7 +1152,7 @@ export default {
   'layers.mtb': 'MTB',
   'layers.snow': 'Сніг',
   'layers.carto': 'OSM Carto',
-  'layers.maptilerSat': 'Maptiler Satellite (z<14)',
+  'layers.maptilerSat': 'Супутник',
   'layers.bingSat': 'Bing Satellite',
   'layers.bike': 'Велосипед',
   'layers.relief': 'Рельєф',

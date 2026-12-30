@@ -121,7 +121,8 @@ export const osmappLayers: Layers = {
     isSatelite: false,
   },
   mapterhorn: {
-    name: `${t('layers.relief')} Mapterhorn`,
+    name: t('layers.relief'),
+    secondLine: 'Mapterhorn.com',
     type: 'basemap',
     Icon: LandscapeIcon,
     attribution: [

@@ -1129,7 +1129,7 @@ export default {
   'layers.mtb': '山地车',
   'layers.snow': '雪地',
   'layers.carto': 'OSM Carto',
-  'layers.maptilerSat': 'Maptiler 卫星 (z<14)',
+  'layers.maptilerSat': '卫星',
   'layers.bingSat': '必应卫星',
   'layers.bike': '自行车',
   'layers.relief': '地形',

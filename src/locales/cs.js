@@ -1088,7 +1088,7 @@ export default {
   'layers.mtb': 'MTB',
   'layers.snow': 'Zimní',
   'layers.carto': 'OSM Carto',
-  'layers.maptilerSat': 'Letecká Maptiler',
+  'layers.maptilerSat': 'Satelit',
   'layers.bingSat': 'Letecká Bing',
   'layers.bike': 'Cyklo',
   'layers.relief': 'Reliéf',
