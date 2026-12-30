@@ -434,6 +434,7 @@ export default {
   'tick.wizard.a_all_moves_no': 'いいえ、まだ解決していないムーブがある',
   'tick.wizard.q_method': 'どのように登りましたか？',
   'tick.wizard.a_method_lead': 'リード — 登りながらクリップした',
+  'tick.wizard.a_method_partly_lead': 'つるべ — ルートの一部だけをリードした',
   'tick.wizard.a_method_tr': 'トップロープ — ロープはすでに上に掛かっていた',
   'tick.wizard.a_method_solo': 'ロープなし（フリーソロ）',
   'tick.wizard.q_first_attempt': 'このルートへの初めてのトライでしたか？',

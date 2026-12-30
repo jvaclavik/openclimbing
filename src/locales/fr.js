@@ -458,7 +458,7 @@ export default {
   'tick.wizard.a_all_moves_no': 'Non, certains mouvements ne sont pas encore résolus',
   'tick.wizard.q_method': "Comment l'avez-vous grimpée ?",
   'tick.wizard.a_method_lead': 'En tête — j’ai mousquetonné le matériel en montant',
-  'tick.wizard.a_method_partly_lead': "Guidage en alternance — je n'ai guidé qu'une partie de l'itinéraire.",
+  'tick.wizard.a_method_partly_lead': 'En réversible — je n’ai grimpé en tête qu’une partie de la voie',
   'tick.wizard.a_method_tr': 'Moulinette — la corde était déjà ancrée au sommet',
   'tick.wizard.a_method_solo': 'Sans corde du tout (free solo)',
   'tick.wizard.q_first_attempt': 'Était-ce votre premier essai sur cette voie ?',

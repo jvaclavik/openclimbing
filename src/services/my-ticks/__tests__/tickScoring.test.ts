@@ -103,7 +103,7 @@ describe('tickScoring', () => {
     expect(s.points).toBe(Math.round(s.gradeBase * 1));
   });
 
-  test('AL score must be lower than AF but higher than TR', () => {
+  test('AL score must be lower than AF but higher than RX and TR', () => {
     const grade = { 'climbing:grade:french': '6a' };
 
     let tick = {
@@ -121,10 +121,14 @@ describe('tickScoring', () => {
     tick.style = 'AF';
     const scoreAF = computeTickScore(grade, tick, 'french');
 
+    tick.style = 'RX';
+    const scoreRX = computeTickScore(grade, tick, 'french');
+
     tick.style = 'TR';
     const scoreTR = computeTickScore(grade, tick, 'french');
 
     expect(scoreAF.points).toBeGreaterThan(scoreAL.points);
+    expect(scoreAL.points).toBeGreaterThan(scoreRX.points);
     expect(scoreAL.points).toBeGreaterThan(scoreTR.points);
   });
 });

@@ -446,6 +446,7 @@ export default {
   'tick.wizard.a_all_moves_no': '否，还有部分动作未解决',
   'tick.wizard.q_method': '您是如何攀爬的？',
   'tick.wizard.a_method_lead': '先锋 — 我在攀爬途中挂保护',
+  'tick.wizard.a_method_partly_lead': '交替领攀 — 我只领攀了路线的一部分',
   'tick.wizard.a_method_tr': '顶绳 — 绳索已预先挂在顶端',
   'tick.wizard.a_method_solo': '完全不用绳索（徒手独攀）',
   'tick.wizard.q_first_attempt': '这是您第一次尝试这条路线吗？',
