@@ -40,7 +40,7 @@ const GRADE_PATTERNS: Record<string, RegExp> = {
     '(?:(?:1[0-3]|[1-9]|XI{0,2}|IX|VI{0,3}|IV|I{1,3})[+-]?|\\?)',
   ),
   'climbing:grade:yds_class':
-    /^(?:[34]|5\.(?:1[0-5][a-d]?[+-]?|[0-9][+-]?))(?:\/(?:1[0-5][a-d]?|[/a-d]))?$/,
+    /^(?:[34]|5\.(?:1[0-5][a-d]?[+-]?|[0-9][+-]?))(?:\/(?:1[0-5][a-d]?|[0-9a-d]))?$/,
 };
 
 const VALUE_PATTERNS: Record<string, RegExp> = {
