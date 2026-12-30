@@ -40,7 +40,7 @@ export default {
   'featurepanel.history_button': 'ታሪኮች »',
   'featurepanel.details_heading': 'ተጨማሪ መረጃ',
   'featurepanel.edit_button_title': 'በOpenStreetMap የመረጃ ቋት ውስጥ አርትእ',
-  'featurepanel.edit_button': 'ይህን አካባቢ አርትእ',
+  'featurepanel.edit_button': 'አርትእ',
   'featurepanel.add_place_button': 'አዲስ ቦታን ጨምር',
   'featurepanel.undelete_button': 'ወደተሰረዘበት መልስ',
   'featurepanel.feature_description_nonosm': 'የካርታ አካል __type__',
