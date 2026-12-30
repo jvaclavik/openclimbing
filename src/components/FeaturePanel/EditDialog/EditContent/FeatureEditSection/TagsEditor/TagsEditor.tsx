@@ -35,6 +35,8 @@ import { useTagProblems } from '../../../context/useTagProblems';
 import { useMultiEdit } from '../../../context/useMultiEdit';
 import { CombinedTagsEditor } from './CombinedTagsEditor';
 
+export const TAGS_EDITOR_ID = 'edit-dialog-tags-editor';
+
 const Table = styled.table`
   width: calc(100% - 8px);
   margin-left: 8px;
@@ -141,6 +143,7 @@ export const TagsEditor = () => {
     <>
       <Divider />
       <Accordion // TODO replace Accordion with custom collapse component, it is not accordion anymore :)
+        id={TAGS_EDITOR_ID}
         disableGutters
         elevation={0}
         square

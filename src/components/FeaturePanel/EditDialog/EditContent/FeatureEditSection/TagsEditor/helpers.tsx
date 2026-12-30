@@ -1,4 +1,6 @@
+import React from 'react';
 import styled from '@emotion/styled';
+import { Tooltip } from '@mui/material';
 
 const WarningSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='#ff0000' width="20"><path d='M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z'/></svg>`;
 const WarningSvgDataUrl = `url("data:image/svg+xml,${encodeURIComponent(WarningSvg)}")`;
@@ -48,3 +50,41 @@ export const FastInput = styled.input<{ error?: boolean }>`
   -webkit-animation-duration: 10ms;
   animation-duration: 10ms;
 `;
+
+const ValueInputWrapper = styled.div`
+  position: relative;
+  flex: 1;
+  min-width: 0;
+`;
+
+// lies over the warning icon, which is a background of the input
+const WarningIconArea = styled.span`
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 35px;
+  height: 100%;
+`;
+
+type FastValueInputProps = React.ComponentProps<typeof FastInput> & {
+  errorMessage: string | undefined;
+};
+
+/** The input stays mounted when the error changes, so it keeps the focus. */
+export const FastValueInput = ({
+  errorMessage,
+  ...props
+}: FastValueInputProps) => (
+  <ValueInputWrapper>
+    <FastInput
+      {...props}
+      error={!!errorMessage}
+      aria-invalid={!!errorMessage}
+    />
+    {errorMessage && (
+      <Tooltip title={errorMessage} enterTouchDelay={0}>
+        <WarningIconArea role="img" />
+      </Tooltip>
+    )}
+  </ValueInputWrapper>
+);

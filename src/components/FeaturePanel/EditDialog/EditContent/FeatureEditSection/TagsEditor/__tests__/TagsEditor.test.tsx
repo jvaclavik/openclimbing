@@ -55,11 +55,12 @@ describe('TagsEditor', () => {
 
     expect(screen.getByText(message)).toBeTruthy();
     const input = screen.getByDisplayValue('abc');
-    expect(input.title).toBe(message);
-    expect(screen.getByDisplayValue('6a').title).toBe('');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getAllByRole('img', { name: message })).toHaveLength(1);
 
     fireEvent.change(input, { target: { value: '12 m' } });
     expect(screen.queryByText(message)).toBeNull();
-    expect(screen.getByDisplayValue('12 m').title).toBe('');
+    expect(screen.queryByRole('img', { name: message })).toBeNull();
+    expect(screen.getByDisplayValue('12 m')).toBe(input); // keeps the focus
   });
 });

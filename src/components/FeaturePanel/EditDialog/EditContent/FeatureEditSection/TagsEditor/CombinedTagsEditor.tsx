@@ -6,7 +6,7 @@ import { t } from '../../../../../../services/intl';
 import type { ChangeProblem } from '../../../../../../services/recent-changes/types';
 import { getTagErrorMessage } from '../../../../../RecentChangesPanel/ProblemList';
 import { useMultiEdit } from '../../../context/useMultiEdit';
-import { FastInput } from './helpers';
+import { FastInput, FastValueInput } from './helpers';
 
 const useDraftKey = (currentKey: string) => {
   const [draft, setDraft] = useState(currentKey);
@@ -56,11 +56,11 @@ const TagValueInput = ({ tagKey, problems }: TagValueInputProps) => {
 
   return (
     <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-      <FastInput
+      <FastValueInput
         value={isMixed ? '' : (tags[tagKey] ?? '')}
         placeholder={isMixed ? t('editdialog.multiple_values') : undefined}
-        error={!!errorMessage}
-        title={errorMessage ?? mixedTitle}
+        errorMessage={errorMessage}
+        title={mixedTitle}
         autoCapitalize="none"
         maxLength={255}
         onChange={(event) => setTag(tagKey, event.target.value)}
