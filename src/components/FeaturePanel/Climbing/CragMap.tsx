@@ -19,6 +19,7 @@ import {
   getDifficulty,
   getDifficultyColor,
 } from '../../../services/tagging/climbing/routeGrade';
+import { UserLocationControl } from '../../Map/UserLocationControl';
 
 const Map = styled.div<{ $isVisible: boolean }>`
   visibility: ${({ $isVisible }) => ($isVisible ? 'visible' : 'hidden')};
@@ -153,15 +154,7 @@ const useInitMap = () => {
   );
 
   useEffect(() => {
-    const geolocation = new maplibregl.GeolocateControl({
-      positionOptions: {
-        enableHighAccuracy: true,
-      },
-      fitBoundsOptions: {
-        duration: 4000,
-      },
-      trackUserLocation: true,
-    });
+    const geolocation = new UserLocationControl();
 
     setIsMapLoaded(false);
     if (!containerRef.current) return undefined;

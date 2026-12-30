@@ -1,18 +1,31 @@
 import styled from '@emotion/styled';
-import React, { Ref, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'; // prettier-ignore
+import React, { createContext, Ref, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'; // prettier-ignore
 import { Puller } from '../FeaturePanel/helpers/Puller';
 import {
   animateToOffset,
   applyOffset,
   disableTransition,
-  findScroller,
+  findScrollers,
   getSnapOffsets,
   nextSnapOnPullerTap,
   pickSnap,
+  QUARTER_PEEK_PX,
   Snap,
   SnapOffsets,
 } from './drawerSnap';
 import { setDrawerSnap } from './mapChromeRegistry';
+
+/** Attribute for elements inside, which must not drag the sheet. */
+export const NO_SHEET_DRAG = 'data-no-sheet-drag';
+
+type DrawerContextType = {
+  /** Lowers the full sheet to a half and keeps the element in sight. */
+  uncoverMap: (element: HTMLElement) => void;
+};
+export const DrawerContext = createContext<DrawerContextType | null>(null);
+
+/** Sticky title and a bit of what is above the element */
+const UNCOVER_SCROLL_MARGIN = 110;
 
 const DRAG_THRESHOLD = 6;
 /** Toggled via classList (no React render) while the finger tracks the sheet. */
@@ -110,11 +123,16 @@ const resetScroll = (content: HTMLElement | null) => {
   if (content) content.scrollTop = 0;
 };
 
+const isScrolled = (scrollers: Element[]) =>
+  scrollers.some((el) => el.scrollTop > 0);
+
 type DragState = {
   startX: number;
   startY: number;
   offset: number;
-  scroller: HTMLElement | null;
+  scrollers: Element[];
+  /** Content was scrolled during this touch – it must not collapse the sheet. */
+  scrolled: boolean;
   /** Currently stealing the gesture to resize the sheet. */
   resizing: boolean;
   /** Sheet moved at least once – touchend should snap. */
@@ -128,7 +146,6 @@ type DragState = {
 
 type UseSheetGestureProps = {
   sheetRef: React.RefObject<HTMLDivElement>;
-  contentRef: React.RefObject<HTMLElement>;
   offsetsRef: React.MutableRefObject<SnapOffsets>;
   snapRef: React.MutableRefObject<Snap>;
   settleRef: React.MutableRefObject<(snap: Snap) => void>;
@@ -139,12 +156,11 @@ type UseSheetGestureProps = {
  * Google Maps-style sheet:
  * - on quarter/half, vertical gestures only resize the sheet (no content scroll)
  * - expanding into full continues into content scroll in the same gesture
- * - at full + scrolled to top, pulling down shrinks the sheet again
+ * - at full, a new pull starting at the scroll top shrinks the sheet again
  * Closing is only via the X button – dragging past quarter just snaps back.
  */
 const useSheetGesture = ({
   sheetRef,
-  contentRef,
   offsetsRef,
   snapRef,
   settleRef,
@@ -166,18 +182,20 @@ const useSheetGesture = ({
         drag.current = null;
         return;
       }
+      if ((e.target as Element).closest?.(`[${NO_SHEET_DRAG}]`)) {
+        drag.current = null; // it has its own dragging, eg. sorting of a list
+        return;
+      }
       const { clientX, clientY } = e.touches[0];
       const offsets = offsetsRef.current;
-      const content = contentRef.current;
-      const scroller =
-        content && content.contains(e.target as Node)
-          ? content
-          : findScroller(e.target, sheet);
+      const offset = offsets[snapRef.current];
+      const scrollers = findScrollers(e.target, sheet);
       drag.current = {
         startX: clientX,
         startY: clientY,
-        offset: offsets[snapRef.current],
-        scroller,
+        offset,
+        scrollers,
+        scrolled: offset === 0 && isScrolled(scrollers),
         resizing: false,
         didResize: false,
         axis: null,
@@ -215,12 +233,14 @@ const useSheetGesture = ({
         state.lastTime = e.timeStamp;
       }
 
-      const scroller = state.scroller;
-      const scrollTop = scroller?.scrollTop ?? 0;
+      if (state.offset === 0 && !state.scrolled) {
+        state.scrolled = isScrolled(state.scrollers);
+      }
 
-      // at half/quarter every vertical pan resizes; at full only when at top
+      // at half/quarter every vertical pan resizes; at full only a pull that
+      // had everything under the finger at the top the whole time
       const shouldResize =
-        state.offset > 0 || state.resizing || (dy > 0 && scrollTop <= 0);
+        state.offset > 0 || state.resizing || (dy > 0 && !state.scrolled);
       if (!shouldResize) return;
 
       if (e.cancelable) e.preventDefault();
@@ -242,9 +262,9 @@ const useSheetGesture = ({
       } else {
         state.offset = Math.min(next, offsets.quarter);
         applyOffset(sheet, state.offset);
-        if (scroller && scroller.scrollTop) {
-          scroller.scrollTop = 0;
-        }
+        state.scrollers.forEach((el) => {
+          if (el.scrollTop) el.scrollTop = 0;
+        });
       }
     };
 
@@ -271,7 +291,7 @@ const useSheetGesture = ({
       sheet.removeEventListener('touchend', onTouchEnd);
       sheet.removeEventListener('touchcancel', onTouchEnd);
     };
-  }, [sheetRef, contentRef, offsetsRef, snapRef, settleRef, draggingRef]);
+  }, [sheetRef, offsetsRef, snapRef, settleRef, draggingRef]);
 };
 
 type Props = {
@@ -282,6 +302,10 @@ type Props = {
   children: React.ReactNode;
   topOffset: number;
   className: string;
+  /** Visible height of the collapsed (quarter) sheet. */
+  peekHeight?: number;
+  /** Every new object moves the sheet there; the user can still drag it. */
+  snapRequest?: { snap: Snap };
   /** Initial snap – feature peek uses quarter; page panels use full. */
   defaultSnap?: Snap;
   scrollRef?: Ref<HTMLDivElement>;
@@ -297,12 +321,17 @@ export const Drawer = ({
   defaultSnap = 'quarter',
   scrollRef,
   overlay,
+  peekHeight = QUARTER_PEEK_PX,
+  snapRequest,
 }: Props) => {
   const sheetRef = useRef<HTMLDivElement>(null);
   const contentElRef = useRef<HTMLElement | null>(null);
   const draggingRef = useRef(false);
   const sheetHeight = useSheetHeight(sheetRef, draggingRef);
-  const offsets = useMemo(() => getSnapOffsets(sheetHeight), [sheetHeight]);
+  const offsets = useMemo(
+    () => getSnapOffsets(sheetHeight, peekHeight),
+    [sheetHeight, peekHeight],
+  );
 
   const [snap, setSnap] = useState<Snap>(defaultSnap);
   const settled = useRef(false);
@@ -313,9 +342,9 @@ export const Drawer = ({
   offsetsRef.current = offsets;
 
   useLayoutEffect(() => {
-    setDrawerSnap(snap);
+    setDrawerSnap(snap, peekHeight);
     return () => setDrawerSnap(null);
-  }, [snap]);
+  }, [snap, peekHeight]);
 
   const setContentRef = useCallback(
     (node: HTMLDivElement | null) => {
@@ -345,19 +374,41 @@ export const Drawer = ({
   }, [offsets, snap, sheetHeight]);
 
   const settle = useCallback((target: Snap) => {
+    if (contentElRef.current) contentElRef.current.style.paddingBottom = '';
     if (target !== 'full') {
       resetScroll(contentElRef.current);
     }
-    // position is applied by the layout effect when `snap` changes
+    // the layout effect only runs when `snap` changes – a short drag that
+    // returns to the same snap has to be animated back here
+    animateToOffset(sheetRef.current, offsetsRef.current[target]);
     setSnap(target);
   }, []);
+
+  const drawerContext = useMemo<DrawerContextType>(
+    () => ({
+      uncoverMap: (element) => {
+        const content = contentElRef.current;
+        if (!content || snapRef.current !== 'full') return;
+        const { top } = element.getBoundingClientRect();
+        const offset = top - content.getBoundingClientRect().top;
+        // room to scroll the end of the content above the edge of the screen
+        content.style.paddingBottom = `${offsetsRef.current.half}px`;
+        content.scrollTop += offset - UNCOVER_SCROLL_MARGIN;
+        setSnap('half');
+      },
+    }),
+    [],
+  );
 
   const settleRef = useRef(settle);
   settleRef.current = settle;
 
+  useEffect(() => {
+    if (snapRequest) settleRef.current(snapRequest.snap);
+  }, [snapRequest]);
+
   useSheetGesture({
     sheetRef,
-    contentRef: contentElRef,
     offsetsRef,
     snapRef,
     settleRef,
@@ -378,7 +429,9 @@ export const Drawer = ({
       <Puller onTap={onPullerTap} />
       {overlay != null && <Overlay>{overlay}</Overlay>}
       <Content ref={setContentRef} $lockScroll={snap !== 'full'}>
-        {children}
+        <DrawerContext.Provider value={drawerContext}>
+          {children}
+        </DrawerContext.Provider>
       </Content>
     </Sheet>
   );

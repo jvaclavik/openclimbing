@@ -64,6 +64,7 @@ import { useCurrentItem, useEditContext } from './context/EditContext';
 import { useHasCragRoutesMap } from './EditContent/FeatureEditSection/CragRoutesLocationEditor';
 import { useNeedsNodeLocation } from './EditContent/FeatureEditSection/LocationEditor/LocationEditor';
 import { useDraggableFeatureMarker } from './EditContent/FeatureEditSection/LocationEditor/useDraggableMarker';
+import { UserLocationControl } from '../../Map/UserLocationControl';
 
 // BFS the (recursively loaded) member tree for the feature with this shortId and
 // return its map position — used to centre the map on the active route even when
@@ -291,13 +292,7 @@ const useEditDialogMapInstance = () => {
         visualizePitch: true,
       }),
     );
-    createdMap.addControl(
-      new maplibregl.GeolocateControl({
-        positionOptions: { enableHighAccuracy: true },
-        fitBoundsOptions: { duration: 4000 },
-        trackUserLocation: true,
-      }),
-    );
+    createdMap.addControl(new UserLocationControl());
     mapRef.current = createdMap;
     const handleLoad = () => {
       setIsMapLoaded(true);

@@ -2,7 +2,7 @@ import React from 'react';
 import { Alert, Box, CircularProgress } from '@mui/material';
 import { t } from '../../services/intl';
 import { ClosePanelButton } from '../utils/ClosePanelButton';
-import { PanelScrollbars, PanelSidePadding } from '../utils/PanelHelpers';
+import { PanelSidePadding } from '../utils/PanelHelpers';
 import { UserProfileHero } from './UserProfileHero';
 import { UserProfilePerformanceSection } from './UserProfilePerformanceSection';
 import { FetchedClimbingTick } from '../../services/my-ticks/getMyTicks';
@@ -60,7 +60,7 @@ export const UserProfileTicksScrollContent = ({
   rawTicks,
   onClose,
 }: Props) => (
-  <PanelScrollbars>
+  <>
     <ClosePanelButton right onClick={onClose} />
     <UserProfileHero
       titleName={titleName}
@@ -92,5 +92,5 @@ export const UserProfileTicksScrollContent = ({
     ) : null}
 
     <UserProfileFetchStateMessages own={own} state={state} />
-  </PanelScrollbars>
+  </>
 );

@@ -1,8 +1,7 @@
 import styled from '@emotion/styled';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import Router from 'next/router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQuery } from 'react-query';
 import { getLabel, getTypeLabel, hasName } from '../../../helpers/featureLabel';
 import { getPoiClass } from '../../../services/getPoiClass';
@@ -19,12 +18,14 @@ import {
 } from '../../../services/osm/fetchMissingMemberFeatures';
 import { Feature } from '../../../services/types';
 import { isClimbingCragOrArea, isClimbingRelatedPlace } from '../../../utils';
-import { isModifiedClick, useMobileMode } from '../../helpers';
+import { isModifiedClick } from '../../helpers';
 import { useFeatureContext } from '../../utils/FeatureContext';
 import { Maki } from '../../utils/icons/Maki';
 import { PanelSidePadding } from '../../utils/PanelHelpers';
 import { tint } from '../../utils/panelUi';
+import { Chevron, IconTile } from './IconTile';
 import { PanelLabel } from './PanelLabel';
+import { usePlaceHighlight } from './usePlaceHighlight';
 
 // parking first – it is what people look for before they set off
 const ROLE_ORDER = ['parking'];
@@ -91,14 +92,14 @@ const groupUnnamed = (places: Feature[]): Item[] => {
 };
 
 const Card = styled.ul`
-  margin: 8px 0 0;
+  margin: 8px 0 24px;
   padding: 4px;
   list-style: none;
   border-radius: 12px;
   background-color: ${({ theme }) => tint(theme, 0.04)};
 `;
 
-const Row = styled.a`
+const Row = styled.a<{ $isHighlighted?: boolean }>`
   display: flex;
   align-items: center;
   gap: 12px;
@@ -106,6 +107,8 @@ const Row = styled.a`
   padding: 8px;
   border-radius: 8px;
   color: ${({ theme }) => theme.palette.text.primary} !important;
+  background-color: ${({ theme, $isHighlighted }) =>
+    $isHighlighted ? tint(theme, 0.08) : 'transparent'};
   text-align: left;
   text-decoration: none !important;
   cursor: pointer;
@@ -124,19 +127,7 @@ const Row = styled.a`
 
 const RowButton = styled(Row.withComponent('button'))`
   border: 0;
-  background-color: transparent;
   font: inherit;
-`;
-
-const IconTile = styled.span<{ $small?: boolean }>`
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: ${({ $small }) => ($small ? 28 : 36)}px;
-  height: ${({ $small }) => ($small ? 28 : 36)}px;
-  border-radius: 10px;
-  background-color: ${({ theme }) => tint(theme, 0.06)};
 `;
 
 const Texts = styled.span`
@@ -158,15 +149,6 @@ const Type = styled.span`
   color: ${({ theme }) => theme.palette.text.secondary};
   font-size: 12px;
   line-height: 1.3;
-`;
-
-const Chevron = styled(ChevronRightIcon)`
-  flex: none;
-  font-size: 20px;
-  color: ${({ theme }) => theme.palette.text.secondary};
-  transition:
-    transform 0.15s ease,
-    color 0.15s ease;
 `;
 
 const ExpandIcon = styled(ExpandMoreIcon, {
@@ -208,8 +190,9 @@ const RelatedPlace = ({
   label?: string;
   small?: boolean;
 }) => {
-  const mobileMode = useMobileMode();
   const { setPreview, feature: parent } = useFeatureContext();
+  const { isHighlighted, ...highlightProps } =
+    usePlaceHighlight<HTMLAnchorElement>([feature]);
   const osmId = feature.osmMeta;
   const typeLabel = getTypeLabel(feature);
   // the place panel shows a back chip to this area/crag
@@ -233,10 +216,8 @@ const RelatedPlace = ({
       <Row
         href={href}
         onClick={handleClick}
-        onMouseEnter={
-          mobileMode ? undefined : () => feature.center && setPreview(feature)
-        }
-        onMouseLeave={() => setPreview(null)}
+        $isHighlighted={isHighlighted}
+        {...highlightProps}
       >
         <PlaceIcon place={feature} small={small} />
         <Texts>
@@ -254,6 +235,8 @@ const RelatedPlace = ({
 const UnnamedGroup = ({ group }: { group: Group }) => {
   const [open, setOpen] = useState(false);
   const { typeLabel, places } = group;
+  const { isHighlighted, ...highlightProps } =
+    usePlaceHighlight<HTMLButtonElement>(places);
 
   return (
     <li>
@@ -261,6 +244,8 @@ const UnnamedGroup = ({ group }: { group: Group }) => {
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
+        $isHighlighted={isHighlighted}
+        {...highlightProps}
       >
         <PlaceIcon place={places[0]} />
         <Texts>
@@ -290,8 +275,13 @@ const UnnamedGroup = ({ group }: { group: Group }) => {
 };
 
 export const RelatedPlaces = () => {
-  const { feature } = useFeatureContext();
+  const { feature, setPreview } = useFeatureContext();
   const places = useRelatedPlaces(feature);
+
+  // a highlight made by a long press would stay there forever
+  const shortId = getShortId(feature.osmMeta);
+  useEffect(() => () => setPreview(null), [shortId, setPreview]);
+
   if (!places.length) {
     return null;
   }

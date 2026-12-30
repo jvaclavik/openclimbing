@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import Router from 'next/router';
 import { isBrowser } from '../../helpers';
 import { Setter } from '../../../types';
+import { hasLoginDraft } from '../../../services/osm/auth/loginDrafts';
 import { consumeEditDialogResume } from '../../../services/wikimedia/auth/oauthFlow';
 
 type Tag = string;
@@ -24,9 +25,10 @@ export const EditDialogProvider = ({ children }) => {
   const [opened, setOpened] = useState<boolean | Tag>(initialState);
   const [redirectOnClose, setRedirectOnClose] = useState<string | undefined>();
 
-  // Standalone PWA: restore Edit after OAuth redirect / photo-picker process kill
+  // Restore Edit after OSM login, or (standalone PWA) after Wikimedia OAuth
+  // redirect / photo-picker process kill
   useEffect(() => {
-    if (consumeEditDialogResume()) {
+    if (consumeEditDialogResume() || hasLoginDraft('editDialog')) {
       setOpened(true);
     }
   }, []);

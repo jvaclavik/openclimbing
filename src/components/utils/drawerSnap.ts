@@ -4,7 +4,7 @@ export type SnapOffsets = Record<Snap, number>;
 
 const SNAPS: Snap[] = ['full', 'half', 'quarter'];
 
-const HALF_RATIO = 0.5;
+export const HALF_RATIO = 0.5;
 /** Collapsed peek: puller + feature title row (not a % of the sheet). */
 export const QUARTER_PEEK_PX = 62;
 
@@ -14,10 +14,13 @@ export const DRAWER_MOTION = '260ms cubic-bezier(0.22, 1, 0.36, 1)';
 export const DRAWER_TRANSITION = `transform ${DRAWER_MOTION}`;
 
 /** How far the sheet is pushed down in each position (0 = full height). */
-export const getSnapOffsets = (sheetHeight: number): SnapOffsets => ({
+export const getSnapOffsets = (
+  sheetHeight: number,
+  peekHeight = QUARTER_PEEK_PX,
+): SnapOffsets => ({
   full: 0,
   half: Math.round(sheetHeight * (1 - HALF_RATIO)),
-  quarter: Math.max(0, sheetHeight - QUARTER_PEEK_PX),
+  quarter: Math.max(0, sheetHeight - peekHeight),
 });
 
 /** Tap on the puller: expand one step, or collapse full → half. */
@@ -71,18 +74,28 @@ export const animateToOffset = (sheet: HTMLElement | null, offset: number) => {
   applyOffset(sheet, offset);
 };
 
-/** The scrollable element under the finger, if any. */
-export const findScroller = (target: EventTarget | null, root: HTMLElement) => {
-  let element = target instanceof HTMLElement ? target : null;
+/**
+ * All vertically scrollable elements under the finger, innermost first. Every
+ * one matters – any of them may be what the native scroll is moving.
+ */
+export const findScrollers = (
+  target: EventTarget | null,
+  root: HTMLElement,
+): Element[] => {
+  const scrollers: Element[] = [];
+  // Element, not HTMLElement – the finger may land on an SVG icon or chart
+  let element = target instanceof Element ? target : null;
 
-  while (element && element !== root.parentElement) {
-    const { overflowY } = getComputedStyle(element);
-    const scrollable = overflowY === 'auto' || overflowY === 'scroll';
-    if (scrollable && element.scrollHeight > element.clientHeight) {
-      return element;
+  while (element && root.contains(element)) {
+    // cheap size check first, getComputedStyle only for real candidates
+    if (element.scrollHeight > element.clientHeight) {
+      const { overflowY } = getComputedStyle(element);
+      if (overflowY === 'auto' || overflowY === 'scroll') {
+        scrollers.push(element);
+      }
     }
     element = element.parentElement;
   }
 
-  return null;
+  return scrollers;
 };

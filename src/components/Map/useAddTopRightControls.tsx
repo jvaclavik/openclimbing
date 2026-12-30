@@ -3,6 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import { getGlobalMap } from '../../services/mapStorage';
 import { t } from '../../services/intl';
 import { isMobileDevice } from '../helpers';
+import { UserLocationControl } from './UserLocationControl';
 
 const navigation = {
   mobile: new maplibregl.NavigationControl({
@@ -30,15 +31,7 @@ const updateCompassFactory = (map: any, mobileMode: boolean) => () => {
   }
 };
 
-const geolocation = new maplibregl.GeolocateControl({
-  positionOptions: {
-    enableHighAccuracy: true,
-  },
-  fitBoundsOptions: {
-    duration: 4000,
-  },
-  trackUserLocation: true,
-});
+const geolocation = new UserLocationControl();
 
 export const useAddTopRightControls = (map: any, mobileMode: boolean) => {
   useEffect(() => {

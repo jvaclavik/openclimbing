@@ -1,9 +1,11 @@
 import * as Sentry from '@sentry/nextjs';
+import { hasOsmToken } from '../../../services/osm/auth/user';
 import { saveChanges } from '../../../services/osm/auth/osmApiAuth';
 import { Feature, FeatureTags, OsmId } from '../../../services/types';
 import { Setter } from '../../../types';
 import { getErrorMessage } from '../../../utils';
 import { useFeatureContext } from '../../utils/FeatureContext';
+import { useOsmAuthContext } from '../../utils/OsmAuthContext';
 import { useSnackbar } from '../../utils/SnackbarContext';
 import { fetchFreshItem } from '../EditDialog/context/itemsHelpers';
 import { DataItem } from '../EditDialog/context/types';
@@ -146,6 +148,7 @@ export const useSaveCragFactory = (setIsEditMode: Setter<boolean>) => {
   const { feature: crag, reloadFeature } = useFeatureContext();
   const { routes, photoPaths, protectionPointsByPhoto } = useClimbingContext();
   const { showToast } = useSnackbar();
+  const { loggedIn, handleLogin } = useOsmAuthContext();
 
   return async () => {
     const updates = [
@@ -155,6 +158,11 @@ export const useSaveCragFactory = (setIsEditMode: Setter<boolean>) => {
 
     if (updates.length === 0) {
       showToast('No changes found.', 'warning');
+      return;
+    }
+
+    if (!loggedIn || !hasOsmToken()) {
+      handleLogin(); // leaves the page, the drawing is restored by useClimbingLoginDraft()
       return;
     }
 

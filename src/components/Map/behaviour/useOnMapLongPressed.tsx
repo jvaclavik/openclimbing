@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { isMobileDevice } from '../../helpers';
+import type { MapClickOverrideRef } from '../../utils/MapStateContext';
 import { createCoordsFeature, pushFeatureToRouter } from './utils';
 
 // https://stackoverflow.com/questions/43459539/mapbox-gl-js-long-tap-press
@@ -42,7 +43,11 @@ const emulatedLongPressListeners = (map, eventHandler) => {
   };
 };
 
-export const useOnMapLongPressed = (map, setFeature) => {
+export const useOnMapLongPressed = (
+  map,
+  setFeature,
+  mapClickOverrideRef: MapClickOverrideRef,
+) => {
   useEffect(() => {
     if (!map) {
       return undefined;
@@ -53,6 +58,7 @@ export const useOnMapLongPressed = (map, setFeature) => {
     }
 
     const showCoords = ({ point }) => {
+      if (mapClickOverrideRef.current) return; // eg. do not leave the directions
       const coords = map.unproject(point).toArray();
       const coordsFeature = createCoordsFeature(coords, map);
       setFeature(coordsFeature);
@@ -60,5 +66,5 @@ export const useOnMapLongPressed = (map, setFeature) => {
     };
 
     return emulatedLongPressListeners(map, showCoords);
-  }, [map, setFeature]);
+  }, [map, setFeature, mapClickOverrideRef]);
 };

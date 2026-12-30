@@ -20,6 +20,7 @@ import { useFeatureContext } from '../../../../../utils/FeatureContext';
 import { useWikimediaCommonsAuthContext } from '../../../../../utils/WikimediaCommonsAuthContext';
 import { UploadDialogAuthBar } from './UploadDialogAuthBar';
 import { UploadDialogForm } from './UploadDialogForm';
+import { UploadPhotoStrip } from './UploadPhotoStrip';
 import { useUploadDialogState } from './useUploadDialogState';
 
 type Props = {
@@ -99,7 +100,11 @@ const UploadActionsProgress: React.FC<{
         pl: 1,
       }}
     >
-      <CircularProgress size={20} />
+      <CircularProgress
+        size={20}
+        variant={percent === undefined ? 'indeterminate' : 'determinate'}
+        value={percent}
+      />
       <Typography
         variant="body2"
         sx={{
@@ -250,7 +255,9 @@ export const UploadPhotoDialog: React.FC<Props> = ({
     errorMessage,
     skippedFilesCount,
     skippedFilesMessage,
+    batchItems,
     batchTotal,
+    isAddingPhotos,
     isBatchValid,
     successfulUploads,
     batchPosition,
@@ -258,6 +265,8 @@ export const UploadPhotoDialog: React.FC<Props> = ({
     canGoNext,
     handlePreviousPhoto,
     handleNextPhoto,
+    handleSelectPhoto,
+    handleMovePhoto,
     handleFilesChosen,
     handleUpload,
   } = state;
@@ -313,6 +322,18 @@ export const UploadPhotoDialog: React.FC<Props> = ({
                 })}
               </Typography>
             ))}
+          {(stage === 'review' || stage === 'uploading') && (
+            <UploadPhotoStrip
+              photos={batchItems}
+              currentIndex={batchPosition - 1}
+              uploadedCount={successfulUploads}
+              disabled={uploading}
+              isAdding={isAddingPhotos}
+              onSelect={handleSelectPhoto}
+              onMove={handleMovePhoto}
+              onAddFiles={handleFilesChosen}
+            />
+          )}
           {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
           {(stage !== 'choose-file' || successfulUploads > 0) &&
             skippedFilesCount > 0 &&
@@ -355,7 +376,6 @@ export const UploadPhotoDialog: React.FC<Props> = ({
               license={license}
               setLicense={setLicense}
               uploading={uploading}
-              progress={progress}
             />
           )}
           {stage === 'success' && (
@@ -376,7 +396,11 @@ export const UploadPhotoDialog: React.FC<Props> = ({
           stage={stage}
           uploading={uploading}
           uploadDisabled={
-            stage !== 'review' || !isBatchValid || !prepared || authLoading
+            stage !== 'review' ||
+            !isBatchValid ||
+            !prepared ||
+            authLoading ||
+            isAddingPhotos
           }
           uploadLabel={t(
             batchTotal > 1 ? 'uploaddialog.upload_all' : 'uploaddialog.upload',

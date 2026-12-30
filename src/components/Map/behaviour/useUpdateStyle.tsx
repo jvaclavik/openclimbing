@@ -5,8 +5,6 @@ import cloneDeep from 'lodash/cloneDeep';
 import type { StyleSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { createMapEffectHook } from '../../helpers';
 import { basicStyle } from '../styles/basicStyle';
-import { outdoorStyle } from '../styles/outdoorStyle';
-import { outdoorFadedStyle } from '../styles/outdoorFadedStyle';
 import { touristStyle } from '../styles/touristStyle';
 import { osmappLayers } from '../../LayerSwitcher/osmappLayers';
 import { getRasterStyle } from '../styles/rasterStyle';
@@ -37,6 +35,10 @@ import {
   addWorldOutlines,
   setUpWorldOutlinesVisibility,
 } from '../styles/layers/worldOutlinesLayer';
+import {
+  addLoadingGrid,
+  setUpLoadingGrid,
+} from '../styles/layers/loadingGridLayer';
 import { shouldKeepTerrain3d, TERRAIN_3D } from './useToggleTerrainControl';
 
 const ofrBasicStyle = {
@@ -60,12 +62,6 @@ const getBaseStyle = (key: string, currentTheme: Theme): StyleSpecification => {
   }
   if (key === 'makinaAfrica') {
     return makinaAfricaStyle;
-  }
-  if (key === 'outdoor') {
-    return outdoorStyle;
-  }
-  if (key === 'outdoorFaded') {
-    return outdoorFadedStyle;
   }
   if (key === 'tourist') {
     return touristStyle;
@@ -190,6 +186,7 @@ export const useUpdateStyle = createMapEffectHook(
 
     const style = cloneDeep(getBaseStyle(key, currentTheme));
     addWorldOutlines(style);
+    addLoadingGrid(style);
     addOverlaysToStyle(map, style, overlays, currentTheme);
 
     // `natural=rock` is loaded from Overpass and only shown on the tourist map
@@ -210,6 +207,7 @@ export const useUpdateStyle = createMapEffectHook(
 
     map.setStyle(style, { diff: mapLoaded });
     setUpWorldOutlinesVisibility(map);
+    setUpLoadingGrid(map);
 
     if (keepTerrain) {
       map.setMaxPitch(85);

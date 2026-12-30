@@ -7,6 +7,11 @@ export const getNewId = () => {
   return nextId;
 };
 
+/** Keeps new ids unique next to the ones restored from a stored draft. */
+export const reserveNewIds = (usedIds: number[]) => {
+  nextId = Math.min(nextId, ...usedIds);
+};
+
 export const getCoordsFeature = ([lon, lat]: LonLatRounded): Feature => {
   const center = [lon, lat].map(parseFloat) as LonLat;
   return {

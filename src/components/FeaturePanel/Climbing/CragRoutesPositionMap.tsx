@@ -40,6 +40,7 @@ import {
 import { useFeatureContext } from '../../utils/FeatureContext';
 import { getShortId } from '../../../services/helpers';
 import { Feature, LonLat } from '../../../services/types';
+import { UserLocationControl } from '../../Map/UserLocationControl';
 
 // BFS the (recursively loaded) member tree for the feature with this shortId and
 // return its map position — used to centre the map on the active route even when
@@ -202,13 +203,7 @@ const CragRoutesPositionMap = () => {
     });
 
     map.scrollZoom.setWheelZoomRate(1 / 200);
-    map.addControl(
-      new maplibregl.GeolocateControl({
-        positionOptions: { enableHighAccuracy: true },
-        fitBoundsOptions: { duration: 4000 },
-        trackUserLocation: true,
-      }),
-    );
+    map.addControl(new UserLocationControl());
     mapRef.current = map;
 
     const handleLoad = () => {

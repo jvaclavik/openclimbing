@@ -569,3 +569,120 @@ describe('useUploadDialogState multi-file batches', () => {
     expect(onUploaded).toHaveBeenCalledWith('File:first.jpg');
   });
 });
+
+describe('useUploadDialogState adding and reordering photos', () => {
+  const names = (result: {
+    current: ReturnType<typeof useUploadDialogState>;
+  }) => result.current.batchItems.map((item) => item.prepared.file.name);
+
+  const renderWithDrops = (initialFiles: File[]) =>
+    renderHook(
+      ({ files }) =>
+        useUploadDialogState({
+          open: true,
+          feature,
+          onUploaded: jest.fn(),
+          initialFiles: files,
+        }),
+      { initialProps: { files: initialFiles } },
+    );
+
+  it('appends dropped files and keeps the edits and the current photo', async () => {
+    const { result, rerender } = renderWithDrops([
+      imageFile('a.jpg'),
+      imageFile('b.jpg'),
+    ]);
+    await waitFor(() => expect(result.current.stage).toBe('review'));
+    act(() => result.current.handleNextPhoto());
+    act(() => result.current.setDescription('edited'));
+
+    rerender({ files: [imageFile('c.jpg')] });
+    expect(result.current.stage).toBe('review');
+    expect(result.current.isAddingPhotos).toBe(true);
+    await waitFor(() => expect(result.current.isAddingPhotos).toBe(false));
+
+    expect(names(result)).toEqual(['a.jpg', 'b.jpg', 'c.jpg']);
+    expect(result.current.batchPosition).toBe(2);
+    expect(result.current.description).toBe('edited');
+  });
+
+  it('keeps both groups when files are dropped during preparation', async () => {
+    const { result, rerender } = renderWithDrops([imageFile('a.jpg')]);
+    rerender({ files: [imageFile('b.jpg')] });
+    await waitFor(() => expect(result.current.isAddingPhotos).toBe(false));
+    expect(names(result)).toEqual(['a.jpg', 'b.jpg']);
+  });
+
+  it('returns to review for photos added during the upload', async () => {
+    let finishUpload: (value: { fileTagValue: string }) => void = () => {};
+    uploadPhotoToCommonsMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishUpload = resolve;
+        }),
+    );
+    const { result } = renderState();
+    await act(async () => {
+      await result.current.handleFilesChosen([imageFile('a.jpg')]);
+    });
+    act(() => {
+      void result.current.handleUpload();
+    });
+    await act(async () => {
+      await result.current.handleFilesChosen([imageFile('b.jpg')]);
+    });
+    expect(result.current.stage).toBe('uploading');
+
+    await act(async () => finishUpload({ fileTagValue: 'File:a.jpg' }));
+    expect(result.current.stage).toBe('review');
+    expect(result.current.batchPosition).toBe(2);
+    expect(uploadPhotoToCommonsMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await result.current.handleUpload();
+    });
+    expect(result.current.stage).toBe('success');
+    expect(uploadPhotoToCommonsMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('uploads in the changed order and keeps showing the same photo', async () => {
+    const { result } = renderState();
+    await act(async () => {
+      await result.current.handleFilesChosen(
+        ['a.jpg', 'b.jpg', 'c.jpg'].map(imageFile),
+      );
+    });
+
+    act(() => result.current.handleMovePhoto(2, 0));
+    expect(names(result)).toEqual(['c.jpg', 'a.jpg', 'b.jpg']);
+    expect(result.current.filenameStem).toBe('a');
+    expect(result.current.batchPosition).toBe(2);
+
+    await act(async () => {
+      await result.current.handleUpload();
+    });
+    expect(
+      uploadPhotoToCommonsMock.mock.calls.map(([args]) => args.filenameStem),
+    ).toEqual(['c', 'a', 'b']);
+  });
+
+  it('does not move already uploaded photos', async () => {
+    const { result } = renderState();
+    uploadPhotoToCommonsMock
+      .mockResolvedValueOnce({ fileTagValue: 'File:a.jpg' })
+      .mockRejectedValueOnce(new Error('network down'));
+    await act(async () => {
+      await result.current.handleFilesChosen(
+        ['a.jpg', 'b.jpg', 'c.jpg'].map(imageFile),
+      );
+    });
+    await act(async () => {
+      await result.current.handleUpload();
+    });
+
+    act(() => result.current.handleMovePhoto(2, 0));
+    expect(names(result)).toEqual(['a.jpg', 'b.jpg', 'c.jpg']);
+    act(() => result.current.handleMovePhoto(2, 1));
+    expect(names(result)).toEqual(['a.jpg', 'c.jpg', 'b.jpg']);
+  });
+});

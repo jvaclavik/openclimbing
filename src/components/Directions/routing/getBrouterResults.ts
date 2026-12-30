@@ -1,4 +1,4 @@
-import { PointsTooFarError, Profile, RoutingResult } from './types';
+import { PointsTooFarError, Profile, RouterResponse } from './types';
 import { LonLat } from '../../../services/types';
 import { fetchJson } from '../../../services/fetch';
 import { getBbox } from '../../../services/getCenter';
@@ -13,7 +13,7 @@ export const brouterProfiles: Record<Profile, string> = {
 export const getBrouterResults = async (
   mode: Profile,
   points: LonLat[],
-): Promise<RoutingResult> => {
+): Promise<RouterResponse> => {
   const profile = brouterProfiles[mode];
   const from = points[0].join(',');
   const to = points[1].join(',');

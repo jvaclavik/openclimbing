@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title>OpenClimbing auth popup</title>
+    <title>OpenClimbing – OpenStreetMap login</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
   </head>
   <body>
     <div id="noredirect">
-      <h1>OpenClimbing auth popup</h1>
+      <h1>OpenClimbing – OpenStreetMap login</h1>
       <p>
-        [en] If this popup doesn't close automatically, it is probably an error.
+        [en] If this page doesn't continue automatically, it is probably an error.
         Please, let us know at
         <a href="https://github.com/jvaclavik/openclimbing/issues">the issue tracker</a>.
       </p>
 
       <p>
-        [cs] Pokud se toto okno automaticky nezavře, pravděpodobně došlo k chybě.
+        [cs] Pokud se tato stránka automaticky neposune dál, pravděpodobně došlo k chybě.
         Prosím, dejte nám vědět
         <a href="https://github.com/jvaclavik/openclimbing/issues">zde</a>.
       </p>
@@ -28,9 +28,13 @@
         document.getElementById('noredirect').style.display = 'block';
       }, 10000);
 
-      if (new URLSearchParams(location.search).has("code")) {
-        new BroadcastChannel("osm-api-auth-complete").postMessage(location.href);
-        window.close();
+      // The app finishes the login, see src/services/osm/auth/loginRedirect.ts
+      const params = new URLSearchParams(location.search);
+      if (params.has('code') || params.has('error')) {
+        localStorage.setItem('osmOAuthCallbackUrl', location.href);
+        const returnUrl = localStorage.getItem('osmOAuthReturnUrl') || '/';
+        localStorage.removeItem('osmOAuthReturnUrl');
+        location.replace(returnUrl);
       }
     </script>
   </body>

@@ -139,6 +139,28 @@ const FeedSkeleton = () => (
   </Stack>
 );
 
+type LoadMoreProps = {
+  isError: boolean;
+  onRetry: () => void;
+};
+
+// Pages load automatically on scroll. Only after a failure (all retries used)
+// it waits for the user, otherwise it would keep requesting in a loop.
+const LoadMore = ({ isError, onRetry }: LoadMoreProps) => (
+  <Stack spacing={1} sx={{ alignItems: 'center', py: 3 }}>
+    {isError ? (
+      <>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          {t('recent_changes.load_error')}
+        </Typography>
+        <Button onClick={onRetry}>{t('recent_changes.load_more')}</Button>
+      </>
+    ) : (
+      <CircularProgress size={24} color="secondary" />
+    )}
+  </Stack>
+);
+
 const RecentChangesBody = () => {
   const { settings, update, resetFilters } = useRecentChangesSettings();
   const queryString = useFeedQueryString(settings);
@@ -155,11 +177,10 @@ const RecentChangesBody = () => {
   useEffect(() => () => setPreview(null), [setPreview]);
 
   const days = useMemo(() => groupChanges(feed.changes), [feed.changes]);
+  const loadMore = () => feed.fetchNextPage({ cancelRefetch: false });
   const sentinelRef = useInfiniteScroll(
-    () => {
-      if (feed.hasNextPage && !feed.isFetchingNextPage) feed.fetchNextPage();
-    },
-    Boolean(feed.hasNextPage) && !feed.isFetchingNextPage,
+    loadMore,
+    Boolean(feed.hasNextPage) && !feed.isFetching && !feed.isError,
     feed.data?.pages.length ?? 0,
   );
 
@@ -337,17 +358,11 @@ const RecentChangesBody = () => {
         ))}
 
         <Box ref={sentinelRef} sx={{ height: 1 }} />
-        {feed.isFetchingNextPage && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
-            <CircularProgress size={24} color="secondary" />
-          </Box>
-        )}
-        {feed.hasNextPage && !feed.isFetchingNextPage && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
-            <Button onClick={() => feed.fetchNextPage()}>
-              {t('recent_changes.load_more')}
-            </Button>
-          </Box>
+        {feed.hasNextPage && (
+          <LoadMore
+            isError={feed.isError && !feed.isFetching}
+            onRetry={loadMore}
+          />
         )}
         {feed.data && !feed.hasNextPage && feed.changes.length > 0 && (
           <Typography

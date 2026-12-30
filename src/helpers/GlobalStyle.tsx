@@ -91,6 +91,12 @@ const globalStyle = (theme: Theme) => css`
     -webkit-user-select: text;
     -webkit-touch-callout: default;
   }
+  // a large circle of an inaccurate location would block what is below it, eg.
+  // dragging of the route points
+  .maplibregl-user-location-dot,
+  .maplibregl-user-location-accuracy-circle {
+    pointer-events: none;
+  }
   .maplibregl-ctrl-bottom-right {
     bottom: 50px !important;
   }

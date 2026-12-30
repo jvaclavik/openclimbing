@@ -3,6 +3,7 @@ import { useOsmAuthContext } from '../../utils/OsmAuthContext';
 import { useEditDialogFeature } from './utils';
 import { useEditContext } from './context/EditContext';
 import { t } from '../../../services/intl';
+import { hasOsmToken } from '../../../services/osm/auth/user';
 import { saveChanges } from '../../../services/osm/auth/osmApiAuth';
 import { getErrorMessage } from '../../../utils';
 import { useSnackbar } from '../../utils/SnackbarContext';
@@ -28,8 +29,9 @@ export const useGetHandleSave = () => {
         return;
       }
 
-      if (!loggedIn) {
+      if (!loggedIn || !hasOsmToken()) {
         try {
+          // usually leaves the page, the edits are restored by useEditLoginDraft()
           await handleLoginAsync();
         } catch {
           showToast(t('editdialog.login_required'), 'warning');

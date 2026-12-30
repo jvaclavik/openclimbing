@@ -4,6 +4,7 @@ import styled from '@emotion/styled';
 import { isMobileModeVanilla } from '../../helpers';
 import { getFeaturePanelWidth } from '../../utils/featurePanelWidth';
 import { useFeatureContext } from '../../utils/FeatureContext';
+import { getPreviewFeatures } from '../../utils/preview';
 import { useRouter } from 'next/router';
 import { useEffect } from 'react';
 
@@ -129,13 +130,18 @@ const setArrowPosition = (
   }
 };
 
-let previewMarker: maplibregl.Marker;
+let previewMarkers: maplibregl.Marker[] = [];
+
+const removeMarkers = () => {
+  previewMarkers.forEach((marker) => marker.remove());
+  previewMarkers = [];
+};
 
 export const updateArrowFactory = (map: Map, isPanelOpen: boolean) => () => {
   const arrow = document.getElementById('preview-arrow');
   if (!arrow) return;
 
-  if (!previewMarker || (isMobileModeVanilla() && isPanelOpen)) {
+  if (!previewMarkers.length || (isMobileModeVanilla() && isPanelOpen)) {
     arrow.style.display = 'none';
     return;
   }
@@ -145,12 +151,14 @@ export const updateArrowFactory = (map: Map, isPanelOpen: boolean) => () => {
   const canvas = map.getCanvas();
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
-  const marker = map.project(previewMarker.getLngLat());
+  const points = previewMarkers.map((marker) =>
+    map.project(marker.getLngLat()),
+  );
 
-  if (isInsideBounds(marker, leftOffset, w, h)) {
+  if (points.some((point) => isInsideBounds(point, leftOffset, w, h))) {
     arrow.style.display = 'none';
   } else {
-    setArrowPosition(leftOffset, w, h, marker);
+    setArrowPosition(leftOffset, w, h, points[0]);
   }
 };
 
@@ -164,13 +172,15 @@ export const usePreviewMarker = (map: Map) => {
 
   useEffect(() => {
     if (!map) return;
-    previewMarker?.remove();
-    previewMarker = undefined;
+    removeMarkers();
 
-    if (preview?.center) {
-      previewMarker = new maplibregl.Marker(PREVIEW_MARKER)
-        .setLngLat(preview.center)
-        .addTo(map);
+    const centers = getPreviewFeatures(preview)
+      .map(({ center }) => center)
+      .filter(Boolean);
+    if (centers.length) {
+      previewMarkers = centers.map((center) =>
+        new maplibregl.Marker(PREVIEW_MARKER).setLngLat(center).addTo(map),
+      );
 
       const updateArrow = updateArrowFactory(map, panelOpen);
       map.on('move', updateArrow);
@@ -178,13 +188,12 @@ export const usePreviewMarker = (map: Map) => {
 
       return () => {
         map.off('move', updateArrow);
-        previewMarker?.remove();
-        previewMarker = undefined;
+        removeMarkers();
         const arrow = document.getElementById('preview-arrow');
         if (arrow) {
           arrow.style.display = 'none';
         }
       };
     }
-  }, [map, panelOpen, preview?.center]);
+  }, [map, panelOpen, preview]);
 };

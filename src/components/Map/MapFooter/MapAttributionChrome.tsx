@@ -1,9 +1,8 @@
 import styled from '@emotion/styled';
 import React from 'react';
 import { useMobileMode } from '../../helpers';
-import { QUARTER_PEEK_PX } from '../../utils/drawerSnap';
 import { useFeaturePanelWidth } from '../../utils/featurePanelWidth';
-import { useMapChrome } from '../../utils/mapChromeRegistry';
+import { MAP_CREDITS_CLASS, useMapChrome } from '../../utils/mapChromeRegistry';
 import { usePanelShown } from '../../utils/usePanelShown';
 
 const INSET = 2;
@@ -29,14 +28,14 @@ export const MapAttributionChrome = ({
 }) => {
   const isMobile = useMobileMode();
   const panelShown = usePanelShown();
-  const { drawerPeek } = useMapChrome();
+  const { drawerPeek, drawerPeekHeight } = useMapChrome();
   const featurePanelWidth = useFeaturePanelWidth();
 
   const x = !isMobile && panelShown ? featurePanelWidth : 0;
-  const y = drawerPeek ? QUARTER_PEEK_PX : 0;
+  const y = drawerPeek ? drawerPeekHeight : 0;
 
   return (
-    <Container $x={x} $y={y}>
+    <Container className={MAP_CREDITS_CLASS} $x={x} $y={y}>
       {children}
     </Container>
   );

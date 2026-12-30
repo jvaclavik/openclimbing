@@ -98,8 +98,19 @@ const useUpdateViewFromHash = (setView: Setter<View>) => {
   }, [setView]);
 };
 
+const REMOVED_BASEMAPS = ['outdoor', 'outdoorFaded'];
+
+const migrateRemovedBasemaps = (layers: string[]) =>
+  layers.some((key) => REMOVED_BASEMAPS.includes(key))
+    ? layers.map((key) => (REMOVED_BASEMAPS.includes(key) ? 'tourist' : key))
+    : layers;
+
 const useActiveLayersState = () =>
-  usePersistedState(ACTIVE_LAYERS_STORAGE_KEY, ['tourist', 'climbing']);
+  usePersistedState(
+    ACTIVE_LAYERS_STORAGE_KEY,
+    ['tourist', 'climbing'],
+    migrateRemovedBasemaps,
+  );
 
 export const MapStateProvider: React.FC<{ initialMapView: View }> = ({
   children,

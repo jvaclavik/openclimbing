@@ -254,7 +254,8 @@ export const TopBar = () => {
   const router = useRouter();
   const [searchOpen, setSearchOpen] = useState(false);
 
-  // The directions page brings its own top-left search UI.
+  // The directions page brings its own top-left search UI, which takes also the
+  // place of the whole bar on mobile.
   const isDirections = router.asPath.startsWith('/directions');
 
   return (
@@ -268,7 +269,7 @@ export const TopBar = () => {
         <HamburgerMenu />
       </DesktopBar>
 
-      {searchOpen && !isDirections ? (
+      {isDirections ? null : searchOpen ? (
         <MobileBar $transparent>
           <SearchSlot>
             <SearchField autoFocus />
@@ -285,14 +286,12 @@ export const TopBar = () => {
           <Brand />
           <Box sx={{ flexGrow: 1 }} />
           <MobileActions>
-            {!isDirections && (
-              <MapControlIconButton
-                onClick={() => setSearchOpen(true)}
-                aria-label={t('searchbox.placeholder')}
-              >
-                <SearchIcon />
-              </MapControlIconButton>
-            )}
+            <MapControlIconButton
+              onClick={() => setSearchOpen(true)}
+              aria-label={t('searchbox.placeholder')}
+            >
+              <SearchIcon />
+            </MapControlIconButton>
             <HamburgerMenu />
           </MobileActions>
         </MobileBar>

@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
 import Router from 'next/router';
-import { PanelContent } from '../utils/PanelHelpers';
 import { ClientOnly } from '../helpers';
 import { useUserSettingsContext } from '../utils/userSettings/UserSettingsContext';
 import { MobilePageDrawer } from '../utils/MobilePageDrawer';
+import { ScrollablePanelContent } from '../utils/ScrollablePanelContent';
 import { useAddHeatmap } from '../MyTicksPanel/useAddHeatmap';
 import { useMyTicksPanelData } from '../MyTicksPanel/useMyTicksPanelData';
 import { useUserProfileFetch } from './useUserProfileFetch';
@@ -84,7 +84,7 @@ export const UserProfileTicksPanel = ({
   return (
     <ClientOnly>
       <MobilePageDrawer className="my-ticks-drawer">
-        <PanelContent>
+        <ScrollablePanelContent>
           <UserProfileTicksScrollContent
             titleName={titleName}
             own={own}
@@ -96,7 +96,7 @@ export const UserProfileTicksPanel = ({
             rawTicks={readyTicks ?? []}
             onClose={handleClose}
           />
-        </PanelContent>
+        </ScrollablePanelContent>
       </MobilePageDrawer>
     </ClientOnly>
   );

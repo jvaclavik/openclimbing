@@ -3,9 +3,7 @@ import {
   Alert,
   Box,
   InputAdornment,
-  LinearProgress,
   MenuItem,
-  Stack,
   TextField,
   Typography,
 } from '@mui/material';
@@ -15,7 +13,6 @@ import {
   LICENSE_OPTIONS,
   LicenseId,
 } from '../../../../../../services/wikimedia/upload/wikitext';
-import { UploadProgressEvent } from '../../../../../../services/wikimedia/api';
 import { CategoriesAutocomplete } from './CategoriesAutocomplete';
 
 type Props = {
@@ -30,31 +27,6 @@ type Props = {
   license: LicenseId;
   setLicense: (v: LicenseId) => void;
   uploading: boolean;
-  progress: UploadProgressEvent | null;
-};
-
-const computePercent = (progress: UploadProgressEvent | null) => {
-  if (!progress || progress.total === 0) return undefined;
-  return Math.min(100, Math.round((progress.loaded / progress.total) * 100));
-};
-
-const UploadProgressBar: React.FC<{
-  progress: UploadProgressEvent | null;
-}> = ({ progress }) => {
-  const percent = computePercent(progress);
-  return (
-    <Stack spacing={1}>
-      <LinearProgress
-        variant={percent === undefined ? 'indeterminate' : 'determinate'}
-        value={percent}
-      />
-      <Typography variant="caption">
-        {percent !== undefined
-          ? t('uploaddialog.uploading_percent', { percent })
-          : t('uploaddialog.uploading')}
-      </Typography>
-    </Stack>
-  );
 };
 
 export const UploadDialogForm: React.FC<Props> = ({
@@ -69,7 +41,6 @@ export const UploadDialogForm: React.FC<Props> = ({
   license,
   setLicense,
   uploading,
-  progress,
 }) => {
   const ext = prepared?.filenameParts.ext ?? 'jpg';
   return (
@@ -165,8 +136,6 @@ export const UploadDialogForm: React.FC<Props> = ({
           })}
         </Typography>
       )}
-
-      {uploading && <UploadProgressBar progress={progress} />}
     </>
   );
 };

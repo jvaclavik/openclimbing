@@ -30,10 +30,11 @@ export const EditDialogUploadProvider: React.FC = ({ children }) => {
   const toggleMaximized = useCallback(() => setMaximized((m) => !m), []);
 
   const openUpload = useCallback((req?: Partial<UploadRequest>) => {
-    setUploadRequest({
+    setUploadRequest((prev) => ({
       initialFiles: req?.initialFiles ?? [],
-      targetSlotKey: req?.targetSlotKey ?? null,
-    });
+      // files dropped into an already open upload dialog keep its slot
+      targetSlotKey: req?.targetSlotKey ?? prev?.targetSlotKey ?? null,
+    }));
   }, []);
 
   const closeUpload = useCallback(() => setUploadRequest(null), []);

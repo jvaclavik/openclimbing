@@ -1,5 +1,6 @@
 import React from 'react';
 import styled from '@emotion/styled';
+import { MAPTILER_LOGO_CLASS } from '../../utils/mapChromeRegistry';
 import { useMapStateContext } from '../../utils/MapStateContext';
 import { osmappLayers } from '../../LayerSwitcher/osmappLayers';
 import { useIsClient } from '../../helpers';
@@ -24,7 +25,11 @@ export const MaptilerLogo = () => {
   }
 
   return (
-    <Link href="https://www.maptiler.com" target="_blank">
+    <Link
+      className={MAPTILER_LOGO_CLASS}
+      href="https://www.maptiler.com"
+      target="_blank"
+    >
       <img src="/maptiler-api.svg" alt="MapTiler logo" width={67} height={20} />
     </Link>
   );

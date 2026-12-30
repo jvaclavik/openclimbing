@@ -48,6 +48,11 @@ import {
 } from './utils/photo';
 import { parseProtectionPointsByPhoto } from './utils/protectionPathTags';
 import { getShiftForStartPoint } from './utils/startPoint';
+import {
+  getPdfMapFeatures,
+  getPdfSections,
+  PdfSection,
+} from './utils/getPdfSections';
 
 type Dims = { w: number; h: number };
 
@@ -227,16 +232,36 @@ const AllRoutesHeading = styled.div`
   margin: 14px 0 0 0;
 `;
 
-const CragSectionHeading = styled.h2`
+const CragSectionHeading = styled.h2<{ $hasRoutes: boolean }>`
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   margin: 22px 0 8px 0;
+  // don't leave the name alone at the bottom of a page, unless nothing follows
+  page-break-after: ${({ $hasRoutes }) => ($hasRoutes ? 'avoid' : 'auto')};
+  break-after: ${({ $hasRoutes }) => ($hasRoutes ? 'avoid' : 'auto')};
 
   &:first-of-type {
     margin-top: 6px;
   }
+`;
+
+// A nested area starts a new chapter, its crags follow below.
+const SubareaSection = styled.section`
+  margin: 32px 0 14px 0;
+  padding-top: 12px;
+  border-top: 3px solid #333;
+  page-break-inside: avoid;
+  break-inside: avoid;
+  page-break-after: avoid;
+  break-after: avoid;
+`;
+
+const SubareaPath = styled.div`
+  font-size: 12px;
+  color: #737373;
+  margin-bottom: 2px;
 `;
 
 const RoutesTable = styled.table`
@@ -1383,7 +1408,7 @@ const CragPdfSection = ({
     <>
       {showHeading && (
         <>
-          <CragSectionHeading>
+          <CragSectionHeading $hasRoutes={routes.length > 0}>
             <FeatureInfoLine feature={feature} count={routes.length} />
             {lat != null && lon != null && <MapyQr lon={lon} lat={lat} />}
           </CragSectionHeading>
@@ -1428,34 +1453,62 @@ const CragPdfSection = ({
   );
 };
 
+const countRoutes = (sections: PdfSection[]) =>
+  sections
+    .filter(({ kind }) => kind === 'crag')
+    .reduce((acc, { feature }) => acc + osmToClimbingRoutes(feature).length, 0);
+
+const SubareaPdfSection = ({
+  section: { feature, path },
+  sections,
+}: {
+  section: PdfSection;
+  sections: PdfSection[];
+}) => {
+  const [lon, lat] = feature.center ?? [];
+  const inside = sections.filter((other) => other.path.includes(feature));
+
+  return (
+    <SubareaSection>
+      {path.length > 0 && (
+        <SubareaPath>{path.map(getLabel).join(' › ')}</SubareaPath>
+      )}
+      <TitleRow>
+        <FeatureInfoLine
+          feature={feature}
+          count={countRoutes(inside)}
+          primary
+        />
+        {lat != null && lon != null && <MapyQr lon={lon} lat={lat} />}
+      </TitleRow>
+      <FeatureExtras feature={feature} />
+    </SubareaSection>
+  );
+};
+
 export const ClimbingPdfExportDialog = ({ isOpen, onClose }: Props) => {
   const { feature } = useFeatureContext();
   const { isTicked, ticks } = useTicksContext();
   const { userSettings, setUserSetting } = useUserSettingsContext();
   const gradesVisible = userSettings['climbing.isGradesOnPhotosVisible'];
 
-  // For climbing=area, iterate over its child crags; otherwise treat the
-  // feature itself as a single crag. (feature can be null on the homepage.)
+  // For climbing=area, all crags and areas nested in it; otherwise the feature
+  // itself as a single crag. (feature can be null on the homepage.)
   const isArea = feature?.tags?.climbing === 'area';
-  const crags: Feature[] = useMemo(() => {
-    if (!feature) return [];
-    return isArea
-      ? (feature.memberFeatures ?? []).filter(
-          (f) => f.tags?.climbing === 'crag',
-        )
-      : [feature];
-  }, [feature, isArea]);
+  const sections = useMemo(() => getPdfSections(feature), [feature]);
+  const mapFeatures = useMemo(() => getPdfMapFeatures(sections), [sections]);
 
   // Aggregate every crag's photos so the loader can preload them all at once
   // and the Print button only enables when everything is ready.
   const allPhotoPaths = useMemo(() => {
     const paths: string[] = [];
-    for (const crag of crags) {
+    for (const { kind, feature: crag } of sections) {
+      if (kind !== 'crag') continue;
       const routes = osmToClimbingRoutes(crag);
       paths.push(...getCragExportPhotoPaths(crag, routes));
     }
     return Array.from(new Set(paths));
-  }, [crags]);
+  }, [sections]);
 
   const { dims, loading: imagesLoading } = useImageDims(allPhotoPaths);
   // The feature is still a skeleton until its member routes/photos finish
@@ -1480,11 +1533,7 @@ export const ClimbingPdfExportDialog = ({ isOpen, onClose }: Props) => {
   const center = feature?.center;
   const [lon, lat] = center ?? [];
   const generatedAt = useMemo(() => formatExportDateTime(new Date()), []);
-  const totalRoutesCount = useMemo(
-    () =>
-      crags.reduce((acc, crag) => acc + osmToClimbingRoutes(crag).length, 0),
-    [crags],
-  );
+  const totalRoutesCount = useMemo(() => countRoutes(sections), [sections]);
 
   const printRootRef = useRef<HTMLDivElement>(null);
 
@@ -1630,7 +1679,7 @@ export const ClimbingPdfExportDialog = ({ isOpen, onClose }: Props) => {
           {showMap && !loading && (
             <ClimbingPdfExportMap
               feature={feature}
-              crags={crags}
+              crags={mapFeatures}
               isArea={isArea}
               onReady={setMapReady}
             />
@@ -1642,18 +1691,26 @@ export const ClimbingPdfExportDialog = ({ isOpen, onClose }: Props) => {
               <span>{t('climbingpanel.pdf_export_loading')}</span>
             </LoadingWrap>
           ) : (
-            crags.map((crag) => (
-              <CragPdfSection
-                key={crag.osmMeta.id}
-                feature={crag}
-                dims={dims}
-                isTicked={isTicked}
-                ticks={ticks}
-                showHeading={isArea}
-                showProtection={showProtection}
-                showTicks={showTicks}
-              />
-            ))
+            sections.map((section) =>
+              section.kind === 'area' ? (
+                <SubareaPdfSection
+                  key={section.feature.osmMeta.id}
+                  section={section}
+                  sections={sections}
+                />
+              ) : (
+                <CragPdfSection
+                  key={section.feature.osmMeta.id}
+                  feature={section.feature}
+                  dims={dims}
+                  isTicked={isTicked}
+                  ticks={ticks}
+                  showHeading={isArea}
+                  showProtection={showProtection}
+                  showTicks={showTicks}
+                />
+              ),
+            )
           )}
 
           <Footer>

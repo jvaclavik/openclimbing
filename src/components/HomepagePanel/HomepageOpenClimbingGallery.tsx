@@ -169,7 +169,7 @@ const useContainerWidth = (ref: RefObject<HTMLElement>) => {
       return undefined;
     }
 
-    setWidth(element.clientWidth);
+    // calls back right away, unlike clientWidth it's without the padding
     const observer = new ResizeObserver(([entry]) =>
       setWidth(entry.contentRect.width),
     );
@@ -322,28 +322,29 @@ const ShowMoreTile = ({
   </MoreTile>
 );
 
-const SkeletonTile = styled(Skeleton)`
-  ${tileStyle}
-  transform: none;
+// Sized only by CSS, so the server renders it the same as the browser does.
+const SkeletonGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(${MIN_COLUMN_WIDTH}px, 100%), 1fr)
+  );
+  gap: ${GAP}px;
 `;
 
-const GallerySkeleton = ({ width }: { width: number }) => {
-  const columnWidth = getColumnWidth(width);
-  const ratios = [4 / 3, 3 / 4, 3 / 4, 1, 4 / 3, 3 / 4, 1, 3 / 4];
+const SkeletonTile = styled(Skeleton)`
+  height: auto;
+  aspect-ratio: ${DEFAULT_RATIO};
+  border-radius: 10px;
+`;
 
-  return (
-    <Grid $columns={getColumns(width)}>
-      {ratios.map((ratio, index) => (
-        <SkeletonTile
-          // eslint-disable-next-line react/no-array-index-key
-          key={index}
-          variant="rectangular"
-          style={{ gridRow: `span ${getRowSpan(ratio, columnWidth)}` }}
-        />
-      ))}
-    </Grid>
-  );
-};
+const GallerySkeleton = () => (
+  <SkeletonGrid>
+    {Array.from({ length: 8 }, (_, index) => (
+      <SkeletonTile key={index} variant="rectangular" />
+    ))}
+  </SkeletonGrid>
+);
 
 export const HomepageOpenClimbingGallery = () => {
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -358,7 +359,7 @@ export const HomepageOpenClimbingGallery = () => {
 
   return (
     <GalleryWrapper ref={wrapperRef}>
-      {(isLoading || !width) && <GallerySkeleton width={width || 360} />}
+      {(isLoading || !width) && <GallerySkeleton />}
       {!isLoading && isFallback && (
         <FallbackNote>{t('homepage.gallery.nothing_in_viewport')}</FallbackNote>
       )}
