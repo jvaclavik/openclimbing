@@ -1,4 +1,5 @@
-import { Alert, Snackbar, AlertProps } from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
+import { Alert, AlertProps, IconButton, Snackbar } from '@mui/material';
 import React, {
   createContext,
   useContext,
@@ -6,6 +7,8 @@ import React, {
   useMemo,
   useEffect,
 } from 'react';
+import { t } from '../../services/intl';
+import { SwipeDownToClose } from './SwipeDownToClose';
 
 type Severity = 'success' | 'info' | 'warning' | 'error' | undefined;
 export type ShowToast = (
@@ -38,6 +41,7 @@ export const SnackbarProvider: React.FC<Props> = ({
   initialToast,
 }) => {
   const [open, setOpen] = useState(!!initialToast);
+  const [toastId, setToastId] = useState(0);
   const [message, setMessage] = useState<React.ReactNode>(
     initialToast?.message ?? '',
   );
@@ -54,12 +58,7 @@ export const SnackbarProvider: React.FC<Props> = ({
     }
   }, [initialToast]);
 
-  const handleClose = (_event: React.SyntheticEvent, reason?: string) => {
-    if (reason === 'clickaway') {
-      return;
-    }
-    setOpen(false);
-  };
+  const close = () => setOpen(false);
 
   const value: SnackbarContextType = useMemo(
     () => ({
@@ -72,6 +71,7 @@ export const SnackbarProvider: React.FC<Props> = ({
         setSeverity(severity);
         setOpen(true);
         setAction(action);
+        setToastId((id) => id + 1);
       },
     }),
     [],
@@ -81,19 +81,38 @@ export const SnackbarProvider: React.FC<Props> = ({
     <SnackbarContext.Provider value={value}>
       {children}
       <Snackbar
+        key={toastId} // a new toast gets its full time and position
         open={open}
         autoHideDuration={10000}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        onClose={handleClose}
+        onClose={(_event, reason) => {
+          if (reason !== 'clickaway') close();
+        }}
       >
-        <Alert
-          onClose={handleClose}
-          severity={severity}
-          variant="filled"
-          action={action}
-        >
-          {message}
-        </Alert>
+        <div>
+          <SwipeDownToClose onClose={close}>
+            <Alert
+              severity={severity}
+              variant="filled"
+              // Alert has its own cross only when there is no action
+              action={
+                <>
+                  {action}
+                  <IconButton
+                    size="small"
+                    color="inherit"
+                    aria-label={t('uploaddialog.close')}
+                    onClick={close}
+                  >
+                    <CloseIcon fontSize="small" />
+                  </IconButton>
+                </>
+              }
+            >
+              {message}
+            </Alert>
+          </SwipeDownToClose>
+        </div>
       </Snackbar>
     </SnackbarContext.Provider>
   );
