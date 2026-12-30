@@ -74,9 +74,10 @@ const getClimbingRelationMemberIds = (relations: GeojsonFeature[]) => {
 
 // The dataset contains also elements with no climbing tag at all - nodes forming
 // the geometry of a matched way and members of matched relations. Rules which
-// don't test a climbing tag (natural=peak, leisure, building, type=site) must
-// not pick those up - eg. node/1499407286 natural=peak is only a geometry node
-// of a highway=path tagged climbing:grade:uiaa.
+// don't test a climbing tag (natural=peak, type=site) must not pick those up -
+// eg. node/1499407286 natural=peak is only a geometry node of a highway=path
+// tagged climbing:grade:uiaa. Gyms need a climbing tag of their own, as members
+// can be restaurants, toilets etc.
 const isClimbingRelatedFactory =
   (climbingRelationMemberIds: Set<string>) => (feature: GeojsonFeature) =>
     hasClimbingTags(feature.tags) ||
@@ -122,7 +123,7 @@ export const getNewRecords = (
     }
 
     //
-    else if (node.tags.leisure && isClimbingRelated(node)) {
+    else if (node.tags.leisure && hasClimbingTags(node.tags)) {
       addRecord('gym', node);
     }
 
@@ -177,7 +178,7 @@ export const getNewRecords = (
     //
     else if (
       (way.tags.leisure || (way.tags.building && !way.tags.shop)) &&
-      isClimbingRelated(way)
+      hasClimbingTags(way.tags)
     ) {
       addRecord('gym', centerGeometry(way));
     }
@@ -227,7 +228,7 @@ export const getNewRecords = (
     else if (
       (relation.tags.leisure ||
         (relation.tags.building && !relation.tags.shop)) &&
-      isClimbingRelated(relation)
+      hasClimbingTags(relation.tags)
     ) {
       addRecord('gym', centerGeometry(relation));
     }
@@ -249,6 +250,8 @@ export const getNewRecords = (
       relation.tags.sport === 'climbing' ||
       ((relation.tags.type === 'site' ||
         relation.tags.type === 'multipolygon') &&
+        !relation.tags.building &&
+        !relation.tags.leisure &&
         isClimbingRelated(relation))
     ) {
       addRecord('crag', centerGeometry(relation));
