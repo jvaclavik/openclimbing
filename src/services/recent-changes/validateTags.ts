@@ -26,7 +26,7 @@ const URL = /^https?:\/\/\S+$/;
 const font = '(?:[1-9][A-C]\\+?|[1-5]\\+?-?)';
 const range = (single: string) => new RegExp(`^${single}(?:/${single})?$`);
 
-const GRADE_PATTERNS: Record<string, RegExp> = {
+export const GRADE_PATTERNS: Record<string, RegExp> = {
   'climbing:grade:aid': /^A[0-5]$/,
   'climbing:grade:dry': range('D(?:1[0-9]|[1-9])[+-]?'),
   'climbing:grade:ewbank': range('(?:[1-4][0-9]|[1-9])'),
