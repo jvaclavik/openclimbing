@@ -5,7 +5,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import { getInputTypeForKey } from '../../helpers';
 import type { ChangeProblem } from '../../../../../../services/recent-changes/types';
 import { getTagErrorMessage } from '../../../../../RecentChangesPanel/ProblemList';
-import { FastValueInput } from './helpers';
+import { ValidatedInput } from './helpers';
 import { useCurrentItem } from '../../../context/EditContext';
 
 const useHidableDeleteButton = () => {
@@ -78,7 +78,7 @@ export const ValueInput = ({ index, problems }: Props) => {
         alignItems: 'center',
       }}
     >
-      <FastValueInput
+      <ValidatedInput
         type={getInputTypeForKey(currentKey)}
         value={currentValue}
         errorMessage={errorMessage}

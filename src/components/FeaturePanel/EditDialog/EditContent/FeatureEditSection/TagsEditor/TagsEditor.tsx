@@ -4,6 +4,7 @@ import {
   Accordion,
   AccordionDetails,
   AccordionSummary,
+  Alert,
   Button,
   Chip,
   Divider,
@@ -13,6 +14,7 @@ import {
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import AddIcon from '@mui/icons-material/Add';
 import AppsIcon from '@mui/icons-material/Apps';
+import WarningIcon from '@mui/icons-material/Warning';
 import { majorKeys } from '../MajorKeysEditor';
 import { isString } from '../../../../../helpers';
 import { t, Translation } from '../../../../../../services/intl';
@@ -27,7 +29,7 @@ import {
   useExpandedSections,
 } from '../../../context/EditContext';
 import type { ChangeProblem } from '../../../../../../services/recent-changes/types';
-import { ProblemList } from '../../../../../RecentChangesPanel/ProblemList';
+import { ProblemMessages } from '../../../../../RecentChangesPanel/ProblemList';
 import { useTagProblems } from '../../../context/useTagProblems';
 import { useMultiEdit } from '../../../context/useMultiEdit';
 import { CombinedTagsEditor } from './CombinedTagsEditor';
@@ -93,6 +95,19 @@ const AddButton = () => {
     </tr>
   );
 };
+
+type ProblemsAlertProps = { problems: ChangeProblem[] };
+
+const ProblemsAlert = ({ problems }: ProblemsAlertProps) =>
+  problems.length > 0 ? (
+    <Alert
+      severity="warning"
+      icon={<WarningIcon fontSize="inherit" color="warning" />}
+      sx={{ ml: '11px', mr: '3px', mb: 2 }} // aligned with the inputs in Table
+    >
+      <ProblemMessages problems={problems} />
+    </Alert>
+  ) : null;
 
 type TagsEditorInnerProps = { problems: ChangeProblem[] };
 
@@ -175,7 +190,7 @@ export const TagsEditor = () => {
           </Stack>
         </AccordionSummary>
         <AccordionDetails>
-          {problems.length > 0 && <ProblemList problems={problems} />}
+          <ProblemsAlert problems={problems} />
           <TagsEditorInner problems={problems} />
 
           <OptionsEditor />

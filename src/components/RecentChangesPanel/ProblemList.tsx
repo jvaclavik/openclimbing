@@ -26,25 +26,23 @@ const countBySeverity = (problems: ChangeProblem[]) => ({
   warnings: problems.filter((p) => p.severity === 'warning').length,
 });
 
+type ProblemsProps = { problems: ChangeProblem[] };
+
+export const ProblemMessages = ({ problems }: ProblemsProps) => (
+  <Stack component="ul" sx={{ m: 0, pl: 2 }}>
+    {problems.map((problem) => (
+      <li key={`${problem.id}-${problem.key}`}>{problemMessage(problem)}</li>
+    ))}
+  </Stack>
+);
+
 type ProblemTooltipProps = {
   problems: ChangeProblem[];
   children: React.ReactElement;
 };
 
 export const ProblemTooltip = ({ problems, children }: ProblemTooltipProps) => (
-  <Tooltip
-    title={
-      <Stack component="ul" sx={{ m: 0, pl: 2 }}>
-        {problems.map((problem) => (
-          <li key={`${problem.id}-${problem.key}`}>
-            {problemMessage(problem)}
-          </li>
-        ))}
-      </Stack>
-    }
-  >
-    {children}
-  </Tooltip>
+  <Tooltip title={<ProblemMessages problems={problems} />}>{children}</Tooltip>
 );
 
 export const problemsCountLabel = (problems: ChangeProblem[]) => {
@@ -57,7 +55,7 @@ export const problemsCountLabel = (problems: ChangeProblem[]) => {
     .join(' · ');
 };
 
-export const ProblemBadge = ({ problems }: { problems: ChangeProblem[] }) => {
+export const ProblemBadge = ({ problems }: ProblemsProps) => {
   const { errors, warnings } = countBySeverity(problems);
   if (!errors && !warnings) return null;
   const isError = errors > 0;

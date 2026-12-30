@@ -2,7 +2,6 @@ import React from 'react';
 import { flushSync } from 'react-dom';
 import { IconButton } from '@mui/material';
 import WarningIcon from '@mui/icons-material/Warning';
-import { hasErrors } from '../../../../services/recent-changes/validateTags';
 import {
   problemsCountLabel,
   ProblemTooltip,
@@ -10,7 +9,6 @@ import {
 import { useEditContext } from '../context/EditContext';
 import { useSelectedEditItems } from '../context/useMultiEdit';
 import { useDialogProblems } from '../context/useTagProblems';
-import { ERROR_ICON_COLOR } from './FeatureEditSection/TagsEditor/helpers';
 import { TAGS_EDITOR_ID } from './FeatureEditSection/TagsEditor/TagsEditor';
 
 const scrollToFirstProblem = () => {
@@ -54,11 +52,7 @@ export const ProblemsButton = () => {
         aria-label={problemsCountLabel(problems)}
         onClick={showInTagsEditor}
       >
-        <WarningIcon
-          sx={{
-            color: hasErrors(problems) ? ERROR_ICON_COLOR : 'warning.main',
-          }}
-        />
+        <WarningIcon color="warning" />
       </IconButton>
     </ProblemTooltip>
   );
