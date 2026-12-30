@@ -8,6 +8,11 @@ import { GradeSystemSelect } from '../../../../Climbing/GradeSystemSelect';
 import { Box, Stack, Typography } from '@mui/material';
 import { t } from '../../../../../../services/intl';
 import { isClimbingRoute } from '../../../../../../utils';
+import {
+  DEFAULT_GRADE_SYSTEM,
+  GradeSystem,
+} from '../../../../../../services/tagging/climbing/gradeSystems';
+import { moveMisfiledGrade } from '../../../../../../services/tagging/climbing/moveMisfiledGrade';
 
 export const ClimbingGradesEditor = () => {
   const { tags } = useCurrentItem();
@@ -23,6 +28,14 @@ export const ClimbingGradesEditor = () => {
   if (!isRoute) {
     return null;
   }
+
+  const handleGradeSystemChange = (newSystem: GradeSystem | undefined) => {
+    targets.forEach((item) =>
+      item.setTagsEntries((prev) =>
+        moveMisfiledGrade(prev, gradeSystem, newSystem ?? DEFAULT_GRADE_SYSTEM),
+      ),
+    );
+  };
 
   return (
     <Box
@@ -51,7 +64,11 @@ export const ClimbingGradesEditor = () => {
         >
           <GradeSelect k={key} climbingGradeSystem={climbingGradeSystem} />
         </Box>
-        <GradeSystemSelect orderByFeature showDefaultOnButton />
+        <GradeSystemSelect
+          orderByFeature
+          showDefaultOnButton
+          onGradeSystemChange={handleGradeSystemChange}
+        />
       </Stack>
     </Box>
   );
