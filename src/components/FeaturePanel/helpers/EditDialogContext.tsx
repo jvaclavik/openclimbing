@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import Router from 'next/router';
-import { isBrowser } from '../../helpers';
 import { Setter } from '../../../types';
 import { hasLoginDraft } from '../../../services/osm/auth/loginDrafts';
 import { consumeEditDialogResume } from '../../../services/wikimedia/auth/oauthFlow';
@@ -21,14 +20,16 @@ const EditDialogContext = createContext<EditDialogType>(undefined);
 
 // lives in App.tsx because the context is needed in SSR
 export const EditDialogProvider = ({ children }) => {
-  const initialState = isBrowser() ? Router.query.all?.[2] === 'edit' : false;
-  const [opened, setOpened] = useState<boolean | Tag>(initialState);
+  const [opened, setOpened] = useState<boolean | Tag>(false);
   const [redirectOnClose, setRedirectOnClose] = useState<string | undefined>();
 
-  // Restore Edit after OSM login, or (standalone PWA) after Wikimedia OAuth
-  // redirect / photo-picker process kill
+  // The server always renders the dialog closed, so open it after hydration:
+  // by the `/edit` URL, after OSM login, or (standalone PWA) after Wikimedia
+  // OAuth redirect / photo-picker process kill
   useEffect(() => {
-    if (consumeEditDialogResume() || hasLoginDraft('editDialog')) {
+    const isResumed = consumeEditDialogResume(); // always consume the flag
+    const isEditUrl = Router.query.all?.[2] === 'edit';
+    if (isResumed || isEditUrl || hasLoginDraft('editDialog')) {
       setOpened(true);
     }
   }, []);
