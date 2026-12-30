@@ -1087,6 +1087,7 @@ export default {
   'tags.name': 'Назва',
   'tags.description': 'Опис',
   'tags.website': 'Вебсайт',
+  'tags.official_website': 'Офіційний сайт',
   'tags.phone': 'Телефон',
   'tags.opening_hours': 'Години',
   'tags.author': 'Автор',

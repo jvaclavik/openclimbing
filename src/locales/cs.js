@@ -1030,6 +1030,7 @@ export default {
   'tags.name': 'Název',
   'tags.description': 'Popis',
   'tags.website': 'Web',
+  'tags.official_website': 'Oficiální web',
   'tags.phone': 'Telefon',
   'tags.opening_hours': 'Otevírací doba',
   'tags.author': 'Autor',

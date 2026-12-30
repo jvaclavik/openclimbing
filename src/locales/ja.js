@@ -964,6 +964,7 @@ OsmAPP マップおよびその他のアプリケーションは、月に 1 回�
   'tags.name': '名前',
   'tags.description': '説明',
   'tags.website': 'ウェブサイト',
+  'tags.official_website': '公式サイト',
   'tags.phone': '電話',
   'tags.opening_hours': '営業時間',
   'tags.author': '作者',

@@ -1,5 +1,6 @@
 import { getDb } from '../db/db';
 import { OsmType } from '../../services/types';
+import { isUrlKey } from '../../helpers/urlTags';
 
 export const CRAGS_CSV_DEFAULT_COUNTRIES = ['cz', 'sk'];
 
@@ -53,9 +54,10 @@ const getRows = (countryCodes: string[]): Row[] => {
 
 const HOROSVAZ_URL_REGEX = /^https?:\/\/([^/]*\.)?horosvaz\.cz(\/|$)/i;
 
-// `website`, `website:2`, `contact:website`, ... – the horosvaz link sits in an
+// `url`, `url:2`, `website`, `website:2`, `contact:website`, ... – the horosvaz link sits in an
 // arbitrary one of them (`website` itself often holds an openclimbing selflink).
-const isWebsiteKey = (key: string) => /(^|:)website(:\d+)?$/.test(key);
+const isWebsiteKey = (key: string) =>
+  /(^|:)website(:\d+)?$/.test(key) || isUrlKey(key);
 
 const getHorosvazUrl = (tagsJson: string | null): string => {
   if (!tagsJson) {
@@ -95,7 +97,7 @@ export const parseCountriesParam = (param: string | string[] | undefined) => {
  * relation which has at least one route drawn on a photo, `;` separated. The
  * `type` column is `crag`, `area` or `superarea` (an area of areas), `routes`
  * is the recursive route count and `horosvaz` is the horosvaz.cz link found in
- * any of the website tags (empty when the crag has none).
+ * any of the url or website tags (empty when the crag has none).
  */
 export const getClimbingCragsCsv = (
   baseUrl: string,

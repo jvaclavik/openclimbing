@@ -1083,6 +1083,7 @@ export default {
   'tags.name': 'Nombre',
   'tags.description': 'Descripción',
   'tags.website': 'Web',
+  'tags.official_website': 'Web oficial',
   'tags.phone': 'Teléfono',
   'tags.opening_hours': 'Horario de Apertura',
   'tags.author': 'Autor',

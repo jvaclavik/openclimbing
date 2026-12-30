@@ -72,6 +72,7 @@ const importantKeys: Record<
   sport: 10,
   phone: 10,
   website: 10,
+  url: 10,
   'contact:phone': 10,
   'contact:website': 10,
   amenity: (val) => amenityImportance[val] ?? 5,

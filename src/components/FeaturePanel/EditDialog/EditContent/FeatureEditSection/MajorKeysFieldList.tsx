@@ -1,11 +1,13 @@
 import React from 'react';
-import { Box } from '@mui/material';
+import { Box, IconButton, Tooltip } from '@mui/material';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
 import { OpeningHoursEditor } from './OpeningHoursEditor/OpeningHoursEditor';
 import { TextFieldWithCharacterCount } from './helpers';
 import { WikimediaCommonsGallery } from './WikimediaCommonsGallery';
 import { DescriptionEditor, NameEditor } from './DescriptionEditor';
 import { FeatureTags } from '../../../../../services/types';
 import { t } from '../../../../../services/intl';
+import { isUrlKey } from '../../../../../helpers/urlTags';
 import { getTagErrorMessage } from '../../../../RecentChangesPanel/ProblemList';
 import { useTagProblems } from '../../context/useTagProblems';
 import { isWikimediaCommonsFileSlotKey } from '../../../Climbing/utils/photo';
@@ -23,10 +25,24 @@ type Props = {
   setActiveMajorKeys: React.Dispatch<React.SetStateAction<string[]>>;
   focusTag: boolean | string;
   setTag: (k: string, v: string) => void;
+  onRemoveUrl: (k: string) => void;
   getHelperText: (k: string) => string | undefined;
   isMulti?: boolean;
   mixed?: Record<string, string[]>;
 };
+
+const RemoveButton = ({ onClick }: { onClick: () => void }) => (
+  <Tooltip title={t('editdialog.remove')}>
+    <IconButton
+      size="small"
+      edge="end"
+      aria-label={t('editdialog.remove')}
+      onClick={onClick}
+    >
+      <DeleteOutlined fontSize="small" />
+    </IconButton>
+  </Tooltip>
+);
 
 export const MajorKeysFieldList: React.FC<Props> = ({
   data,
@@ -35,6 +51,7 @@ export const MajorKeysFieldList: React.FC<Props> = ({
   setActiveMajorKeys,
   focusTag,
   setTag,
+  onRemoveUrl,
   getHelperText,
   isMulti,
   mixed,
@@ -100,6 +117,11 @@ export const MajorKeysFieldList: React.FC<Props> = ({
         error={!!errorText}
         errorText={errorText}
         multiline={k === 'name' ? false : undefined}
+        endAdornment={
+          isUrlKey(k) ? (
+            <RemoveButton onClick={() => onRemoveUrl(k)} />
+          ) : undefined
+        }
       />
     );
   };

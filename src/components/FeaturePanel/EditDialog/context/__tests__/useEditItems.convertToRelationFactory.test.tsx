@@ -201,6 +201,7 @@ describe('convertToRelationFactory', () => {
         natural: 'cliff',
         sport: 'climbing',
         website: 'https://www.thecrag.com/example',
+        'url:2': 'https://www.example.com/topo',
       },
       { nodes: [1, 2, 3] },
     );
@@ -213,6 +214,7 @@ describe('convertToRelationFactory', () => {
       ['name', 'Hühnersteinwand'],
       ['natural', 'cliff'],
       ['website', 'https://www.thecrag.com/example'],
+      ['url:2', 'https://www.example.com/topo'],
     ]);
     expect(data[0].nodes).toEqual([1, 2, 3]);
     expect(data[0].toBeDeleted).toBe(false);
@@ -224,6 +226,7 @@ describe('convertToRelationFactory', () => {
       ['name', 'Hühnersteinwand'],
       ['sport', 'climbing'],
       ['website', 'https://www.thecrag.com/example'],
+      ['url:2', 'https://www.example.com/topo'],
     ]);
     expect(data[1].members).toEqual([]);
     expect(data[1].relationClickedLonLat).toEqual([12, 49]);

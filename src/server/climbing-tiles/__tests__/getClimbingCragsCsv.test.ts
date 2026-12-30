@@ -77,7 +77,7 @@ const CRAG_SECONDARY_WEBSITE: SeedRow = {
   routesWithPhoto: 2,
   tags: {
     website: 'https://openclimbing.org/relation/17129043',
-    'website:2': 'https://www.horosvaz.cz/skaly-skala-4407/',
+    'url:2': 'https://www.horosvaz.cz/skaly-skala-4407/',
     'website:3': 'https://www.lezec.cz/pruvodcx.php?key=5',
   },
 };
@@ -154,7 +154,7 @@ const CRAG_NON_WEBSITE_TAGS: SeedRow = {
   routesWithPhoto: 1,
   tags: {
     source: 'horosvaz.cz',
-    url: 'https://www.horosvaz.cz/skaly-skala-2/',
+    'source:url': 'https://www.horosvaz.cz/skaly-skala-2/',
     website: 'https://not-horosvaz.cz/skaly-skala-3/',
   },
 };
@@ -262,7 +262,7 @@ describe('getClimbingCragsCsv', () => {
     );
   });
 
-  it('finds the horosvaz link in a secondary website tag', () => {
+  it('finds the horosvaz link in a secondary url tag', () => {
     const line = getClimbingCragsCsv(BASE_URL)
       .split('\n')
       .find((l) => l.includes('17129043'));
@@ -271,7 +271,7 @@ describe('getClimbingCragsCsv', () => {
     expect(line).not.toContain('lezec.cz');
   });
 
-  it('ignores horosvaz outside website tags and lookalike domains', () => {
+  it('ignores horosvaz outside url and website tags and lookalike domains', () => {
     const line = getClimbingCragsCsv(BASE_URL)
       .split('\n')
       .find((l) => l.includes('relation/800'));
