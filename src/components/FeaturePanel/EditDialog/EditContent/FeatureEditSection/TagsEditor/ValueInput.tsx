@@ -3,7 +3,9 @@ import { useEditDialogContext } from '../../../../helpers/EditDialogContext';
 import { IconButton, Stack } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { getInputTypeForKey } from '../../helpers';
-import { FastInput } from './helpers';
+import type { ChangeProblem } from '../../../../../../services/recent-changes/types';
+import { getTagErrorMessage } from '../../../../../RecentChangesPanel/ProblemList';
+import { ValidatedInput } from './helpers';
 import { useCurrentItem } from '../../../context/EditContext';
 
 const useHidableDeleteButton = () => {
@@ -51,12 +53,13 @@ const DeleteButton = ({ deleteButton, index }: DeleteButtonProps) => {
   );
 };
 
-type Props = { index: number };
-export const ValueInput = ({ index }: Props) => {
+type Props = { index: number; problems: ChangeProblem[] };
+export const ValueInput = ({ index, problems }: Props) => {
   const { focusTag } = useEditDialogContext();
   const { tagsEntries, setTagsEntries } = useCurrentItem();
   const [currentKey, currentValue] = tagsEntries[index];
 
+  const errorMessage = getTagErrorMessage(problems, currentKey);
   const deleteButton = useHidableDeleteButton();
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -75,9 +78,10 @@ export const ValueInput = ({ index }: Props) => {
         alignItems: 'center',
       }}
     >
-      <FastInput
+      <ValidatedInput
         type={getInputTypeForKey(currentKey)}
         value={currentValue}
+        errorMessage={errorMessage}
         onChange={handleChange}
         autoCapitalize="none"
         maxLength={255}

@@ -1,6 +1,6 @@
 import { useEditDialogContext } from '../../../../helpers/EditDialogContext';
 import React, { useEffect, useState } from 'react';
-import { FastInput } from './helpers';
+import { ValidatedInput } from './helpers';
 import { useCurrentItem } from '../../../context/EditContext';
 
 const useUpdatedState = (currentKey: string) => {
@@ -49,7 +49,7 @@ export const KeyInput = ({ index }: { index: number }) => {
   const isError = useIsError(index);
 
   return (
-    <FastInput
+    <ValidatedInput
       value={tmpKey}
       onChange={({ target }) => setTmpKey(target.value)}
       onBlur={handleBlur}

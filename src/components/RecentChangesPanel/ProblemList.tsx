@@ -13,27 +13,54 @@ export const problemMessage = (problem: ChangeProblem) =>
     value: problem.value ?? '',
   });
 
+/** Message for the input of the given tag, warnings are only listed. */
+export const getTagErrorMessage = (problems: ChangeProblem[], key: string) => {
+  const error = problems.find(
+    (problem) => problem.key === key && problem.severity === 'error',
+  );
+  return error ? problemMessage(error) : undefined;
+};
+
 const countBySeverity = (problems: ChangeProblem[]) => ({
   errors: problems.filter((p) => p.severity === 'error').length,
   warnings: problems.filter((p) => p.severity === 'warning').length,
 });
 
-export const ProblemBadge = ({ problems }: { problems: ChangeProblem[] }) => {
+type ProblemsProps = { problems: ChangeProblem[] };
+
+export const ProblemMessages = ({ problems }: ProblemsProps) => (
+  <Stack component="ul" sx={{ m: 0, pl: 2 }}>
+    {problems.map((problem) => (
+      <li key={`${problem.id}-${problem.key}`}>{problemMessage(problem)}</li>
+    ))}
+  </Stack>
+);
+
+type ProblemTooltipProps = {
+  problems: ChangeProblem[];
+  children: React.ReactElement;
+};
+
+export const ProblemTooltip = ({ problems, children }: ProblemTooltipProps) => (
+  <Tooltip title={<ProblemMessages problems={problems} />}>{children}</Tooltip>
+);
+
+export const problemsCountLabel = (problems: ChangeProblem[]) => {
+  const { errors, warnings } = countBySeverity(problems);
+  return [
+    errors ? tPlural('recent_changes.problems_count', errors) : null,
+    warnings ? tPlural('recent_changes.warnings_count', warnings) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+};
+
+export const ProblemBadge = ({ problems }: ProblemsProps) => {
   const { errors, warnings } = countBySeverity(problems);
   if (!errors && !warnings) return null;
   const isError = errors > 0;
   return (
-    <Tooltip
-      title={
-        <Stack component="ul" sx={{ m: 0, pl: 2 }}>
-          {problems.map((problem) => (
-            <li key={`${problem.id}-${problem.key}`}>
-              {problemMessage(problem)}
-            </li>
-          ))}
-        </Stack>
-      }
-    >
+    <ProblemTooltip problems={problems}>
       <Stack
         component="span"
         direction="row"
@@ -54,7 +81,7 @@ export const ProblemBadge = ({ problems }: { problems: ChangeProblem[] }) => {
         )}
         <span>{isError ? errors : warnings}</span>
       </Stack>
-    </Tooltip>
+    </ProblemTooltip>
   );
 };
 
@@ -64,7 +91,7 @@ type Props = {
 };
 
 export const ProblemList = ({ problems, onEdit }: Props) => {
-  const { errors, warnings } = countBySeverity(problems);
+  const { errors } = countBySeverity(problems);
   return (
     <Alert
       severity={errors ? 'error' : 'warning'}
@@ -85,12 +112,7 @@ export const ProblemList = ({ problems, onEdit }: Props) => {
       }
     >
       <Typography variant="body2" sx={{ fontWeight: 700 }}>
-        {[
-          errors ? tPlural('recent_changes.problems_count', errors) : null,
-          warnings ? tPlural('recent_changes.warnings_count', warnings) : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
+        {problemsCountLabel(problems)}
       </Typography>
       <Stack component="ul" sx={{ m: 0, pl: 2.25 }}>
         {problems.map((problem) => (

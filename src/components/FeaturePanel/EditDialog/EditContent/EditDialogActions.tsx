@@ -4,6 +4,7 @@ import { t } from '../../../../services/intl';
 import { useEditContext } from '../context/EditContext';
 import { useGetHandleSave } from '../useGetHandleSave';
 import { useEditDialogClose } from '../utils';
+import { ProblemsButton } from './ProblemsButton';
 
 const SaveButton = () => {
   const handleSave = useGetHandleSave();
@@ -39,6 +40,7 @@ export const EditDialogActions = () => {
     <DialogActions>
       <div style={{ flex: '1 1' }}></div>
       {isSaving && <CircularProgress size={20} />}
+      <ProblemsButton />
       <CancelButton />
 
       <SaveButton />

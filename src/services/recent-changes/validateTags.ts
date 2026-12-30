@@ -32,6 +32,7 @@ const GRADE_PATTERNS: Record<string, RegExp> = {
   'climbing:grade:ewbank': range('(?:[1-4][0-9]|[1-9])'),
   'climbing:grade:fb': range(font),
   'climbing:grade:font': range(font),
+  'climbing:grade:french': range('(?:[1-9]|1[0-9])(?:[a-c]?\\+?)'),
   'climbing:grade:hueco': range('(?:VB[|-]?|V0[+-]?|V[1-9]\\d?\\+?)'),
   'climbing:grade:ice': range('WI[1-7][+-]?'),
   'climbing:grade:mixed': range('M(?:1[0-9]|[1-9])[+-]?'),
@@ -302,11 +303,17 @@ const checkStructure = (tags: Tags, osmType: OsmType): ChangeProblem[] => {
 
 const severityOrder = { error: 0, warning: 1 };
 
-export const validateTags = (tags: Tags, osmType: OsmType): ChangeProblem[] => {
-  const isRoute = getChangeKind(tags) === 'route';
-  return [...checkValues(tags, isRoute), ...checkStructure(tags, osmType)].sort(
+export const sortProblems = (problems: ChangeProblem[]) =>
+  [...problems].sort(
     (a, b) => severityOrder[a.severity] - severityOrder[b.severity],
   );
+
+export const validateTags = (tags: Tags, osmType: OsmType): ChangeProblem[] => {
+  const isRoute = getChangeKind(tags) === 'route';
+  return sortProblems([
+    ...checkValues(tags, isRoute),
+    ...checkStructure(tags, osmType),
+  ]);
 };
 
 export const hasErrors = (problems: ChangeProblem[]) =>

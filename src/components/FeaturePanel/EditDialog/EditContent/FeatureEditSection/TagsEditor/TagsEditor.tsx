@@ -4,6 +4,7 @@ import {
   Accordion,
   AccordionDetails,
   AccordionSummary,
+  Alert,
   Button,
   Chip,
   Divider,
@@ -13,6 +14,7 @@ import {
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import AddIcon from '@mui/icons-material/Add';
 import AppsIcon from '@mui/icons-material/Apps';
+import WarningIcon from '@mui/icons-material/Warning';
 import { majorKeys } from '../MajorKeysEditor';
 import { isString } from '../../../../../helpers';
 import { t, Translation } from '../../../../../../services/intl';
@@ -26,8 +28,13 @@ import {
   useCurrentItem,
   useExpandedSections,
 } from '../../../context/EditContext';
+import type { ChangeProblem } from '../../../../../../services/recent-changes/types';
+import { ProblemMessages } from '../../../../../RecentChangesPanel/ProblemList';
+import { useTagProblems } from '../../../context/useTagProblems';
 import { useMultiEdit } from '../../../context/useMultiEdit';
 import { CombinedTagsEditor } from './CombinedTagsEditor';
+
+export const TAGS_EDITOR_ID = 'edit-dialog-tags-editor';
 
 const Table = styled.table`
   width: calc(100% - 8px);
@@ -89,14 +96,29 @@ const AddButton = () => {
   );
 };
 
-const TagsEditorInner = () => {
+type ProblemsAlertProps = { problems: ChangeProblem[] };
+
+const ProblemsAlert = ({ problems }: ProblemsAlertProps) =>
+  problems.length > 0 ? (
+    <Alert
+      severity="warning"
+      icon={<WarningIcon fontSize="inherit" color="warning" />}
+      sx={{ ml: '11px', mr: '3px', mb: 2 }} // aligned with the inputs in Table
+    >
+      <ProblemMessages problems={problems} />
+    </Alert>
+  ) : null;
+
+type TagsEditorInnerProps = { problems: ChangeProblem[] };
+
+const TagsEditorInner = ({ problems }: TagsEditorInnerProps) => {
   const { tagsEntries } = useCurrentItem();
   const { isMulti } = useMultiEdit();
   return (
     <Table>
       <tbody>
         {isMulti ? (
-          <CombinedTagsEditor />
+          <CombinedTagsEditor problems={problems} />
         ) : (
           tagsEntries.map((_, index) => (
             <tr key={index}>
@@ -104,7 +126,7 @@ const TagsEditorInner = () => {
                 <KeyInput index={index} />
               </th>
               <td>
-                <ValueInput index={index} />
+                <ValueInput index={index} problems={problems} />
               </td>
             </tr>
           ))
@@ -122,6 +144,7 @@ export const TagsEditor = () => {
   const { expanded, expand, toggleExpanded } = useExpandedSections('tags');
   const { tagsEntries } = useCurrentItem();
   const { isMulti, keys } = useMultiEdit();
+  const problems = useTagProblems();
   const tagCount = isMulti ? keys.length : tagsEntries.length;
 
   useEffect(() => {
@@ -132,6 +155,7 @@ export const TagsEditor = () => {
     <>
       <Divider />
       <Accordion // TODO replace Accordion with custom collapse component, it is not accordion anymore :)
+        id={TAGS_EDITOR_ID}
         disableGutters
         elevation={0}
         square
@@ -166,7 +190,8 @@ export const TagsEditor = () => {
           </Stack>
         </AccordionSummary>
         <AccordionDetails>
-          <TagsEditorInner />
+          <ProblemsAlert problems={problems} />
+          <TagsEditorInner problems={problems} />
 
           <OptionsEditor />
 

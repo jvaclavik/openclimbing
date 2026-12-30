@@ -1,7 +1,7 @@
+import React from 'react';
 import styled from '@emotion/styled';
-
-const WarningSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='#ff0000' width="20"><path d='M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z'/></svg>`;
-const WarningSvgDataUrl = `url("data:image/svg+xml,${encodeURIComponent(WarningSvg)}")`;
+import { Tooltip } from '@mui/material';
+import WarningIcon from '@mui/icons-material/Warning';
 
 /**
  * This is replacement for MUI's TextField,
@@ -24,8 +24,7 @@ export const FastInput = styled.input<{ error?: boolean }>`
   ${({ error, theme }) =>
     error &&
     `padding-right: 35px;
-    border-color: ${theme.palette.error.main};
-    background: ${WarningSvgDataUrl} no-repeat right 8px center;`}
+    border-color: ${theme.palette.warning.main};`}
 
   &::placeholder {
     font-style: italic;
@@ -38,7 +37,6 @@ export const FastInput = styled.input<{ error?: boolean }>`
     outline: none;
     border-color: ${({ theme }) => theme.palette.primary.main};
     border-width: 2px;
-    background-position: right 7px center;
   }
 
   transition: border-color 0.2s;
@@ -48,3 +46,36 @@ export const FastInput = styled.input<{ error?: boolean }>`
   -webkit-animation-duration: 10ms;
   animation-duration: 10ms;
 `;
+
+const InputWrapper = styled.div`
+  position: relative;
+  flex: 1;
+  min-width: 0;
+`;
+
+const InputWarningIcon = styled(WarningIcon)`
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-size: 20px;
+`;
+
+type ValidatedInputProps = React.ComponentProps<typeof FastInput> & {
+  errorMessage?: string;
+};
+
+/** The input stays mounted when the error changes, so it keeps the focus. */
+export const ValidatedInput = ({
+  errorMessage,
+  error = !!errorMessage,
+  ...props
+}: ValidatedInputProps) => (
+  <InputWrapper>
+    <FastInput {...props} error={error} aria-invalid={error} />
+    {error && (
+      <Tooltip title={errorMessage ?? ''} enterTouchDelay={0}>
+        <InputWarningIcon color="warning" role="img" aria-hidden={false} />
+      </Tooltip>
+    )}
+  </InputWrapper>
+);
