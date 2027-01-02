@@ -13,6 +13,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { getLabel } from '../../../../helpers/featureLabel';
 import { intl, t } from '../../../../services/intl';
 import { Feature } from '../../../../services/types';
+import { isClimbingCrag } from '../../../../utils';
 import { EmbedType } from '../../../Embed/embedType';
 import { getEmbedCode, getEmbedPath } from '../../../Embed/embedUrl';
 import { useFeatureContext } from '../../../utils/FeatureContext';
@@ -26,6 +27,7 @@ const MIN_HEIGHT = 200;
 const useHasTopo = (feature: Feature) =>
   useMemo(
     () =>
+      isClimbingCrag(feature) &&
       getCragExportPhotoPaths(feature, osmToClimbingRoutes(feature)).length > 0,
     [feature],
   );

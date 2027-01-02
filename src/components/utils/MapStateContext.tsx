@@ -107,17 +107,12 @@ const migrateRemovedBasemaps = (layers: string[]) =>
     ? layers.map((key) => (REMOVED_BASEMAPS.includes(key) ? 'tourist' : key))
     : layers;
 
-const DEFAULT_LAYERS = ['tourist', 'climbing'];
-
-const useActiveLayersState = (isEmbed: boolean) => {
-  const persistedState = usePersistedState(
-    ACTIVE_LAYERS_STORAGE_KEY,
-    DEFAULT_LAYERS,
+const useActiveLayersState = (isEmbed: boolean) =>
+  usePersistedState(
+    isEmbed ? null : ACTIVE_LAYERS_STORAGE_KEY,
+    ['tourist', 'climbing'],
     migrateRemovedBasemaps,
   );
-  const embedState = useState(DEFAULT_LAYERS);
-  return isEmbed ? embedState : persistedState;
-};
 
 type MapStateProviderProps = {
   initialMapView: View;
@@ -135,12 +130,12 @@ export const MapStateProvider: React.FC<MapStateProviderProps> = ({
   const [view, setView] = useState(initialMapView);
   const [viewForMap, setViewForMap] = useState(initialMapView);
   const [userLayers, setUserLayers] = usePersistedState<Layer[]>(
-    'userLayerIndex',
+    isEmbed ? null : 'userLayerIndex',
     [],
   );
   const [userGeojsonLayers, setUserGeojsonLayers] = usePersistedState<
     UserGeojsonLayer[]
-  >(USER_GEOJSON_STORAGE_KEY, []);
+  >(isEmbed ? null : USER_GEOJSON_STORAGE_KEY, []);
   const [allActiveLayers, setAllActiveLayers] = useState<Layer[]>([]);
   const mapClickOverrideRef = useRef<MapClickOverride>();
   const [mapLoaded, setMapLoaded, setNotLoaded] = useBoolState(true);

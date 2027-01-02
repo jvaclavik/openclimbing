@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext } from 'react';
 import {
   GRADE_SYSTEMS,
   GradeSystem,
@@ -97,16 +97,6 @@ const initialUserSettings: UserSettingsType = {
 export const UserSettingsContext =
   createContext<UserSettingsContextType>(undefined);
 
-const useUserSettingsState = (isEmbed: boolean) => {
-  const persistedState = usePersistedState<UserSettingsType>(
-    'userSettings',
-    initialUserSettings,
-    migrateUserSettings,
-  );
-  const embedState = useState(initialUserSettings);
-  return isEmbed ? embedState : persistedState;
-};
-
 type UserSettingsProviderProps = {
   /** the embed doesn't depend on the settings of the viewer, eg. map filters */
   isEmbed?: boolean;
@@ -116,7 +106,11 @@ export const UserSettingsProvider: React.FC<UserSettingsProviderProps> = ({
   children,
   isEmbed = false,
 }) => {
-  const [userSettings, setUserSettings] = useUserSettingsState(isEmbed);
+  const [userSettings, setUserSettings] = usePersistedState<UserSettingsType>(
+    isEmbed ? null : 'userSettings',
+    initialUserSettings,
+    migrateUserSettings,
+  );
 
   const setUserSetting = <T extends keyof UserSettingsType>(
     key: T,
