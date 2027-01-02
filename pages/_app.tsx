@@ -39,9 +39,11 @@ import { Feature } from '../src/services/types';
 import { ResponsiveFeaturePanel } from '../src/components/FeaturePanel/ResponsiveFeaturePanel';
 import { PhotoHighlightProvider } from '../src/components/FeaturePanel/Climbing/contexts/PhotoHighlightContext';
 import { Climbing } from '../src/components/Climbing/Climbing';
+import dynamic from 'next/dynamic';
 import Router from 'next/router';
 import { fetchSchemaTranslations } from '../src/services/tagging/translations';
 import Head from 'next/head';
+import { getEmbedType } from '../src/components/Embed/embedType';
 import { HotJar } from '../src/components/App/hotjar';
 import { TicksProvider } from '../src/components/utils/TicksContext';
 import {
@@ -68,6 +70,10 @@ const getInitialToast = (featureFromRouter: Feature | '404') =>
       }
     : undefined;
 
+const EmbedApp = dynamic(() =>
+  import('../src/components/Embed/EmbedApp').then((m) => m.EmbedApp),
+);
+
 const reactQueryClient = new QueryClient();
 
 type OwnProps = {
@@ -78,7 +84,7 @@ type OwnProps = {
 };
 
 type Props = AppProps & EmotionCacheProviderProps & OwnProps;
-const MyApp = (props: Props) => {
+const MainApp = (props: Props) => {
   const cookies = fakeStaticExportCookies(props.cookies);
   const initialMapView = fakeStaticExportMapView(props.initialMapView);
   const {
@@ -163,6 +169,25 @@ const MyApp = (props: Props) => {
       <GoogleAnalytics />
       <HotJar />
     </CrashErrorBoundary>
+  );
+};
+
+const MyApp = (props: Props) => {
+  const embedType = getEmbedType(props.router.query);
+  if (!embedType) {
+    // eslint-disable-next-line react/jsx-props-no-spreading
+    return <MainApp {...props} />;
+  }
+
+  const { emotionCache, featureFromRouter, initialMapView } = props;
+  return (
+    <AppCacheProvider emotionCache={emotionCache}>
+      <EmbedApp
+        type={embedType}
+        feature={featureFromRouter === '404' ? null : featureFromRouter}
+        initialMapView={getMapViewFromHash() || initialMapView}
+      />
+    </AppCacheProvider>
   );
 };
 

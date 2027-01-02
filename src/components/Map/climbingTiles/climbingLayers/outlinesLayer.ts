@@ -3,6 +3,7 @@ import {
   ExpressionSpecification,
   LayerSpecification,
 } from '@maplibre/maplibre-gl-style-spec';
+import { getLocalStorageItem } from '../../../../services/localStorageItem';
 import { CLIMBING_TILES_SOURCE } from '../consts';
 
 const HOVER: ExpressionSpecification = [
@@ -13,9 +14,7 @@ const HOVER: ExpressionSpecification = [
 ];
 
 const SHOULD_SHOW: ExpressionInputType | ExpressionSpecification =
-  global.window?.localStorage.getItem('show_all_climbing_outlines') === 'true'
-    ? 1
-    : HOVER;
+  getLocalStorageItem('show_all_climbing_outlines') === 'true' ? 1 : HOVER;
 
 // feature opened in the FeaturePanel - it stays lit regardless of hover/zoom
 const SELECTED: ExpressionSpecification = [

@@ -1319,6 +1319,14 @@ export default {
   'sharedialog.copy': 'Kopírovat',
   'sharedialog.copied': 'Zkopírováno!',
   'sharedialog.share': 'Sdílet',
+  'sharedialog.embed': 'Vložit na web',
+  'sharedialog.embed_map': 'Mapa',
+  'sharedialog.embed_topo': 'Topo',
+  'sharedialog.embed_height': 'Výška (px)',
+
+  'embed.open': 'Otevřít na __project__',
+  'embed.scroll_to_zoom': 'Mapu přiblížíte pomocí __key__ + kolečka myši',
+  'embed.two_fingers': 'Mapu posunete dvěma prsty',
 
   'osmtype.copy_short_id': 'Kopírovat krátké ID',
   'osmtype.node': 'Uzel',

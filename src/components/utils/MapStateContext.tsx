@@ -73,8 +73,9 @@ type MapStateContextType = {
 
 export const MapStateContext = createContext<MapStateContextType>(undefined);
 
-const usePersistMapView = (view: View) => {
+const usePersistMapView = (view: View, isEmbed: boolean) => {
   useEffect(() => {
+    if (isEmbed) return;
     if (fakeStaticExportSkipDefaultMapView(view)) return;
 
     // replaceState instead of `location.hash = ` – that would add a history
@@ -84,7 +85,7 @@ const usePersistMapView = (view: View) => {
       window.history.replaceState(window.history.state, '', hash);
     }
     Cookies.set('mapView', view.join('/'), { expires: 7, path: '/' }); // TODO find optimal expiration
-  }, [view]);
+  }, [view, isEmbed]);
 };
 
 const useUpdateViewFromHash = (setView: Setter<View>) => {
@@ -106,28 +107,35 @@ const migrateRemovedBasemaps = (layers: string[]) =>
     ? layers.map((key) => (REMOVED_BASEMAPS.includes(key) ? 'tourist' : key))
     : layers;
 
-const useActiveLayersState = () =>
+const useActiveLayersState = (isEmbed: boolean) =>
   usePersistedState(
-    ACTIVE_LAYERS_STORAGE_KEY,
+    isEmbed ? null : ACTIVE_LAYERS_STORAGE_KEY,
     ['tourist', 'climbing'],
     migrateRemovedBasemaps,
   );
 
-export const MapStateProvider: React.FC<{ initialMapView: View }> = ({
+type MapStateProviderProps = {
+  initialMapView: View;
+  /** the embedded map looks the same to everyone and doesn't persist anything */
+  isEmbed?: boolean;
+};
+
+export const MapStateProvider: React.FC<MapStateProviderProps> = ({
   children,
   initialMapView,
+  isEmbed = false,
 }) => {
-  const [activeLayers, setActiveLayers] = useActiveLayersState();
+  const [activeLayers, setActiveLayers] = useActiveLayersState(isEmbed);
   const [bbox, setBbox] = useState<Bbox>();
   const [view, setView] = useState(initialMapView);
   const [viewForMap, setViewForMap] = useState(initialMapView);
   const [userLayers, setUserLayers] = usePersistedState<Layer[]>(
-    'userLayerIndex',
+    isEmbed ? null : 'userLayerIndex',
     [],
   );
   const [userGeojsonLayers, setUserGeojsonLayers] = usePersistedState<
     UserGeojsonLayer[]
-  >(USER_GEOJSON_STORAGE_KEY, []);
+  >(isEmbed ? null : USER_GEOJSON_STORAGE_KEY, []);
   const [allActiveLayers, setAllActiveLayers] = useState<Layer[]>([]);
   const mapClickOverrideRef = useRef<MapClickOverride>();
   const [mapLoaded, setMapLoaded, setNotLoaded] = useBoolState(true);
@@ -167,7 +175,7 @@ export const MapStateProvider: React.FC<{ initialMapView: View }> = ({
     allActiveLayers,
   };
 
-  usePersistMapView(view);
+  usePersistMapView(view, isEmbed);
   useUpdateViewFromHash(setBothViews);
 
   return (

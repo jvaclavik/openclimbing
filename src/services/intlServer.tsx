@@ -1,5 +1,6 @@
 import acceptLanguageParser from 'accept-language-parser';
 import nextCookies from 'next-cookies';
+import { getEmbedType } from '../components/Embed/embedType';
 import { LANGUAGES } from '../config.mjs';
 import { Intl } from './intl';
 
@@ -21,7 +22,9 @@ const resolveCurrentLang = (ctx) => {
 
   // language is forced by URL prefix
   if (LANGUAGES[langInUrl]) {
-    ctx.res.setHeader('set-cookie', `lang=${langInUrl}; Path=/`);
+    if (!getEmbedType(ctx.query)) {
+      ctx.res.setHeader('set-cookie', `lang=${langInUrl}; Path=/`);
+    }
     return langInUrl;
   }
 

@@ -97,9 +97,17 @@ const initialUserSettings: UserSettingsType = {
 export const UserSettingsContext =
   createContext<UserSettingsContextType>(undefined);
 
-export const UserSettingsProvider: React.FC = ({ children }) => {
+type UserSettingsProviderProps = {
+  /** the embed doesn't depend on the settings of the viewer, eg. map filters */
+  isEmbed?: boolean;
+};
+
+export const UserSettingsProvider: React.FC<UserSettingsProviderProps> = ({
+  children,
+  isEmbed = false,
+}) => {
   const [userSettings, setUserSettings] = usePersistedState<UserSettingsType>(
-    'userSettings',
+    isEmbed ? null : 'userSettings',
     initialUserSettings,
     migrateUserSettings,
   );

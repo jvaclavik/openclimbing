@@ -1339,6 +1339,14 @@ export default {
   'sharedialog.copy': '複製',
   'sharedialog.copied': '已複製！',
   'sharedialog.share': '分享',
+  'sharedialog.embed': '嵌入到你的網站',
+  'sharedialog.embed_map': '地圖',
+  'sharedialog.embed_topo': '路線圖',
+  'sharedialog.embed_height': '高度 (px)',
+
+  'embed.open': '在 __project__ 上開啟',
+  'embed.scroll_to_zoom': '使用 __key__ + 滾輪縮放地圖',
+  'embed.two_fingers': '使用雙指移動地圖',
 
   'osmtype.node': '節點 (Node)',
   'osmtype.node.description': '地圖上的一個點（例如興趣點），包含座標和屬性（標籤）。',

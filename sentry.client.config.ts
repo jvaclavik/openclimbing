@@ -3,8 +3,12 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from '@sentry/nextjs';
+import { isEmbedSearch } from './src/components/Embed/embedType';
 
-const enabled = process.env.NODE_ENV === 'production';
+// embeds run for visitors of other websites, so they send no telemetry
+const enabled =
+  process.env.NODE_ENV === 'production' &&
+  !isEmbedSearch(window.location.search);
 Sentry.init({
   enabled,
   dsn: enabled

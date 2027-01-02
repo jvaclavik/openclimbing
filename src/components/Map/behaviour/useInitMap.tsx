@@ -45,7 +45,13 @@ const filterConsoleLog = () => {
 //   });
 // };
 
-export const useInitMap = () => {
+type InitMapOptions = Pick<
+  maplibregl.MapOptions,
+  'cooperativeGestures' | 'locale'
+>;
+
+export const useInitMap = (options?: InitMapOptions) => {
+  const optionsRef = useRef(options);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [mapInState, setMapInState] = useState<maplibregl.Map | null>(null);
@@ -62,8 +68,10 @@ export const useInitMap = () => {
       style: emptyStyle,
       attributionControl: false,
       refreshExpiredTiles: false,
+      ...optionsRef.current,
       locale: {
         'NavigationControl.ResetBearing': COMPASS_TOOLTIP,
+        ...optionsRef.current?.locale,
       },
     });
 

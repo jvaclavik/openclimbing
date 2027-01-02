@@ -1,19 +1,33 @@
 import { Dispatch, SetStateAction, useEffect, useState } from 'react';
+import { getLocalStorageItem } from '../../services/localStorageItem';
 
 const getStoredValue = (storageKey: string) =>
-  JSON.parse(global?.window?.localStorage.getItem(storageKey) ?? 'null');
+  JSON.parse(getLocalStorageItem(storageKey) ?? 'null');
 
-const storeValue = <T>(storageKey: string, value: T) =>
-  window?.localStorage.setItem(storageKey, JSON.stringify(value));
+const isStorageBlocked = (error: unknown) =>
+  error instanceof DOMException && error.name === 'SecurityError';
 
+const storeValue = <T>(storageKey: string | null, value: T) => {
+  if (storageKey === null) return;
+
+  try {
+    window?.localStorage.setItem(storageKey, JSON.stringify(value));
+  } catch (error) {
+    if (!isStorageBlocked(error)) throw error;
+  }
+};
+
+/** With `storageKey: null` nothing is read or stored (see Embed). */
 export const usePersistedState = <T>(
-  storageKey: string,
+  storageKey: string | null,
   init: T,
   migrate?: (stored: T) => T,
 ): [T, Dispatch<SetStateAction<T>>] => {
   const [value, setStateValue] = useState<T>(init);
 
   useEffect(() => {
+    if (storageKey === null) return;
+
     // we must set the localStorage value in useEffect to prevent hydration error
     const storedValue = getStoredValue(storageKey);
     if (storedValue != null) {

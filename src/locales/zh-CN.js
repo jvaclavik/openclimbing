@@ -1340,6 +1340,14 @@ export default {
   'sharedialog.copy': '复制',
   'sharedialog.copied': '已复制！',
   'sharedialog.share': '分享',
+  'sharedialog.embed': '嵌入到你的网站',
+  'sharedialog.embed_map': '地图',
+  'sharedialog.embed_topo': '线路图',
+  'sharedialog.embed_height': '高度 (px)',
+
+  'embed.open': '在 __project__ 上打开',
+  'embed.scroll_to_zoom': '使用 __key__ + 滚轮缩放地图',
+  'embed.two_fingers': '使用双指移动地图',
 
   'osmtype.node': '节点 (Node)',
   'osmtype.node.description': '兴趣点或路径中的一个点——包含坐标和属性（标签）。',
