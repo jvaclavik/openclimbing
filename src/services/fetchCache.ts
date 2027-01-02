@@ -1,5 +1,6 @@
 import { isBrowser } from '../components/helpers';
 import { prod } from './helpers';
+import { getLocalStorageItem } from './localStorageItem';
 
 const cache = {};
 
@@ -32,8 +33,7 @@ const MEMORY_CACHE = {
 };
 
 const fetchCache =
-  global.window?.localStorage.getItem('store_requests_to_local_storage') ===
-  'true'
+  getLocalStorageItem('store_requests_to_local_storage') === 'true'
     ? LOCAL_STORAGE_CACHE
     : !prod && isBrowser() // lets leave the sessionStorage cache only for DEV mode
       ? SESSION_STORAGE_CACHE

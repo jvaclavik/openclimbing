@@ -1,12 +1,13 @@
 import React from 'react';
 import dynamic from 'next/dynamic';
 import Head from 'next/head';
+import { css, Global } from '@emotion/react';
 import styled from '@emotion/styled';
 import { CssBaseline } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
 import { getLabel } from '../../helpers/featureLabel';
 import { GlobalStyle } from '../../helpers/GlobalStyle';
-import { lightTheme, UserThemeProvider } from '../../helpers/theme';
+import { lightTheme, UserThemeContext } from '../../helpers/theme';
 import { TitleAndMetaTags } from '../../helpers/TitleAndMetaTags';
 import { getOsmappLink, withLangPrefix } from '../../services/helpers';
 import { intl, t } from '../../services/intl';
@@ -16,7 +17,7 @@ import { FeatureProvider } from '../utils/FeatureContext';
 import { MapStateProvider, View } from '../utils/MapStateContext';
 import { SnackbarProvider } from '../utils/SnackbarContext';
 import { UserSettingsProvider } from '../utils/userSettings/UserSettingsContext';
-import { EmbedType } from './embedUrl';
+import { EmbedType } from './embedType';
 
 const EmbedMap = dynamic(() => import('./EmbedMap').then((m) => m.EmbedMap), {
   ssr: false,
@@ -25,6 +26,23 @@ const EmbedTopo = dynamic(
   () => import('./EmbedTopo').then((m) => m.EmbedTopo),
   { ssr: false },
 );
+
+// without the Alt+T shortcut and the cookie of UserThemeProvider
+const FIXED_LIGHT_THEME: React.ContextType<typeof UserThemeContext> = {
+  userTheme: 'light',
+  setUserTheme: () => {},
+  currentTheme: 'light',
+  theme: lightTheme,
+};
+
+// let the gestures scroll the host page, the app disables it for itself
+const embedGlobalStyle = css`
+  html,
+  body,
+  #__next {
+    overscroll-behavior-y: auto;
+  }
+`;
 
 const Container = styled.div`
   display: flex;
@@ -93,14 +111,14 @@ const EmbedLayout = ({ type, feature }: Omit<Props, 'initialMapView'>) => (
  * The light theme matches the topo, which is shared with the PDF export.
  */
 export const EmbedApp = ({ type, feature, initialMapView }: Props) => (
-  <UserThemeProvider userThemeCookie="light">
+  <UserThemeContext.Provider value={FIXED_LIGHT_THEME}>
     <ThemeProvider theme={lightTheme}>
       <CssBaseline />
       <Head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
       <SnackbarProvider>
-        <UserSettingsProvider>
+        <UserSettingsProvider isEmbed>
           <FeatureProvider featureFromRouter={feature} cookies={{}}>
             <MapStateProvider initialMapView={initialMapView} isEmbed>
               <EmbedLayout type={type} feature={feature} />
@@ -110,6 +128,7 @@ export const EmbedApp = ({ type, feature, initialMapView }: Props) => (
         </UserSettingsProvider>
       </SnackbarProvider>
       <GlobalStyle />
+      <Global styles={embedGlobalStyle} />
     </ThemeProvider>
-  </UserThemeProvider>
+  </UserThemeContext.Provider>
 );

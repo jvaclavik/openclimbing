@@ -27,6 +27,11 @@ const MapContainer = styled.div`
   .maplibregl-ctrl-top-right {
     top: 6px !important;
   }
+
+  // the app's limit counts with its other controls, it would hide these
+  .maplibregl-ctrl-group {
+    max-height: none;
+  }
 `;
 
 const Credits = styled.div`

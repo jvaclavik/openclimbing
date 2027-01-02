@@ -1,5 +1,6 @@
 import { Feature } from '../../../services/types';
-import { getEmbedCode, getEmbedPath, getEmbedType } from '../embedUrl';
+import { getEmbedType, isEmbedSearch } from '../embedType';
+import { getEmbedCode, getEmbedPath } from '../embedUrl';
 
 const crag = {
   osmMeta: { type: 'relation', id: 123 },
@@ -14,6 +15,15 @@ describe('getEmbedType', () => {
     expect(getEmbedType({ embed: ['map', 'topo'] })).toBeUndefined();
     expect(getEmbedType({})).toBeUndefined();
     expect(getEmbedType(undefined)).toBeUndefined();
+  });
+});
+
+describe('isEmbedSearch', () => {
+  it('recognizes only the embed urls', () => {
+    expect(isEmbedSearch('?embed=map')).toBe(true);
+    expect(isEmbedSearch('?a=b&embed=topo')).toBe(true);
+    expect(isEmbedSearch('?embed=other')).toBe(false);
+    expect(isEmbedSearch('')).toBe(false);
   });
 });
 

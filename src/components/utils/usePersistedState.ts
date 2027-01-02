@@ -1,20 +1,11 @@
 import { Dispatch, SetStateAction, useEffect, useState } from 'react';
+import { getLocalStorageItem } from '../../services/localStorageItem';
 
-// Browsers may block the storage in third-party iframes (see Embed) – there
-// even reading `window.localStorage` throws a SecurityError.
+const getStoredValue = (storageKey: string) =>
+  JSON.parse(getLocalStorageItem(storageKey) ?? 'null');
+
 const isStorageBlocked = (error: unknown) =>
   error instanceof DOMException && error.name === 'SecurityError';
-
-const getStoredValue = (storageKey: string) => {
-  try {
-    return JSON.parse(
-      global?.window?.localStorage.getItem(storageKey) ?? 'null',
-    );
-  } catch (error) {
-    if (isStorageBlocked(error)) return null;
-    throw error;
-  }
-};
 
 const storeValue = <T>(storageKey: string, value: T) => {
   try {

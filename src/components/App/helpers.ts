@@ -10,7 +10,7 @@ import { getOsmappLink, getShortId } from '../../services/helpers';
 import { Feature, OsmId } from '../../services/types';
 import { View } from '../utils/MapStateContext';
 import { NextPageContext } from 'next';
-import { getEmbedType } from '../Embed/embedUrl';
+import { getEmbedType } from '../Embed/embedType';
 
 export const DEFAULT_VIEW: View = ['4', '50', '14'];
 

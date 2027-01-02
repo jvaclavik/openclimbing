@@ -1,6 +1,6 @@
 import acceptLanguageParser from 'accept-language-parser';
 import nextCookies from 'next-cookies';
-import { getEmbedType } from '../components/Embed/embedUrl';
+import { getEmbedType } from '../components/Embed/embedType';
 import { LANGUAGES } from '../config.mjs';
 import { Intl } from './intl';
 

@@ -43,7 +43,7 @@ import dynamic from 'next/dynamic';
 import Router from 'next/router';
 import { fetchSchemaTranslations } from '../src/services/tagging/translations';
 import Head from 'next/head';
-import { getEmbedType } from '../src/components/Embed/embedUrl';
+import { getEmbedType } from '../src/components/Embed/embedType';
 import { HotJar } from '../src/components/App/hotjar';
 import { TicksProvider } from '../src/components/utils/TicksContext';
 import {
