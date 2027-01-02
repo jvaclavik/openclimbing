@@ -10,6 +10,7 @@ import { getOsmappLink, getShortId } from '../../services/helpers';
 import { Feature, OsmId } from '../../services/types';
 import { View } from '../utils/MapStateContext';
 import { NextPageContext } from 'next';
+import { getEmbedType } from '../Embed/embedUrl';
 
 export const DEFAULT_VIEW: View = ['4', '50', '14'];
 
@@ -59,6 +60,10 @@ export const getViewFromRequest = async (
 export const getInitialMapView = async (
   ctx: NextPageContext,
 ): Promise<View> => {
+  if (getEmbedType(ctx.query)) {
+    return DEFAULT_VIEW; // the map zooms to the feature on its own
+  }
+
   const cookies = nextCookies(ctx);
   const viewCookie = cookies.mapView;
   return viewCookie
@@ -67,6 +72,8 @@ export const getInitialMapView = async (
 };
 
 const saveLastUrl = (feature: Feature, ctx?: NextPageContext) => {
+  if (getEmbedType(ctx?.query)) return; // visitor of some other website
+
   const url = getOsmappLink(feature);
   if (ctx?.res) {
     ctx.res.setHeader('Set-Cookie', `last-url=${url}; Path=/; Max-Age=86400`);

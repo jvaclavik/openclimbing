@@ -3,6 +3,7 @@ import React from 'react';
 import { t } from '../../../../services/intl';
 import { LinkSection } from './LinkSection';
 import { CoordinateSection } from './CoordinateSection';
+import { EmbedSection } from './EmbedSection';
 import { OpenInSection } from './OpenInSection';
 import { ImageAttribution } from './ImageAttribution';
 import { useFeatureContext } from '../../../utils/FeatureContext';
@@ -44,6 +45,7 @@ export const ShareDialog = ({ open, onClose }: Props) => {
       <DialogContent sx={isMobileMode ? undefined : { minWidth: 480 }}>
         <LinkSection />
         <CoordinateSection />
+        <EmbedSection />
         <OpenInSection />
         <ImageAttribution />
       </DialogContent>

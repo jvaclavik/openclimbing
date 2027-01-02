@@ -1382,6 +1382,14 @@ export default {
   'sharedialog.copy': 'Copy',
   'sharedialog.copied': 'Copied!',
   'sharedialog.share': 'Share',
+  'sharedialog.embed': 'Embed on your website',
+  'sharedialog.embed_map': 'Map',
+  'sharedialog.embed_topo': 'Topo',
+  'sharedialog.embed_height': 'Height (px)',
+
+  'embed.open': 'Open on __project__',
+  'embed.scroll_to_zoom': 'Use __key__ + scroll to zoom the map',
+  'embed.two_fingers': 'Use two fingers to move the map',
 
   'osmtype.copy_short_id': 'Copy short ID',
   'osmtype.node': 'Node',

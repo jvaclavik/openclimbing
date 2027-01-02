@@ -73,8 +73,9 @@ type MapStateContextType = {
 
 export const MapStateContext = createContext<MapStateContextType>(undefined);
 
-const usePersistMapView = (view: View) => {
+const usePersistMapView = (view: View, isEmbed: boolean) => {
   useEffect(() => {
+    if (isEmbed) return;
     if (fakeStaticExportSkipDefaultMapView(view)) return;
 
     // replaceState instead of `location.hash = ` – that would add a history
@@ -84,7 +85,7 @@ const usePersistMapView = (view: View) => {
       window.history.replaceState(window.history.state, '', hash);
     }
     Cookies.set('mapView', view.join('/'), { expires: 7, path: '/' }); // TODO find optimal expiration
-  }, [view]);
+  }, [view, isEmbed]);
 };
 
 const useUpdateViewFromHash = (setView: Setter<View>) => {
@@ -106,18 +107,30 @@ const migrateRemovedBasemaps = (layers: string[]) =>
     ? layers.map((key) => (REMOVED_BASEMAPS.includes(key) ? 'tourist' : key))
     : layers;
 
-const useActiveLayersState = () =>
-  usePersistedState(
+const DEFAULT_LAYERS = ['tourist', 'climbing'];
+
+const useActiveLayersState = (isEmbed: boolean) => {
+  const persistedState = usePersistedState(
     ACTIVE_LAYERS_STORAGE_KEY,
-    ['tourist', 'climbing'],
+    DEFAULT_LAYERS,
     migrateRemovedBasemaps,
   );
+  const embedState = useState(DEFAULT_LAYERS);
+  return isEmbed ? embedState : persistedState;
+};
 
-export const MapStateProvider: React.FC<{ initialMapView: View }> = ({
+type MapStateProviderProps = {
+  initialMapView: View;
+  /** the embedded map looks the same to everyone and doesn't persist anything */
+  isEmbed?: boolean;
+};
+
+export const MapStateProvider: React.FC<MapStateProviderProps> = ({
   children,
   initialMapView,
+  isEmbed = false,
 }) => {
-  const [activeLayers, setActiveLayers] = useActiveLayersState();
+  const [activeLayers, setActiveLayers] = useActiveLayersState(isEmbed);
   const [bbox, setBbox] = useState<Bbox>();
   const [view, setView] = useState(initialMapView);
   const [viewForMap, setViewForMap] = useState(initialMapView);
@@ -167,7 +180,7 @@ export const MapStateProvider: React.FC<{ initialMapView: View }> = ({
     allActiveLayers,
   };
 
-  usePersistMapView(view);
+  usePersistMapView(view, isEmbed);
   useUpdateViewFromHash(setBothViews);
 
   return (

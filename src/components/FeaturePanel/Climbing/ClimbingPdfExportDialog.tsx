@@ -43,10 +43,7 @@ import {
 } from './PdfExportSettings';
 import { RouteDistribution } from './RouteDistribution';
 import { ClimbingRoute, PathPoints, PointType, TickStyle } from './types';
-import {
-  getWikimediaCommonsPhotoValues,
-  removeFilePrefix,
-} from './utils/photo';
+import { getCragExportPhotoPaths } from './utils/getCragExportPhotoPaths';
 import { parseProtectionPointsByPhoto } from './utils/protectionPathTags';
 import { getShiftForStartPoint } from './utils/startPoint';
 import {
@@ -535,7 +532,7 @@ const FeatureExtras = ({
   );
 };
 
-const useImageDims = (photoPaths: string[]) => {
+export const useImageDims = (photoPaths: string[]) => {
   const [dims, setDims] = useState<Record<string, Dims>>({});
   const [loading, setLoading] = useState(true);
 
@@ -1419,31 +1416,6 @@ type Props = {
   onClose: () => void;
 };
 
-/**
- * Computes the photos that should be exported for one crag:
- * crag-level photos + per-route paths, but only those that actually have a
- * route drawn on them. Used both by `CragPdfSection` and the parent to
- * aggregate the global photo list for image preloading.
- */
-const getCragExportPhotoPaths = (
-  feature: Feature,
-  routes: ClimbingRoute[],
-): string[] => {
-  const cragPhotos = getWikimediaCommonsPhotoValues(feature.tags).map(
-    removeFilePrefix,
-  );
-  const routePhotos = routes.flatMap((r) =>
-    r.paths ? Object.keys(r.paths) : [],
-  );
-  const all = Array.from(new Set([...cragPhotos, ...routePhotos]));
-  return all.filter((photoPath) =>
-    routes.some((route) => {
-      const p = route.paths?.[photoPath];
-      return p && p.length > 0;
-    }),
-  );
-};
-
 type CragPdfSectionProps = {
   feature: Feature;
   dims: Record<string, Dims>;
@@ -1454,7 +1426,7 @@ type CragPdfSectionProps = {
   options: PdfOptions;
 };
 
-const CragPdfSection = ({
+export const CragPdfSection = ({
   feature,
   dims,
   isTicked,

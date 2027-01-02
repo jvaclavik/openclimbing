@@ -1,10 +1,28 @@
 import { Dispatch, SetStateAction, useEffect, useState } from 'react';
 
-const getStoredValue = (storageKey: string) =>
-  JSON.parse(global?.window?.localStorage.getItem(storageKey) ?? 'null');
+// Browsers may block the storage in third-party iframes (see Embed) – there
+// even reading `window.localStorage` throws a SecurityError.
+const isStorageBlocked = (error: unknown) =>
+  error instanceof DOMException && error.name === 'SecurityError';
 
-const storeValue = <T>(storageKey: string, value: T) =>
-  window?.localStorage.setItem(storageKey, JSON.stringify(value));
+const getStoredValue = (storageKey: string) => {
+  try {
+    return JSON.parse(
+      global?.window?.localStorage.getItem(storageKey) ?? 'null',
+    );
+  } catch (error) {
+    if (isStorageBlocked(error)) return null;
+    throw error;
+  }
+};
+
+const storeValue = <T>(storageKey: string, value: T) => {
+  try {
+    window?.localStorage.setItem(storageKey, JSON.stringify(value));
+  } catch (error) {
+    if (!isStorageBlocked(error)) throw error;
+  }
+};
 
 export const usePersistedState = <T>(
   storageKey: string,
